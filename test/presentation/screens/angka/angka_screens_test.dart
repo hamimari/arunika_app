@@ -20,6 +20,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_angka_api.dart';
+import '../../../helpers/fake_belajar_menu.dart';
 
 class _FlagApi extends Mock implements FeatureFlagApi {}
 
@@ -67,6 +68,7 @@ void main() {
     auth = _Auth();
     locator.registerSingleton<AuthNotifier>(auth);
     locator.registerSingleton<FeatureFlagsNotifier>(flags);
+    registerBelajarMenu();
     cubit = AngkaCubit(
       repository: AngkaRepository(api, sleep: (_) async {}),
       enabled: () => true,
@@ -444,7 +446,7 @@ void main() {
       );
     }
 
-    testWidgets('shows a Premium badge for non-subscribers', (tester) async {
+    testWidgets('shows no Premium badge', (tester) async {
       await cubit.load();
       await tester.pumpWidget(hub(withCubit: cubit));
       await tester.pumpAndSettle();
@@ -453,15 +455,6 @@ void main() {
         find.text('Kenal angka, hitung benda, jawab soal'),
         findsOneWidget,
       );
-      expect(find.text('Premium'), findsOneWidget);
-    });
-
-    testWidgets('no badge for subscribers', (tester) async {
-      api.premium = true;
-      await cubit.load(force: true);
-      await tester.pumpWidget(hub(withCubit: cubit));
-      await tester.pumpAndSettle();
-      expect(find.text('Angka'), findsOneWidget);
       expect(find.text('Premium'), findsNothing);
     });
 

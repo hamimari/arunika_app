@@ -21,6 +21,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_huruf_api.dart';
+import '../../../helpers/fake_belajar_menu.dart';
 
 class _FlagApi extends Mock implements FeatureFlagApi {}
 
@@ -69,6 +70,7 @@ void main() {
     auth = _Auth();
     locator.registerSingleton<AuthNotifier>(auth);
     locator.registerSingleton<FeatureFlagsNotifier>(flags);
+    registerBelajarMenu();
     cubit = HurufCubit(
       repository: HurufRepository(api, sleep: (_) async {}),
       enabled: () => true,
@@ -365,17 +367,8 @@ void main() {
       );
     }
 
-    testWidgets('shows a Premium badge for non-subscribers', (tester) async {
+    testWidgets('shows no Premium badge', (tester) async {
       await cubit.load();
-      await tester.pumpWidget(hub(withCubit: cubit));
-      await tester.pumpAndSettle();
-      expect(find.text('Huruf'), findsOneWidget);
-      expect(find.text('Premium'), findsOneWidget);
-    });
-
-    testWidgets('no badge for subscribers', (tester) async {
-      api.premium = true;
-      await cubit.load(force: true);
       await tester.pumpWidget(hub(withCubit: cubit));
       await tester.pumpAndSettle();
       expect(find.text('Huruf'), findsOneWidget);

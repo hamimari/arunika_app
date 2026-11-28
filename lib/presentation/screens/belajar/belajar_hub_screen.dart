@@ -3,26 +3,45 @@ import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/core/media/media_cache.dart';
+import 'package:arunika_app/data/repositories/category_repository.dart';
 import 'package:arunika_app/di/locator.dart';
-import 'package:arunika_app/presentation/screens/angka/angka_cubit.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_widgets.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_tab.dart';
-import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
 import 'package:arunika_app/presentation/screens/widgets/login_required_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 
 /// "Belajar — Pilih petualangan belajar hari ini!": one card per learning
 /// feature. Stimulasi Bayi joins here when it ships.
-class BelajarHubScreen extends StatelessWidget {
+///
+/// Each card is turned on or off by its feature flag; its name, subtitle and
+/// icon image come from the Belajar menu set in the backoffice
+/// ([CategoryRepository]), falling back to the built-in ones.
+class BelajarHubScreen extends StatefulWidget {
   final ValueChanged<BelajarDestination> onOpen;
 
   const BelajarHubScreen({super.key, required this.onOpen});
 
+  /// Loads a card's icon image. Swappable in tests.
+  @visibleForTesting
+  static ImageProvider Function(String url) imageProvider = MediaCache.image;
+
+  @override
+  State<BelajarHubScreen> createState() => _BelajarHubScreenState();
+}
+
+class _BelajarHubScreenState extends State<BelajarHubScreen> {
+  @override
+  void initState() {
+    super.initState();
+    locator<CategoryRepository>().refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final onOpen = widget.onOpen;
     return Scaffold(
       backgroundColor: AppColors.warmPage,
       body: SafeArea(
@@ -36,25 +55,28 @@ class BelajarHubScreen extends StatelessWidget {
               AppStrings.belajarSubtitle,
               style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
             ),
-            const SizedBox(height: 20),
-            _BelajarCard(
+            const SizedBox(height: 6),
+            _MenuCard(
+              menuKey: BelajarMenuKey.kartuAr,
+              enabled: (f) => f.belajarKartuArEnabled,
               title: AppStrings.navCollection,
               description: 'Lihat hewan jadi nyata lewat kamera',
               action: 'Buka',
               background: const Color(0xFFFDE7D6),
               accent: AppColors.ctaRust,
               icon: Iconsax.box_1,
-              onTap: () => onOpen(BelajarDestination.kartuAr),
+              onTap: (_) => onOpen(BelajarDestination.kartuAr),
             ),
-            const SizedBox(height: 14),
-            _BelajarCard(
+            _MenuCard(
+              menuKey: BelajarMenuKey.dongeng,
+              enabled: (f) => f.belajarDongengEnabled,
               title: AppStrings.navDongeng,
               description: 'Cerita seru penuh pesan baik',
               action: 'Buka',
               background: const Color(0xFFEDE8F8),
               accent: const Color(0xFF6A4FB3),
               icon: Iconsax.book_1,
-              onTap: () => onOpen(BelajarDestination.dongeng),
+              onTap: (_) => onOpen(BelajarDestination.dongeng),
             ),
             _AngkaCard(onOpen: () => onOpen(BelajarDestination.angka)),
             _HurufCard(onOpen: () => onOpen(BelajarDestination.huruf)),
@@ -65,9 +87,60 @@ class BelajarHubScreen extends StatelessWidget {
   }
 }
 
-/// Belajar Angka: shown when `belajar_angka` is on, with a "Premium" badge
-/// for anyone without Akses Premium. Guests are asked to sign in first,
-/// since progress belongs to a child.
+/// A Belajar card shown when [enabled] says its flag is on, with its title,
+/// subtitle and image from the Belajar menu row for [menuKey] when one is set.
+class _MenuCard extends StatelessWidget {
+  final String menuKey;
+  final bool Function(FeatureFlagsNotifier flags) enabled;
+  final String title;
+  final String description;
+  final String action;
+  final Color background;
+  final Color accent;
+  final IconData icon;
+  final void Function(BuildContext context) onTap;
+
+  const _MenuCard({
+    required this.menuKey,
+    required this.enabled,
+    required this.title,
+    required this.description,
+    required this.action,
+    required this.background,
+    required this.accent,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final flags = locator<FeatureFlagsNotifier>();
+    final menu = locator<CategoryRepository>();
+    return ListenableBuilder(
+      listenable: Listenable.merge([flags, menu]),
+      builder: (context, _) {
+        if (!enabled(flags)) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: _BelajarCard(
+            key: ValueKey('belajar-$menuKey-card'),
+            title: menu.nameFor(menuKey) ?? title,
+            description: menu.descriptionFor(menuKey) ?? description,
+            action: action,
+            background: background,
+            accent: accent,
+            icon: icon,
+            imageUrl: menu.imageFor(menuKey),
+            onTap: () => onTap(context),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Belajar Angka: shown when `belajar_angka` is on. Guests are asked to sign
+/// in first, since progress belongs to a child.
 class _AngkaCard extends StatelessWidget {
   final VoidCallback onOpen;
 
@@ -75,49 +148,28 @@ class _AngkaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flags = locator<FeatureFlagsNotifier>();
-    final cubit = context.read<AngkaCubit?>();
-    return ListenableBuilder(
-      listenable: flags,
-      builder: (context, _) {
-        if (!flags.belajarAngkaEnabled) return const SizedBox.shrink();
-        Widget card(bool premium) => Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: _BelajarCard(
-            key: const ValueKey('belajar-angka-card'),
-            title: AppStrings.angkaCardTitle,
-            description: AppStrings.angkaCardDescription,
-            action: AppStrings.angkaCardAction,
-            background: AngkaColors.sky,
-            accent: AngkaColors.blue,
-            icon: Icons.numbers_rounded,
-            badge: premium ? null : AppStrings.angkaPremium,
-            onTap: () {
-              if (!locator<AuthNotifier>().isLoggedIn) {
-                showLoginRequiredDialog(
-                  context,
-                  featureLabel: AppStrings.angkaTitle,
-                );
-                return;
-              }
-              onOpen();
-            },
-          ),
-        );
-        if (cubit == null) return card(false);
-        return BlocBuilder<AngkaCubit, AngkaState>(
-          bloc: cubit,
-          buildWhen: (a, b) => a.premium != b.premium,
-          builder: (_, state) => card(state.premium),
-        );
+    return _MenuCard(
+      menuKey: BelajarMenuKey.angka,
+      enabled: (f) => f.belajarAngkaEnabled,
+      title: AppStrings.angkaCardTitle,
+      description: AppStrings.angkaCardDescription,
+      action: AppStrings.angkaCardAction,
+      background: AngkaColors.sky,
+      accent: AngkaColors.blue,
+      icon: Icons.numbers_rounded,
+      onTap: (context) {
+        if (!locator<AuthNotifier>().isLoggedIn) {
+          showLoginRequiredDialog(context, featureLabel: AppStrings.angkaTitle);
+          return;
+        }
+        onOpen();
       },
     );
   }
 }
 
-/// Belajar Huruf: shown when `belajar_huruf` is on, with a "Premium" badge
-/// for anyone without Akses Premium. Guests are asked to sign in first,
-/// since progress belongs to a child.
+/// Belajar Huruf: shown when `belajar_huruf` is on. Guests are asked to sign
+/// in first, since progress belongs to a child.
 class _HurufCard extends StatelessWidget {
   final VoidCallback onOpen;
 
@@ -125,40 +177,21 @@ class _HurufCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flags = locator<FeatureFlagsNotifier>();
-    final cubit = context.read<HurufCubit?>();
-    return ListenableBuilder(
-      listenable: flags,
-      builder: (context, _) {
-        if (!flags.belajarHurufEnabled) return const SizedBox.shrink();
-        Widget card(bool premium) => Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: _BelajarCard(
-            title: AppStrings.hurufCardTitle,
-            description: AppStrings.hurufCardDescription,
-            action: 'Buka',
-            background: HurufColors.mint,
-            accent: HurufColors.teal,
-            icon: Icons.abc_rounded,
-            badge: premium ? null : AppStrings.hurufPremium,
-            onTap: () {
-              if (!locator<AuthNotifier>().isLoggedIn) {
-                showLoginRequiredDialog(
-                  context,
-                  featureLabel: AppStrings.hurufTitle,
-                );
-                return;
-              }
-              onOpen();
-            },
-          ),
-        );
-        if (cubit == null) return card(false);
-        return BlocBuilder<HurufCubit, HurufState>(
-          bloc: cubit,
-          buildWhen: (a, b) => a.premium != b.premium,
-          builder: (_, state) => card(state.premium),
-        );
+    return _MenuCard(
+      menuKey: BelajarMenuKey.huruf,
+      enabled: (f) => f.belajarHurufEnabled,
+      title: AppStrings.hurufCardTitle,
+      description: AppStrings.hurufCardDescription,
+      action: 'Buka',
+      background: HurufColors.mint,
+      accent: HurufColors.teal,
+      icon: Icons.abc_rounded,
+      onTap: (context) {
+        if (!locator<AuthNotifier>().isLoggedIn) {
+          showLoginRequiredDialog(context, featureLabel: AppStrings.hurufTitle);
+          return;
+        }
+        onOpen();
       },
     );
   }
@@ -171,10 +204,8 @@ class _BelajarCard extends StatelessWidget {
   final Color background;
   final Color accent;
   final IconData icon;
+  final String? imageUrl;
   final VoidCallback onTap;
-
-  /// A small chip next to the title, e.g. "Premium".
-  final String? badge;
 
   const _BelajarCard({
     super.key,
@@ -184,17 +215,15 @@ class _BelajarCard extends StatelessWidget {
     required this.background,
     required this.accent,
     required this.icon,
+    this.imageUrl,
     required this.onTap,
-    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: badge == null
-          ? '$title. $description'
-          : '$title, $badge. $description',
+      label: '$title. $description',
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(22),
@@ -209,37 +238,9 @@ class _BelajarCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              style: AppTextStyles.heading.copyWith(
-                                fontSize: 20,
-                              ),
-                            ),
-                          ),
-                          if (badge != null) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.premiumBadgeBg,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                badge!,
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.mediumBrown,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        title,
+                        style: AppTextStyles.heading.copyWith(fontSize: 20),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -272,13 +273,30 @@ class _BelajarCard extends StatelessWidget {
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Icon(icon, color: accent, size: 40),
+                  clipBehavior: Clip.antiAlias,
+                  child: _tileContent(),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// The menu image when set, else the built-in icon — also while the image
+  /// loads and when it fails.
+  Widget _tileContent() {
+    final fallback = Icon(icon, color: accent, size: 40);
+    final url = imageUrl;
+    if (url == null) return fallback;
+    return Image(
+      key: const ValueKey('belajar-card-image'),
+      image: BelajarHubScreen.imageProvider(url),
+      fit: BoxFit.contain,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+          wasSynchronouslyLoaded || frame != null ? child : fallback,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:arunika_app/presentation/screens/angka/angka_screen.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_widgets.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_audio.dart';
 import 'package:arunika_app/presentation/screens/widgets/learning_feedback_dialog.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -203,9 +204,11 @@ class _QuestionViewState extends State<_QuestionView> {
           listener: _onState,
           builder: (context, s) {
             if (s.phase == AngkaPlayPhase.error) {
-              return _Failed(
+              return ErrorRetryView(
+                message: AppStrings.angkaLoadError,
                 onRetry: () => _play.start(),
                 onClose: () => Navigator.of(context).maybePop(),
+                closeLabel: AppStrings.angkaBackToMenu,
               );
             }
             // Past the last question (completing, done) the last one stays.
@@ -378,38 +381,6 @@ class _QuestionViewState extends State<_QuestionView> {
               : _play.check,
         ),
       ],
-    );
-  }
-}
-
-class _Failed extends StatelessWidget {
-  final VoidCallback onRetry;
-  final VoidCallback onClose;
-
-  const _Failed({required this.onRetry, required this.onClose});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            AppStrings.angkaLoadError,
-            style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: onRetry,
-            child: const Text(AppStrings.hurufRetry),
-          ),
-          TextButton(
-            onPressed: onClose,
-            child: const Text(AppStrings.angkaBackToMenu),
-          ),
-        ],
-      ),
     );
   }
 }

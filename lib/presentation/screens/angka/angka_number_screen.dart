@@ -8,6 +8,7 @@ import 'package:arunika_app/data/repositories/angka_repository.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_cubit.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_widgets.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_audio.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -144,23 +145,11 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
             ),
             const SizedBox(height: 20),
             if (_failed)
-              Padding(
-                padding: const EdgeInsets.only(top: 60),
-                child: Column(
-                  children: [
-                    Text(
-                      AppStrings.angkaLoadError,
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.textMedium,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _load,
-                      child: const Text(AppStrings.hurufRetry),
-                    ),
-                  ],
-                ),
+              ErrorRetryView(
+                message: AppStrings.angkaLoadError,
+                onRetry: _load,
+                onClose: () => Navigator.of(context).maybePop(),
+                closeLabel: AppStrings.angkaBackToMenu,
               )
             else if (card == null)
               const Padding(

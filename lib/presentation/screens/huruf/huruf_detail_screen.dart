@@ -12,6 +12,7 @@ import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
 import 'package:arunika_app/presentation/screens/huruf/tracing_canvas.dart';
 import 'package:arunika_app/presentation/screens/widgets/learning_feedback_dialog.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
@@ -267,19 +268,7 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
             ),
             const SizedBox(height: 14),
             if (_loadFailed)
-              Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: Column(
-                  children: [
-                    Text(AppStrings.hurufLoadError, style: AppTextStyles.body),
-                    const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: _load,
-                      child: const Text(AppStrings.hurufRetry),
-                    ),
-                  ],
-                ),
-              )
+              ErrorRetryView(message: AppStrings.hurufLoadError, onRetry: _load)
             else if (_content == null)
               const Padding(
                 padding: EdgeInsets.only(top: 60),

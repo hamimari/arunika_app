@@ -168,7 +168,7 @@ void main() {
       },
       seed: () => SigninState(email: 'test@example.com', password: 'wrong'),
       act: (b) => b.add(SigninSubmitted()),
-      errors: () => [isA<DioException>()],
+      errors: () => isEmpty,
       expect: () => [
         isA<SigninState>().having((s) => s.isLoading, 'loading', true),
         isA<SigninState>().having(
@@ -200,10 +200,12 @@ void main() {
       },
       seed: () => SigninState(email: 'test@example.com', password: 'pass'),
       act: (b) => b.add(SigninSubmitted()),
-      errors: () => [isA<DioException>()],
+      errors: () => isEmpty,
       expect: () => [
         isA<SigninState>().having((s) => s.isLoading, 'loading', true),
-        isA<SigninState>().having((s) => s.isLoading, 'notLoading', false),
+        isA<SigninState>()
+            .having((s) => s.isLoading, 'notLoading', false)
+            .having((s) => s.error, 'error', 'Server error'),
       ],
     );
   });

@@ -90,17 +90,18 @@ class SigninBloc extends Bloc<SigninEvent, SigninState> {
               ),
             );
           } else {
+            final data = e.response?.data;
+            final serverError = data is Map ? data['error'] : null;
             emit(
               state.copyWith(
                 isLoading: false,
-                error:
-                    e.response!.data['error'] ??
-                    'Sedang terjadi kesalahan, silakan coba beberapa saat lagi',
+                error: serverError is String
+                    ? serverError
+                    : 'Sedang terjadi kesalahan, silakan coba beberapa saat lagi',
                 isSuccess: false,
               ),
             );
           }
-          rethrow;
         }
       }
     });

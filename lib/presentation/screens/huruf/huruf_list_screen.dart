@@ -5,6 +5,7 @@ import 'package:arunika_app/data/models/response/huruf_response.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -85,10 +86,9 @@ class _HurufListScreenState extends State<HurufListScreen> {
         return [_Message(text: AppStrings.hurufNoChild)];
       case HurufStatus.error:
         return [
-          _Message(
-            text: AppStrings.hurufLoadError,
-            action: AppStrings.hurufRetry,
-            onAction: () => context.read<HurufCubit>().load(force: true),
+          ErrorRetryView(
+            message: AppStrings.hurufLoadError,
+            onRetry: () => context.read<HurufCubit>().load(force: true),
           ),
         ];
       case HurufStatus.loaded:
@@ -413,10 +413,8 @@ class LetterTile extends StatelessWidget {
 
 class _Message extends StatelessWidget {
   final String text;
-  final String? action;
-  final VoidCallback? onAction;
 
-  const _Message({required this.text, this.action, this.onAction});
+  const _Message({required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -429,10 +427,6 @@ class _Message extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
           ),
-          if (action != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onAction, child: Text(action!)),
-          ],
         ],
       ),
     );

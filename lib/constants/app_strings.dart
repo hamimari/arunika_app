@@ -8,6 +8,12 @@ class AppStrings {
   static const String btnExplore = "Ayo Daftar";
   static const String btnTryDemo = 'Coba Demo';
 
+  // Load-failure screens (ErrorRetryView)
+  static const String retry = 'Coba lagi';
+  static const String back = 'Kembali';
+  static const String loadErrorHint =
+      'Periksa koneksi internetmu, lalu coba lagi.';
+
   // Bottom Nav
   static const String navHome = 'Beranda';
   static const String navBelajar = 'Belajar';
@@ -28,7 +34,6 @@ class AppStrings {
   static String hurufDoneCount(int done, int total) =>
       '$done dari $total selesai';
   static const String hurufFree = 'Gratis';
-  static const String hurufPremium = 'Premium';
   static const String hurufKenali = 'Kenali';
   static const String hurufTebalkan = 'Tebalkan';
   static String hurufLetterTitle(String upper) => 'Huruf $upper';
@@ -54,7 +59,6 @@ class AppStrings {
   static const String hurufReasonTooShort = 'Garisnya belum sampai ujung.';
   static const String hurufReasonWrongDirection = 'Arah garisnya terbalik.';
   static const String hurufLoadError = 'Huruf belum bisa dimuat.';
-  static const String hurufRetry = 'Coba lagi';
   static const String hurufAudioRetry = 'Putar ulang';
   static const String hurufNoChild =
       'Tambahkan data si kecil di Profil untuk mulai belajar huruf.';
@@ -81,7 +85,6 @@ class AppStrings {
   static String angkaFinishFirst(int level) =>
       'Selesaikan Level $level untuk membuka';
   static const String angkaFree = 'Gratis';
-  static const String angkaPremium = 'Premium';
   static String angkaQuestionHeader(int level, int q, int total) =>
       'Level $level · Soal $q dari $total';
   static const String angkaYourAnswer = 'Jawabanmu';

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../helpers/fake_belajar_menu.dart';
 
 class MockFeatureFlagApi extends Mock implements FeatureFlagApi {}
 
@@ -45,6 +46,7 @@ void main() {
     tabChanges = [];
     locator.registerSingleton<AuthNotifier>(auth);
     locator.registerSingleton<FeatureFlagsNotifier>(flags);
+    registerBelajarMenu();
     locator.registerSingleton<PushNotificationService>(
       MockPushNotificationService(),
     );

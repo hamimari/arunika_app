@@ -344,10 +344,11 @@ class _ArCardItem extends StatelessWidget {
   void _onTap(BuildContext context) {
     final isLoggedIn = locator<AuthNotifier>().isLoggedIn;
     if (card.isUnlocked) {
-      Navigator.push(
+      // Root navigator: the detail page covers the bottom nav bar.
+      Navigator.of(
         context,
-        MaterialPageRoute(builder: (_) => ArCardDetailScreen(card: card)),
-      );
+        rootNavigator: true,
+      ).push(MaterialPageRoute(builder: (_) => ArCardDetailScreen(card: card)));
     } else if (!isLoggedIn) {
       showLoginRequiredDialog(context, featureLabel: 'koleksi kartu AR');
     } else {

@@ -9,6 +9,7 @@ import 'package:arunika_app/presentation/screens/angka/angka_number_screen.dart'
 import 'package:arunika_app/presentation/screens/angka/angka_question_screen.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_widgets.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_audio.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -142,10 +143,9 @@ class _AngkaScreenState extends State<AngkaScreen> {
         return [_Message(text: AppStrings.angkaNoChild)];
       case AngkaStatus.error:
         return [
-          _Message(
-            text: AppStrings.angkaLoadError,
-            action: AppStrings.hurufRetry,
-            onAction: () => _cubit.load(force: true),
+          ErrorRetryView(
+            message: AppStrings.angkaLoadError,
+            onRetry: () => _cubit.load(force: true),
           ),
         ];
       case AngkaStatus.loaded:
@@ -626,10 +626,8 @@ class _Chip extends StatelessWidget {
 
 class _Message extends StatelessWidget {
   final String text;
-  final String? action;
-  final VoidCallback? onAction;
 
-  const _Message({required this.text, this.action, this.onAction});
+  const _Message({required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -642,10 +640,6 @@ class _Message extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
           ),
-          if (action != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onAction, child: Text(action!)),
-          ],
         ],
       ),
     );

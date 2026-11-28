@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-DongengResponse _story() => DongengResponse(
+DongengResponse _story({String audioUrl = ''}) => DongengResponse(
   id: 'story-1',
   title: 'Test Story',
   ageStart: 3,
@@ -23,6 +23,7 @@ DongengResponse _story() => DongengResponse(
         pageNumber: n,
         imageUrl: '', // fails fast to the error placeholder
         text: 'Text $n',
+        audioUrl: audioUrl,
       ),
   ],
   createdAt: DateTime(2024),
@@ -33,17 +34,17 @@ DongengResponse _story() => DongengResponse(
 void main() {
   late DongengDetailBloc bloc;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {String audioUrl = ''}) async {
     tester.view.physicalSize = const Size(900, 420);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    bloc = DongengDetailBloc(dongeng: _story());
+    bloc = DongengDetailBloc(dongeng: _story(audioUrl: audioUrl));
     addTearDown(bloc.close);
     await tester.pumpWidget(
       MaterialApp(
         home: BlocProvider.value(
           value: bloc,
-          child: DongengDetailScreen(dongeng: _story()),
+          child: DongengDetailScreen(dongeng: _story(audioUrl: audioUrl)),
         ),
       ),
     );
@@ -55,7 +56,8 @@ void main() {
   ) async {
     await pump(tester);
 
-    final gesture = await tester.startGesture(const Offset(600, 200));
+    // On the picture (left side), not the text panel.
+    final gesture = await tester.startGesture(const Offset(400, 200));
     await gesture.moveBy(const Offset(-40, 0));
     await gesture.moveBy(const Offset(-300, 0));
     await tester.pump();
@@ -66,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(bloc.state.currentPageIndex, 1);
     expect(find.text('Text 2'), findsOneWidget);
-    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('Halaman 2 dari 3'), findsOneWidget);
   });
 
   testWidgets('tapping next twice quickly turns exactly one page', (
@@ -74,7 +76,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    final next = find.byIcon(Icons.arrow_forward_ios_rounded);
+    final next = find.byIcon(Icons.chevron_right_rounded);
     await tester.tap(next);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(next);
@@ -83,7 +85,7 @@ void main() {
     expect(bloc.state.currentPageIndex, 1);
   });
 
-  testWidgets('a drag that starts on the subtitle does not turn the page', (
+  testWidgets('a drag that starts on the text panel does not turn the page', (
     tester,
   ) async {
     await pump(tester);
@@ -96,5 +98,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(bloc.state.currentPageIndex, 0);
+  });
+
+  testWidgets('text panel can be hidden and shown again', (tester) async {
+    await pump(tester);
+    expect(find.text('Text 1'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+    await tester.pump();
+    expect(find.text('Text 1'), findsNothing);
+    // Navigation stays available with the panel hidden.
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.text('Test Story'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.notes_rounded));
+    await tester.pump();
+    expect(find.text('Text 1'), findsOneWidget);
+  });
+
+  testWidgets('audio button only shows when the page has a sound url', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('Putar suara'), findsNothing);
+    expect(find.text('Jeda suara'), findsNothing);
+  });
+
+  testWidgets('audio button shows when the page has a sound url', (
+    tester,
+  ) async {
+    await pump(tester, audioUrl: 'https://example.com/p.mp3');
+    expect(find.text('Putar suara'), findsOneWidget);
   });
 }

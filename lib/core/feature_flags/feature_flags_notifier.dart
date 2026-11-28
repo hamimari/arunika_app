@@ -23,6 +23,10 @@ class FeatureFlag {
   // Belajar Angka: the Angka card on Belajar and on the Beranda "Lanjutkan
   // belajar" row. Off unless enabled, like Huruf.
   static const String belajarAngka = 'belajar_angka';
+  // Kartu AR and Dongeng cards on Belajar. On unless the backend says off,
+  // since both cards predate their flags.
+  static const String belajarKartuAr = 'belajar_kartu_ar';
+  static const String belajarDongeng = 'belajar_dongeng';
   // Keranjang Belanja: the cart buttons, header badge and cart screen.
   // Off unless enabled, so builds never show a cart the backend refuses.
   static const String cart = 'cart';
@@ -64,6 +68,8 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get growthTrackingEnabled => isEnabled(FeatureFlag.growthTracking);
   bool get belajarHurufEnabled => isEnabled(FeatureFlag.belajarHuruf);
   bool get belajarAngkaEnabled => isEnabled(FeatureFlag.belajarAngka);
+  bool get belajarKartuArEnabled => isEnabled(FeatureFlag.belajarKartuAr);
+  bool get belajarDongengEnabled => isEnabled(FeatureFlag.belajarDongeng);
   bool get cartEnabled => isEnabled(FeatureFlag.cart);
 
   Future<void> loadCached() async {

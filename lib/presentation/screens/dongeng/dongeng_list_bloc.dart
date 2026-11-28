@@ -88,7 +88,7 @@ class DongengListBloc extends Bloc<DongengListEvent, DongengListState> {
       _categories = results[1] as List<DongengCategory>;
       emit(_loadedState());
     } catch (_) {
-      emit(DongengListError('Gagal memuat daftar dongeng. Coba lagi.'));
+      emit(DongengListError('Daftar dongeng belum bisa dimuat.'));
     }
   }
 

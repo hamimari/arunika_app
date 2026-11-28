@@ -88,8 +88,7 @@ class _UnlockSuccessScreenState extends State<UnlockSuccessScreen> {
       if (card != null) {
         _goToShell((shell) {
           shell.openBelajar(BelajarDestination.kartuAr);
-          Navigator.push(
-            shell.context,
+          Navigator.of(shell.context, rootNavigator: true).push(
             MaterialPageRoute(builder: (_) => ArCardDetailScreen(card: card)),
           );
         });
