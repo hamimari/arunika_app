@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Proven verification is recorded separately from the grandfather flag
-`parents` SHALL have a nullable `email_verified_at`. It SHALL be set when a verification token is consumed, when an account is created through Google sign-up, and when a Google account is linked by password confirmation. It SHALL be NULL for accounts that existed before this column was added, including those grandfathered as verified. Only accounts with `email_verified_at` set SHALL be eligible for automatic account linking. `email_verified` SHALL keep gating password-reset delivery exactly as before.
+`parents` SHALL have a nullable `email_verified_at`, set on token consumption, Google sign-up and password-confirmed Google linking, and NULL for accounts that predate it (including grandfathered ones). Only accounts with it set SHALL be eligible for automatic linking. `email_verified` SHALL keep gating password reset unchanged.
 
 #### Scenario: Token consumption stamps the time
 - **WHEN** a user consumes a valid verification token
