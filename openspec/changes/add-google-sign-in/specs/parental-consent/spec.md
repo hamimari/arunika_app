@@ -11,9 +11,9 @@
 - **WHEN** a signed-in user calls `POST /user/consent`
 - **THEN** the appended rows SHALL have `channel = 'in_app'`
 
-### Requirement: Email sign-up no longer requires an address
-`POST /auth/signup` SHALL accept a request without `address` or `city`, and SHALL store them only when provided. All other existing validation SHALL be unchanged.
+### Requirement: Email sign-up no longer requires address or phone
+`POST /auth/signup` SHALL accept a request without `address`, `city` or `phone_number`, and SHALL store them only when provided. The phone-taken check SHALL run only when a phone is provided.
 
 #### Scenario: Sign-up without address
-- **WHEN** an email sign-up omits `address` and `city`
+- **WHEN** an email sign-up omits `address`, `city` and `phone_number`
 - **THEN** the account SHALL be created
