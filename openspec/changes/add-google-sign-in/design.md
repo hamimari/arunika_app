@@ -103,7 +103,8 @@ Rollback: the flag stays off. The schema changes are additive, apart from the dr
 ## Resolved
 - D14: admin API is in this backend PR (owner, 2026-11-29).
 - D8: phone number is optional on email sign-up (owner, 2026-11-29).
+- D3: a one-time password prompt for existing accounts is accepted (owner, 2026-11-29).
+- D10: re-auth on `DELETE /user/me` is required only while `google_login` is on (owner, 2026-11-29).
 
 ## Open Questions
-1. D3: is a one-time password prompt for all existing accounts acceptable?
-2. D10: should re-auth on `DELETE /user/me` be gated on the flag (recommended) or required unconditionally?
+None.
