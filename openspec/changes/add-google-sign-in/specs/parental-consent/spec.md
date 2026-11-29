@@ -12,7 +12,7 @@
 - **THEN** the appended rows SHALL have `channel = 'in_app'`
 
 ### Requirement: Email sign-up no longer requires address or phone
-`POST /auth/signup` SHALL accept a request without `address`, `city` or `phone_number`, and SHALL store them only when provided. The phone-taken check SHALL run only when a phone is provided.
+`POST /auth/signup` SHALL accept a request without `address`, `city` or `phone_number`, and SHALL store them only when provided. The phone-taken check SHALL run only when a phone is provided. `PUT /user` SHALL likewise accept a profile without them.
 
 #### Scenario: Sign-up without address
 - **WHEN** an email sign-up omits `address`, `city` and `phone_number`
