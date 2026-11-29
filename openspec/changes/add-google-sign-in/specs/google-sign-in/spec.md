@@ -16,11 +16,11 @@
 - **THEN** the response SHALL be 503
 
 ### Requirement: Google sign-in routes by identity, verified email, or new user
-After verification, `POST /auth/google` SHALL decide the outcome in this order:
-1. If a `google` identity with that `sub` exists, it SHALL return a session (`access_token`, `refresh_token`, `user_id`, `linked: false`) and update the identity's `last_used_at`.
-2. Else, if a non-deleted parent has an email equal (case-insensitively) to the token email and `email_verified_at` is set, it SHALL insert a `google` identity with `linked_via = 'auto_link'`, return a session with `linked: true`, and send the "Google terhubung" email.
-3. Else, if such a parent exists without `email_verified_at`, it SHALL return 409 with code `NEEDS_PASSWORD_TO_LINK`, a link ticket and the masked email.
-4. Otherwise it SHALL return 200 with `needs_profile: true`, a sign-up ticket, and `prefill {name, email}`.
+After verification, `POST /auth/google` SHALL decide in this order:
+1. Linked `sub`: return a session with `linked: false`.
+2. Case-insensitive email match on a parent with `email_verified_at` set: link (`auto_link`), return a session with `linked: true`, send an email.
+3. Email match without `email_verified_at`: 409 `NEEDS_PASSWORD_TO_LINK` with a link ticket.
+4. Otherwise: 200 `needs_profile` with a sign-up ticket and `prefill {name, email}`.
 
 #### Scenario: Returning Google user
 - **WHEN** a linked Google account signs in
@@ -61,7 +61,7 @@ A sign-up or link ticket SHALL be a signed token carrying the Google `sub`, emai
 - **THEN** the response SHALL be 401 with code `TICKET_INVALID`
 
 ### Requirement: Completing Google sign-up creates the account in one transaction
-`POST /auth/complete-signup` SHALL accept `{signup_ticket, full_name, child {name, gender, date_of_birth}, consent {terms_version, privacy_version, parental_version}}`. `consent` is required. In one transaction it SHALL create the parent (email from the ticket, `email_verified = true`, `email_verified_at = now()`, no password, no address, city or phone), a `google` identity with `linked_via = 'signup'`, one `user_consents` row per document with `channel = 'google_signup'`, and the child. It SHALL return 201 with a session. If the ticket's `sub` was linked in the meantime, or its email now belongs to an account, it SHALL return 409 and write nothing.
+`POST /auth/complete-signup {signup_ticket, full_name, child, consent}` (consent required) SHALL, in one transaction, create the verified parent (email from the ticket, no password), a `google` identity (`signup`), the consent rows (`google_signup`) and the child, and return 201 with a session. If the `sub` or email became taken meanwhile, it SHALL return 409 and write nothing.
 
 #### Scenario: Successful completion
 - **WHEN** a valid ticket, a name, a child and all three consent versions are submitted
