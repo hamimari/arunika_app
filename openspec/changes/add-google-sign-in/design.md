@@ -51,7 +51,7 @@ Auto-linking on `email_verified = true` would let anyone who registered a victim
 Drop `NOT NULL` on `parents.password`, but Google-only parents keep `''` (the Go model is a plain `string`, and scanning `NULL` into it fails). `CheckPassword('')` is always false. The **`password` identity row** is the source of truth for "has a password". `POST /user/password` writes the hash and creates that row.
 
 **D8 — Email sign-up.**
-`address` and `city` become optional (drop `NOT NULL` on `city`). `phone_number` stays required, because the PRD does not change it. Email sign-up adds a `password` identity (`linked_via = 'signup'`) and stamps `channel = 'email_signup'` on its consent rows. Google sign-up stores no phone, which is safe because `phone_number` has no unique constraint.
+`address`, `city` and `phone_number` become optional (drop `NOT NULL` on `city`; `phone_number` is already nullable). The "phone already taken" check runs only when a phone is sent, so many accounts can have no phone. Email sign-up adds a `password` identity (`linked_via = 'signup'`) and stamps `channel = 'email_signup'` on its consent rows.
 
 **D9 — Routes follow the existing groups, not the RFC's `/me`.**
 `/auth/google`, `/auth/google/link`, `/auth/complete-signup` and `/auth/reauth`, plus `/user/login-methods[...]` and `/user/password`. Forgot password stays at `POST /forgot-password` with its current 200 response (the app depends on it), plus a per-email limit.
@@ -100,8 +100,10 @@ Google `sub` is masked in responses (last 4 digits shown). Search (B1) reuses `G
 
 Rollback: the flag stays off. The schema changes are additive, apart from the dropped `NOT NULL` constraints, which are harmless to keep.
 
+## Resolved
+- D14: admin API is in this backend PR (owner, 2026-11-29).
+- D8: phone number is optional on email sign-up (owner, 2026-11-29).
+
 ## Open Questions
 1. D3: is a one-time password prompt for all existing accounts acceptable?
 2. D10: should re-auth on `DELETE /user/me` be gated on the flag (recommended) or required unconditionally?
-3. D14: should the admin API be in this backend PR (recommended, it unblocks the backoffice) or a follow-up?
-4. D8: is it right to keep `phone_number` required on email sign-up?
