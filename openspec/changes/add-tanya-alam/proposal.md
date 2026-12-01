@@ -1,35 +1,55 @@
 ## Why
-Children ask "itu apa?" about everything outside and parents often don't know. General photo apps answer in adult language, guess confidently when wrong and never warn that a caterpillar or wasp should not be touched. The PRD "Tanya Alam" (Nov 17, 2026, https://claude.ai/artifact/G3THiLLTQPgEK7QAdXz7Yn) lets a child photograph an animal or plant, hear what it is in simple Indonesian with three facts and a safety message, and keep it as a sticker in Jurnal Alam; parents see every find and every danger warning. The RFC of the same date (https://claude.ai/artifact/XU8BqCf4WXNFNfVzYmR9L5) describes a `nature` module in the backend, a feature in the app and an area in the backoffice.
+Children ask "itu apa?" about everything outside and parents often don't know. General photo apps answer in adult language, guess confidently when wrong and never warn that a caterpillar or wasp should not be touched. The PRD "Tanya Alam" (Nov 17, 2026, https://claude.ai/artifact/G3THiLLTQPgEK7QAdXz7Yn) lets a child photograph an animal or plant, hear what it is in simple Indonesian with three facts and a safety message, and keep it as a sticker in Jurnal Alam. The RFC of the same date (https://claude.ai/artifact/XU8BqCf4WXNFNfVzYmR9L5) describes a `nature` module in the backend, a feature in the app and an area in the backoffice.
 
 The core rule of both documents: **AI decides which species it is; the words a child hears come only from a reviewed species library or a safe group template.** Safety is decided by the most dangerous likely candidate, not only the top answer.
 
 ## What Changes
 - **Backend (`arunika-backend`)**
-  - New migration with `species`, `species_versions`, `species_lookalikes`, `group_templates`, `identifications`, `journal_entries`, `missions`, `child_missions`, `nature_badges`, `nature_quota`, `refused_captures`, `provider_calibrations`, `nature_settings`, `child_card_finds`, `nature_template_counts`, and the `tanya_alam` feature flag (off).
-  - `nature` package: `Provider` interface with Pl@ntNet, Kindwise insect.id and a pluggable general-vision adapter; `Identify` (route by group hint → primary + one fallback → calibrate → map to library → band → strictest safety → log).
-  - App API: config, signed upload, identify, pick, wrong, journal (idempotent save with rewards), missions claim, parent summary, delete one/all, PDF export.
-  - Quota (3/day free, 30/day Premium, reset at 00:00 WIB, refunded when every provider fails), Redis caps per account and device (60/day), daily cost alert, kill switch.
-  - Workers: purge temp photos after 24 h, reduce `identifications.candidates` after 90 days, delete-all job, weekly Sunday 16:00 WIB summary push, instant danger push (max one per child per 10 min).
-  - Backoffice API: species library + editor + submit/approve with change log, writing queue, quality and cost, settings, evaluation runs.
-  - `openapi.yaml`, unit tests (router, strictest safety, band, calibration, adapters with recorded responses, quota race) and API tests.
-- **Backoffice (`arunika-backoffice`)**: "Tanya Alam" menu with Pustaka spesies, Edit spesies (live app preview, audio upload, look-alikes, Kartu Koleksi link), Antrean tulis, Mutu dan biaya, Pengaturan, Evaluasi.
-- **App (`arunika_app`)**: Tanya Alam behind the `tanya_alam` flag — camera with on-device face / blur / "is it nature" checks, upload queue, result screen (three confidence bands, danger banner read first, "Panggil Ayah atau Ibu" sound, first-aid card, "Bukan ini?"), Jurnal Alam with stickers, filters, levels, badges and weekly missions, Kartu Koleksi "sungguhan!" screen, parent journal behind the existing parental gate, parent settings and consent, Belajar hub card and Beranda cards.
+  - **Remove the legacy badges** (V9 `badges`, V10 `user_badges`, `models/badge.go`, `models/children_badges.go`, `BadgeService`, `GET /badges`, `/admin/content/badges`, the award calls in tracing and counting, the account-deletion entry). Replace them with a new badge system for children (`badges` with a rule, `child_badges`), managed in the backoffice. Tanya Alam is its first user.
+  - New migration with `species`, `species_versions`, `species_lookalikes`, `group_templates`, `identifications`, `journal_entries`, `missions`, `child_missions`, `nature_quota`, `refused_captures`, `provider_calibrations`, `nature_settings`, `child_card_finds`, `nature_template_counts`, and the `tanya_alam` feature flag (off).
+  - `nature` package: a `Provider` interface with a Pl@ntNet adapter for plants. Animals and insects are covered according to the decision in `design.md` §1. `Identify` routes by group hint, calls the primary provider plus one fallback, calibrates, maps to the library, assigns a band, applies the strictest safety and logs.
+  - App API: config, signed upload, identify, pick, wrong, journal (idempotent save with rewards), mission claim, consent.
+  - Quota (3/day free, 30/day Premium, reset 00:00 WIB, refunded when every provider fails), Redis caps per account and device (60/day), daily cost alert, kill switch, Pl@ntNet free-tier guard (500/day).
+  - Workers: purge temp photos after 24 h, reduce `identifications.candidates` after 90 days.
+  - Backoffice API: species library and editor with submit → approve and a change log, writing queue, quality and cost, settings, badges, evaluation runs.
+- **Backoffice (`arunika-backoffice`)**: a "Tanya Alam" menu with Pustaka spesies, Edit spesies (live app preview, **audio as URLs**, look-alikes, Kartu Koleksi link), Antrean tulis, Mutu dan biaya, Pengaturan and Evaluasi. A new Lencana page replaces the old Badges page.
+- **App (`arunika_app`)**: Tanya Alam behind the `tanya_alam` flag:
+  - camera with on-device face, blur and "is it nature" checks, and an offline upload queue
+  - result screen: three confidence bands, danger banner read first, "Panggil Ayah atau Ibu" sound, first-aid card, "Bukan ini?"
+  - Jurnal Alam with stickers, filters, levels, badges and weekly missions
+  - the Kartu Koleksi "sungguhan!" screen
+  - the parental consent sheet behind the existing parental gate
+  - Belajar hub card and Beranda featured card
+
+## Follow-up change: `add-tanya-alam-parent-view` (separate MR)
+These move out of this change:
+- the parent journal (week numbers, danger list, "Yang didengar hamiz", "Ajak ngobrol")
+- parent settings (cloud photos, place labels, call sound, gallery pick, danger push)
+- the instant danger push and the weekly Sunday push
+- delete one or all finds, and PDF export
+- the Beranda "Jurnal Alam hamiz" parent card and Profil → child → Jurnal Alam
+
+This change still **records** every danger event and refused capture, so the parent view can show history from day one. Until the follow-up ships, defaults apply: no cloud photos, call sound on, gallery pick off, place labels on. Account deletion removes all Tanya Alam data.
+**Rollout gate:** the closed beta with families waits for the parent view. PRD R4.6 (every danger event visible to the parent) is a MUST.
 
 ## Scope decisions
-The RFC was written against an assumed schema. These map it onto the `cart` branch (details and the full table in `design.md`):
-- **Child identity uses the repo pattern `/children/:childId/nature/...`**, not an "active child header". Ownership of the child is checked against the parent JWT, as in Huruf / Angka / Growth.
-- **Kartu Koleksi `organisms` = `ar_cards`; `owned_cards` = `user_entitlements` (via `product_ar_cards`) or `ar_cards.is_free`.** Entitlements are per parent account, so the "Penemu" badge lives in a new `child_card_finds(child_id, ar_card_id, found_at)` table instead of a column on `owned_cards`.
-- **The parental gate stays on the device.** The backend has no `parent_gate_at` today; parent endpoints are protected by the parent JWT and the app shows them only behind `ParentalGateGuard`. Adding a server-side gate is out of scope.
-- **Backoffice roles reuse `editor` (writer) and `publisher` (reviewer / approver)** instead of new `nature_writer` / `nature_reviewer` roles; admin-only pages use the existing admin check.
-- **App code follows the repo layout** (`lib/data/api`, `lib/data/models`, `lib/data/repositories`, `lib/core/tanya_alam`, `lib/presentation/screens/tanya_alam`) instead of the RFC's `lib/features/tanya_alam/`.
-- **Prices stay placeholders.** Premium is the existing `HasActiveSubscription`; no new product.
-- **In scope:** all PRD MUST requirements and the SHOULD items (offline queue, place labels, "is it nature", missions, levels, badges, hint stickers, weekly push, evaluation run). **Out of scope:** the PRD's FUTURE items (several photos per question, English narration), self-hosted BioCLIP 2 (D9), GPS / map, sharing.
+The RFC was written against an assumed schema. These decisions map it onto the `cart` branch (full table in `design.md`):
+- **Child identity uses the repo pattern `/children/:childId/nature/...`**, checked against the parent JWT.
+- **Kartu Koleksi `organisms` = `ar_cards`, and `owned_cards` = `user_entitlements` (via `product_ar_cards`) or `ar_cards.is_free`.** The "Penemu" mark goes in a new `child_card_finds` table, because entitlements belong to the account.
+- **The parental gate stays on the device.**
+- **Backoffice roles come from `update-backoffice-roles`.** A `reviewer` writes and submits species. An `approver` (or `admin`) approves them and makes them live. That change lands first.
+- **Voice is recorded narration only.** The backoffice stores audio **URLs** for each species clip (name, safety, each fact) and for each group template. No text-to-speech: a template answer plays the group template's clips, and an unknown species name is shown as text only.
+- **App code follows the repo layout** (`lib/data/...`, `lib/core/tanya_alam`, `lib/presentation/screens/tanya_alam`).
+- **In scope:** PRD MUST requirements except the parent-view items above, plus the SHOULD items (offline queue, place labels, "is it nature", missions, levels, badges, hint stickers, evaluation run). **Out of scope:** FUTURE items, BioCLIP self-hosting, GPS, sharing.
 
 ## Impact
-- Affected specs (new): `nature-recognition`, `nature-species-library`, `nature-journal`, `nature-parent-privacy`, `tanya-alam-app`, `tanya-alam-backoffice`.
-- Affected specs (modified): none. The Belajar hub, Beranda and parental gate get additive entry points only; `app-feature-flags` gains a key, which needs no spec change.
+- Affected specs (new): `nature-recognition`, `nature-species-library`, `nature-journal`, `nature-privacy`, `child-badges`, `tanya-alam-app`, `tanya-alam-backoffice`.
+- Affected specs (removed behaviour, no existing spec): the legacy `/badges` and `/admin/content/badges` endpoints.
 - Affected code:
-  - `arunika-backend`: `db/migrations/V71__create_tanya_alam.sql`; `models/nature.go`; new `nature/` package (providers, router, calibration, safety, content resolution); `services/nature_*.go`; `handlers/nature_handler.go`, `handlers/admin_nature_handler.go`; `routes/router.go`; `storage/storage.go` (signed PUT URL, delete, prefix lifecycle); `main.go` (workers); `openapi.yaml`; tests.
-  - `arunika-backoffice`: `src/pages/tanya-alam/*`, `src/api/admin.ts`, nav and routes, Vitest.
-  - `arunika_app`: new deps `camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`, `flutter_tts` (template answers, see design); new `lib/data/api/nature_api.dart`, `lib/data/models/nature*.dart`, `lib/data/repositories/nature_repository.dart`, `lib/core/tanya_alam/*`, `lib/presentation/screens/tanya_alam/*`; changes to `belajar_hub_screen.dart`, `new_home_screen.dart`, `app_router.dart`, `locator.dart`, feature flags, `AndroidManifest.xml` / `Info.plist` camera permission text.
-- Not code but blocking launch: the 500-photo evaluation set, the first 100 species entries (danger groups first), provider contracts and data terms (no training on children's photos), lawyer review of consent and terms. See open questions in `design.md`.
+  - `arunika-backend`: `db/migrations/V72__tanya_alam_and_badges.sql`; removal of the legacy badge files; `models/nature.go`, `models/badge.go` (new); `nature/` package; `services/nature_*.go`, `services/badge_service.go` (new); handlers; `routes/router.go`; `storage/storage.go` (signed PUT, get, delete, copy); `main.go` (workers); `openapi.yaml`; tests.
+  - `arunika-backoffice`: `src/pages/tanya-alam/*`, `src/pages/content/BadgesPage.tsx` (rewritten as Lencana), `src/api/admin.ts`, nav and routes, Vitest.
+  - `arunika_app`:
+    - new dependencies: `camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`
+    - new code: `lib/data/api/nature_api.dart`, models, repository, `lib/core/tanya_alam/*`, `lib/presentation/screens/tanya_alam/*`
+    - changes: `belajar_hub_screen.dart`, `new_home_screen.dart`, `app_router.dart`, `locator.dart`, feature flags, camera permission text
+- Not code, but blocks launch: the 500-photo evaluation set, the first 100 species with recorded audio (danger groups first), Pl@ntNet Pro once volume passes 500 plant photos a day, and the animal and insect provider decision.

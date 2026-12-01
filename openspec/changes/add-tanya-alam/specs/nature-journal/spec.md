@@ -12,7 +12,7 @@
 - **THEN** the response SHALL equal the first one and `times_found` SHALL not change
 
 ### Requirement: Levels, badges and missions in the same transaction
-The save SHALL compute the explorer level from distinct non-deleted species (levels at 1, 10, 20, 30, 50), award group badges once (Serangga 10, Bunga 5, Burung 5, Kartu Nyata 3), and advance this week's active missions whose rule matches. The response SHALL be `{entry, level_up, new_badges[], mission_updates[], card_match}`. `POST /children/:childId/nature/missions/:id/claim` SHALL mark a finished mission claimed and return its sticker.
+The save SHALL compute the explorer level from distinct non-deleted species (levels at 1, 10, 20, 30, 50), evaluate the child badges for feature `nature`, and advance this week's active missions whose rule matches. The response SHALL be `{entry, level_up, new_badges[], mission_updates[], card_match}`. `POST /children/:childId/nature/missions/:id/claim` SHALL mark a finished mission claimed and return its sticker.
 
 #### Scenario: Tenth species levels up
 - **WHEN** a child saves their 10th distinct species

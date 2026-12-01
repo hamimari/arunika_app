@@ -1,70 +1,73 @@
-Branch `feat/tanya-alam` in each repo, based on `cart`; one PR per repo against `cart`. Order: backend → backoffice → app.
+Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice-roles` merges); one PR per repo against `cart`. Order: backend → backoffice → app. Parent view is the separate change `add-tanya-alam-parent-view`.
 
-## 0. Decisions and external checks (do not block the code; block launch)
-- [ ] 0.1 Choose the general vision model for animals / unknown and the server face flag; confirm its data terms (no training, no retention on children's photos)
-- [ ] 0.2 Confirm Pl@ntNet Pro terms for a subscription app, and Kindwise data terms
-- [ ] 0.3 Template-answer voice: on-device `flutter_tts` (this change) or server TTS later
-- [ ] 0.4 Name the reviewer and the fee per species entry
-- [ ] 0.5 Lawyer review of consent text and terms wording ("arunika yakin" is not a guarantee)
-- [ ] 0.6 Provider API keys in the deploy secret store
+## 0. Decisions and external steps (block launch, not code)
+- [ ] 0.1 Animals and insects: option A, B or C (`design.md` §1)
+- [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
+- [ ] 0.3 Pl@ntNet account (one per legal entity) and API key in the deploy secret store; Pro contract before 450/day
+- [ ] 0.4 Assign approvers and reviewers in the backoffice (after `update-backoffice-roles`)
 
-## 1. Backend data (arunika-backend)
-- [ ] 1.1 `V71__create_tanya_alam.sql`: `safety_level` and `answer_band` enums; `species`, `species_versions`, `species_lookalikes`, `group_templates`, `identifications`, `journal_entries` (+ `client_id` unique), `missions`, `child_missions`, `nature_badges`, `nature_quota`, `refused_captures`, `provider_calibrations`, `nature_settings`, `child_card_finds`, `nature_template_counts`; widen `user_consents.document` with `NATURE_PHOTOS`; `tanya_alam` flag (off); default settings; group template seed with strictest safety for never-safe groups
-- [ ] 1.2 `models/nature.go`; account deletion cascades the new tables
-- [ ] 1.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
+## 1. Backend: legacy badges out, new badges in (arunika-backend)
+- [ ] 1.1 Remove `models/badge.go`, `models/children_badges.go`, `services/badge_service.go` (+ test), `handlers/badge_handler.go`, `GET /badges`, `/admin/content/badges` routes and service methods, award calls in `tracing_service.go` / `counting_service.go`, `UserBadge` in account deletion, registry wiring
+- [ ] 1.2 New `badges` + `child_badges` models, `BadgeService.Evaluate` with rule types `nature_group_count`, `nature_card_finds`; unit tests
 
-## 2. Backend recognition (`nature/` package)
-- [ ] 2.1 `Provider` interface, `Candidate`, `Query`, `Answer`; adapters `plantnet`, `kindwise_insect`, `kindwise_plant`, `vision` (inert without keys); recorded-response tests incl. timeout and error
-- [ ] 2.2 Router with 3,5 s per call, one fallback, 5 s total budget; Pl@ntNet daily counter (> 450 → fallback)
-- [ ] 2.3 Calibration (isotonic curve, identity default) and banding
-- [ ] 2.4 Library mapping (GBIF key, scientific name, walk up to genus / family; pets at common-name level)
-- [ ] 2.5 Strictest safety incl. never-safe taxon rules in code; unit tests per never-safe group and the bee / hover fly case
-- [ ] 2.6 Content resolution (age fact set, curated vs template, blocklist, template counter); test that no provider text is passed through
-- [ ] 2.7 `FaceDetector` interface + `require_server_face_check` setting
+## 2. Backend data
+- [ ] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `NATURE_PHOTOS` in `user_consents.document`; `tanya_alam` flag (off); default `nature_settings`; group templates seed
+- [ ] 2.2 `models/nature.go`; account deletion covers the new tables
+- [ ] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
 
-## 3. Backend app API
-- [ ] 3.1 Routes under `/children/:childId/nature/*` with child-ownership check; consent check
-- [ ] 3.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log, danger push), `pick`, `wrong`
-- [ ] 3.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
-- [ ] 3.4 Parent: `GET summary`, `DELETE journal/:id`, `DELETE data` (async job, audit log), `GET export.pdf` (fpdf), parent settings get / put
-- [ ] 3.5 Workers: temp-photo purge (24 h), candidate reduction (90 days), delete-all job, daily cost alert, weekly Sunday 16:00 WIB push
-- [ ] 3.6 Quota race test (10 parallel at `limit − 1` → exactly one); API tests against Postgres with fake providers and fake storage
-- [ ] 3.7 `openapi.yaml` and contract tests
+## 3. Backend recognition (`nature/` package)
+- [ ] 3.1 `Provider` interface; `plantnet` adapter (v2 identify, GBIF id mapping, free-tier counter, credit); recorded-response tests incl. timeout and error
+- [ ] 3.2 Router with per-group optional primary / fallback, 3,5 s per call, 5 s budget, template-only groups
+- [ ] 3.3 Calibration and banding
+- [ ] 3.4 Library mapping (GBIF key, scientific name, walk up to genus / family; pets at common-name level)
+- [ ] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
+- [ ] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
+- [ ] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
+- [ ] 3.8 Adapters for Kindwise insect.id / general vision — only if 0.1 is B or C
 
-## 4. Backend backoffice API
-- [ ] 4.1 `/bo/...` species list, get, put (new version), submit, approve (publisher only), audit log
-- [ ] 4.2 Look-alikes, AR card link, audio upload through the existing asset path
-- [ ] 4.3 Writing queue (never-safe first, then count) and "Kurasi" claim
-- [ ] 4.4 Quality and cost aggregates
-- [ ] 4.5 Settings get / put (routes, thresholds, limits, prices, cost alert, missions, kill switch)
-- [ ] 4.6 Evaluation runs: upload labelled set, background run, metrics incl. dangerous missed, compare with last run, save fitted calibration
-- [ ] 4.7 Tests and `openapi.yaml`
+## 4. Backend app API
+- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `POST /nature/consent` and consent check
+- [ ] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
+- [ ] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
+- [ ] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert
+- [ ] 4.5 Quota race test; API tests against Postgres with fake providers and fake storage
+- [ ] 4.6 `openapi.yaml` and contract tests
 
-## 5. Backoffice (arunika-backoffice)
-- [ ] 5.1 "Tanya Alam" nav and routes
-- [ ] 5.2 Pustaka spesies (list, filters)
-- [ ] 5.3 Edit spesies (all fields, 90-char fact counter, audio upload, look-alikes, AR card picker, live app preview, template text seen so far, submit / approve by role)
-- [ ] 5.4 Antrean tulis with "Kurasi"
-- [ ] 5.5 Mutu dan biaya
-- [ ] 5.6 Pengaturan and Evaluasi
-- [ ] 5.7 Vitest for each page; contract fixture synced; `make test-all`
+## 5. Backend backoffice API
+- [ ] 5.1 Species list, get, put (new version, audio URL HEAD check), submit (reviewer), approve (approver / admin), audit log
+- [ ] 5.2 Look-alikes, AR card link, group templates (text + audio URLs)
+- [ ] 5.3 Writing queue and "Kurasi"
+- [ ] 5.4 Quality and cost aggregates
+- [ ] 5.5 Settings (routes, thresholds, limits, prices, Pl@ntNet plan, cost alert, missions, kill switch)
+- [ ] 5.6 Badges CRUD (reviewer edits, approver activates)
+- [ ] 5.7 Evaluation runs with dangerous-missed metric and calibration fit
+- [ ] 5.8 Tests and `openapi.yaml`
 
-## 6. App (arunika_app)
-- [ ] 6.1 Dependencies (`camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`, `flutter_tts`), camera permission strings (Android / iOS), APK size check against the budget
-- [ ] 6.2 `NatureApi`, models, `NatureRepository`, `X-Device-Id` header, `tanya_alam` flag in `FeatureFlagsNotifier`
-- [ ] 6.3 On-device checks (`face_check`, `quality_check`, `nature_labeler`, `image_prep`) in an isolate, thresholds from config; unit tests on a fixed image set
-- [ ] 6.4 `UploadQueue` and `JournalStore` (sqflite) with offline sync
-- [ ] 6.5 `CaptureCubit` and camera screen (framing guide, spoken hint, 72 px shutter, remaining count, gallery when allowed)
-- [ ] 6.6 Result, pick (look-alikes), retake and refused screens; progress after 1 s; "Bukan ini?"
-- [ ] 6.7 Danger banner read first, "Panggil Ayah atau Ibu" sound, first-aid card; audio prefetch with `just_audio`; template answers via TTS with text fallback
-- [ ] 6.8 Jurnal Alam home, stickers, filters, hint stickers, level, badges, missions, celebrations in API order, "sungguhan!" card match (no buy button)
-- [ ] 6.9 Parent journal, settings, consent sheet and limit-reached Premium offer, all behind `ParentalGateGuard`; delete one / all; PDF export share
-- [ ] 6.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item, Jurnal Alam parent card, Profil → child → Jurnal Alam; routes in `app_router.dart`
-- [ ] 6.11 Widget and cubit tests (capture states, bands, danger order, offline queue, limit without offer for the child, flag off hides entry points); CI runs analyze + tests (no Flutter in this environment)
+## 6. Backoffice (arunika-backoffice)
+- [ ] 6.1 Remove the old `BadgesPage.tsx` and its API calls; new Lencana page
+- [ ] 6.2 "Tanya Alam" nav and routes
+- [ ] 6.3 Pustaka spesies
+- [ ] 6.4 Edit spesies (fields, 90-char counter, audio URL fields with play check, look-alikes, AR card picker, live app preview, submit / approve by role)
+- [ ] 6.5 Templat grup, Antrean tulis, Mutu dan biaya, Pengaturan, Evaluasi
+- [ ] 6.6 Vitest per page; contract fixture synced; `make test-all`
 
-## 7. Content, evaluation and rollout
-- [ ] 7.1 500-photo evaluation set (≥ 60 never-safe); run providers; fit calibration; dangerous missed = 0
-- [ ] 7.2 First 100 species written and approved, danger groups first; group templates reviewed
-- [ ] 7.3 Release with the flag off → staff → closed beta 200 families (Pl@ntNet free tier) → all, Beranda featured card for 4 weeks
-- [ ] 7.4 Update `STATUS.md` in each repo branch (done / left / blockers)
-- [ ] 7.5 `openspec validate add-tanya-alam --strict`
+## 7. App (arunika_app)
+- [ ] 7.1 Dependencies (`camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`), camera permission strings, APK size check
+- [ ] 7.2 `NatureApi`, models, `NatureRepository`, `X-Device-Id`, `tanya_alam` flag
+- [ ] 7.3 On-device checks in an isolate (face, blur / light, nature labels + hint labels, image prep); tests on a fixed image set
+- [ ] 7.4 `UploadQueue` and `JournalStore` (sqflite) with offline sync
+- [ ] 7.5 `CaptureCubit` and camera screen
+- [ ] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
+- [ ] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
+- [ ] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
+- [ ] 7.9 Consent sheet and limit-reached Premium offer behind `ParentalGateGuard`
+- [ ] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
+- [ ] 7.11 Widget and cubit tests; CI runs analyze + tests (no Flutter in this environment)
+
+## 8. Content, evaluation and rollout
+- [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); fit calibration; dangerous missed = 0
+- [ ] 8.2 First 100 species with audio URLs approved, danger groups first; group templates with audio
+- [ ] 8.3 `add-tanya-alam-parent-view` shipped before the family beta
+- [ ] 8.4 Flag off → staff → closed beta 200 families → all
+- [ ] 8.5 `STATUS.md` in each repo branch
+- [ ] 8.6 `openspec validate add-tanya-alam --strict`

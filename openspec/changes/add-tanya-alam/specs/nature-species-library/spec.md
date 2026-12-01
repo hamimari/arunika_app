@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Species entries
-The system SHALL store species with: child name (Indonesian), other local names, scientific name, rank (species, genus, family), parent, group, safety level, safety message, adult first-aid note (optional), never-safe flag, optional `ar_card_id` link to Kartu Koleksi, status (`draft`, `in_review`, `live`) and versioned content (3 facts for age 3–6 and 3 for age 7–9, each ≤ 90 characters, talk prompt, optional life-cycle strip, recorded audio keys for name, safety and every fact).
+The system SHALL store species with: child name (Indonesian), other local names, scientific name, rank (species, genus, family), parent, group, safety level, safety message, adult first-aid note (optional), never-safe flag, optional `ar_card_id` link to Kartu Koleksi, status (`draft`, `in_review`, `live`) and versioned content (3 facts for age 3–6 and 3 for age 7–9, each ≤ 90 characters, talk prompt, optional life-cycle strip, recorded audio URLs for name, safety and every fact).
 
 #### Scenario: Fact too long
 - **WHEN** a writer saves a fact of 120 characters
@@ -14,12 +14,12 @@ The app API SHALL serve only the current version of species with status `live`. 
 - **WHEN** a recognised species has status `draft`
 - **THEN** the answer SHALL use the group template with `content_source = template`
 
-#### Scenario: Editor cannot approve
-- **WHEN** a user with role `editor` calls approve
+#### Scenario: Reviewer cannot approve
+- **WHEN** a user with role `reviewer` calls approve
 - **THEN** the response SHALL be 403
 
 ### Requirement: Content resolution without generated text
-The answer SHALL be assembled only from library rows and group templates. A curated answer SHALL use the species' recorded audio and the fact set for the child's age (3–6 young, 7–9 older; a missing set falls back to the other). A species with no live entry SHALL get a template answer: the provider common name if it passes a word blocklist (else the group name), two group facts, and the strictest safety message of its group. Provider or model free text SHALL never be passed through.
+The answer SHALL be assembled only from library rows and group templates. A curated answer SHALL use the species' audio URLs and the fact set for the child's age (3–6 young, 7–9 older; a missing set falls back to the other). A species with no live entry SHALL get a template answer: the provider common name if it passes a word blocklist (else the group name), two group facts, and the strictest safety message of its group. Provider or model free text SHALL never be passed through.
 
 #### Scenario: Seven-year-old hears the older facts
 - **WHEN** a child born 7 years ago identifies a live species
@@ -28,6 +28,17 @@ The answer SHALL be assembled only from library rows and group templates. A cura
 #### Scenario: Unknown insect
 - **WHEN** an insect with no library entry is recognised
 - **THEN** the answer SHALL contain the insect group template facts and `content_source = template`
+
+### Requirement: Audio as URLs
+Species versions and group templates SHALL store narration as `https` URLs entered in the backoffice. On save the backend SHALL check each URL with a HEAD request and reject one that does not answer 200 with an `audio/*` content type. The app API SHALL return the URLs; an unknown species name SHALL have no audio, and no text-to-speech SHALL be used.
+
+#### Scenario: Broken audio URL
+- **WHEN** a reviewer saves a fact audio URL that returns 404
+- **THEN** the save SHALL be rejected naming that field
+
+#### Scenario: Template answer audio
+- **WHEN** an answer uses the insect group template
+- **THEN** the audio URLs SHALL be the insect template's safety and fact clips and the name SHALL have no audio
 
 ### Requirement: Look-alikes
 Each species SHALL have a list of look-alike species, used for the pick screen and for the strictest-safety rule.
