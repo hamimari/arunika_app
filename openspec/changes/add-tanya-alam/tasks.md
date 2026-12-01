@@ -2,7 +2,8 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 
 ## 0. Decisions and external steps (block launch, not code)
 - [x] 0.1 Animals and insects: self-hosted BioCLIP 2 at launch; paid specialists later
-- [ ] 0.1a Product model (one-time, subscription or in Akses Premium), cart eligibility, price "[harga]"
+- [x] 0.1a Product model: monthly subscription, also included in Akses Premium, not in the cart
+- [ ] 0.1d Price "[harga]" and the Google Play subscription product id
 - [x] 0.1b VPS is 4 GB: `nature-clip` runs ONNX int8, capped at 1 GB; BioCLIP v1 as fallback
 - [ ] 0.1c Tanya Alam terms text (shown at purchase)
 - [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
@@ -15,7 +16,9 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 
 ## 2. Backend data
 - [ ] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
-- [ ] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version; store product and entitlement wiring for the chosen product model
+- [ ] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version
+- [ ] 2.5 `feature_subscriptions` table; `premium_packages.type` gains `feature_subscription` with a `feature` column (required for that type, CHECK); `grantForPackage` case that leaves the cart and `user_subscriptions` alone
+- [ ] 2.6 `EntitlementService.HasFeatureAccess` (feature subscription OR Akses Premium); Play renewal, cancel, revoke and refund notifications update the feature row for `feature_subscription` packages; tests that a Tanya Alam purchase never grants Premium access and a Premium renewal never touches the feature row
 - [ ] 2.2 `models/nature.go`; account deletion covers the new tables
 - [ ] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
 
@@ -32,7 +35,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 3.10 Stale-clip tracking for audio URLs
 
 ## 4. Backend app API
-- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without entitlement; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
+- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without `HasFeatureAccess`; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
 - [ ] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
 - [ ] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
 - [ ] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert

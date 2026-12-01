@@ -7,6 +7,10 @@ Before a Tanya Alam purchase starts, the parent SHALL accept the Tanya Alam term
 - **WHEN** a parent ticks the terms and starts the purchase
 - **THEN** a `TANYA_ALAM` consent row SHALL exist before the store purchase begins
 
+#### Scenario: Premium subscriber asked once
+- **WHEN** a parent with Akses Premium and no `TANYA_ALAM` consent opens Tanya Alam behind the parental gate
+- **THEN** the terms and checkbox SHALL be shown with no price and no purchase button, and accepting SHALL record the consent
+
 #### Scenario: Non-buyer not asked
 - **WHEN** a parent who never bought Tanya Alam opens the app after this release
 - **THEN** no consent screen SHALL be shown

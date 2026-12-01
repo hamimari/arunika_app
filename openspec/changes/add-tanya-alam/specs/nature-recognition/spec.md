@@ -121,7 +121,11 @@ Every identify call SHALL write an `identifications` row with child, account, pr
 - **THEN** `child_pick_id` SHALL be set and the response SHALL be the full answer for that species
 
 ### Requirement: Paid access only
-Upload and identify SHALL respond 402 `PURCHASE_REQUIRED` unless the account has an active Tanya Alam entitlement. There SHALL be no free photos and no trial.
+Upload and identify SHALL respond 402 `PURCHASE_REQUIRED` unless the account has an active Tanya Alam subscription or an active Akses Premium subscription. There SHALL be no free photos and no trial.
+
+#### Scenario: Premium subscriber identifies
+- **WHEN** an account with active Akses Premium and a current `TANYA_ALAM` consent calls identify
+- **THEN** the request SHALL be accepted without a separate Tanya Alam purchase
 
 #### Scenario: Non-buyer identifies
 - **WHEN** an account without the Tanya Alam entitlement calls identify
