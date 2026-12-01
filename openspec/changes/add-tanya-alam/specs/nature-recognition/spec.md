@@ -120,11 +120,18 @@ Every identify call SHALL write an `identifications` row with child, account, pr
 - **WHEN** the child picks the second candidate
 - **THEN** `child_pick_id` SHALL be set and the response SHALL be the full answer for that species
 
-### Requirement: Daily quota per child
-Each child SHALL have a daily photo limit (3 free, 30 with an active Akses Premium subscription) reset at 00:00 Asia/Jakarta. The quota SHALL be reserved atomically for each answered identify call (provider or group template), and SHALL be undone when every provider fails. At the limit the API SHALL respond 429 `DAILY_LIMIT` without calling a provider.
+### Requirement: Paid access only
+Upload and identify SHALL respond 402 `PURCHASE_REQUIRED` unless the account has an active Tanya Alam entitlement. There SHALL be no free photos and no trial.
 
-#### Scenario: Fourth free photo
-- **WHEN** a free child with 3 photos used today identifies again
+#### Scenario: Non-buyer identifies
+- **WHEN** an account without the Tanya Alam entitlement calls identify
+- **THEN** the response SHALL be 402 `PURCHASE_REQUIRED` and no provider SHALL be called
+
+### Requirement: Daily quota per child
+Each child of a buying account SHALL have a daily photo limit (default 30, from settings) reset at 00:00 Asia/Jakarta. The quota SHALL be reserved atomically for each answered identify call (provider or group template), and SHALL be undone when every provider fails. At the limit the API SHALL respond 429 `DAILY_LIMIT` without calling a provider.
+
+#### Scenario: Limit reached
+- **WHEN** a child with 30 photos used today identifies again
 - **THEN** the response SHALL be 429 `DAILY_LIMIT`
 
 #### Scenario: Parallel identifies at the edge
@@ -139,8 +146,8 @@ The API SHALL cap identify calls at 60 per day per account and per `X-Device-Id`
 - **THEN** config SHALL return `enabled: false` and identify SHALL return 503 `PAUSED`
 
 ### Requirement: Config endpoint
-`GET /children/:childId/nature/config` SHALL return the enabled flag, on-device thresholds (face area, blur, brightness, label confidence), the daily limit and today's remaining photos.
+`GET /children/:childId/nature/config` SHALL return the enabled flag, whether the account has bought Tanya Alam, on-device thresholds (face area, blur, brightness, label confidence), the daily limit and today's remaining photos.
 
 #### Scenario: Remaining photos
-- **WHEN** a free child has used 1 photo today
-- **THEN** config SHALL return `remaining_today = 2`
+- **WHEN** a child of a buying account has used 1 photo today
+- **THEN** config SHALL return `remaining_today = 29`

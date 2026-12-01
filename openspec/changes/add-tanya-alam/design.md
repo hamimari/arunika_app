@@ -14,7 +14,8 @@ Source documents: PRD and RFC "Tanya Alam" (Nov 17, 2026). Base branch for all t
 | push service | `NotificationService.SendToUser` (FCM), used by the parent-view follow-up |
 | object storage with signed upload | `storage.Store` has `Put` / `URL` only (Local and R2 via aws-sdk-go-v2 s3); presign, get, delete and copy must be added |
 | roles `nature_writer`, `nature_reviewer`, `admin` | `reviewer`, `approver`, `admin` from `update-backoffice-roles` |
-| recorded narration + server TTS for templates | recorded narration only; audio stored as URLs entered in the backoffice; no TTS |
+| recorded narration + server TTS for templates | audio clips made by staff, entered as URLs in the backoffice; no TTS in the system |
+| free 3/day, Premium 30/day | paid only, no trial; terms and `TANYA_ALAM` consent at purchase |
 | `lib/features/tanya_alam/` | `lib/data/{api,models,repositories}`, `lib/core/<feature>`, `lib/presentation/screens/<feature>` |
 | app has camera, ML Kit, sqflite | none of these packages are in `pubspec.yaml` yet |
 
@@ -36,9 +37,9 @@ Pl@ntNet is a **plant-only** engine. Animals and insects go to **BioCLIP 2**, wh
 - **Licence:** the model is MIT-licensed (weights on Hugging Face `imageomics/bioclip-2`, ViT-L/14). It is trained on TreeOfLife-200M.
 - **Closed-world use:** it classifies zero-shot against a list of names we give it. We give it only the `live` species of the library (scientific + common names), plus one prompt per group (`a photo of a snake`, `a photo of a bird`, …). So it can only answer with species we have reviewed content for. Anything else lands at group level and gets the group template with its strict safety. This is the RFC's D9 idea, moved earlier and used for non-plants.
 - **Privacy:** photos never leave our servers.
-- **Service:** a small Python service, `nature-clip` (FastAPI + open_clip, CPU, model loaded once), in `arunika-backend/services/nature-clip/` with its own Dockerfile, added to `docker-compose` and the VPS deploy. It exposes `POST /classify {image, labels_version}` and `POST /labels` to rebuild the label set.
+- **Service:** a small Python service, `nature-clip` (FastAPI + onnxruntime, CPU, model loaded once), in `arunika-backend/services/nature-clip/` with its own Dockerfile, added to `docker-compose` and the VPS deploy. It exposes `POST /classify {image, labels_version}` and `POST /labels` to rebuild the label set.
   - **Label embeddings:** text embeddings for the label set are computed when a species goes live and cached; each photo costs one image encode. The Go adapter `bioclip` calls it on the internal network.
-- **Unknowns, measured in the evaluation (task 8.1):** CPU latency against the 5 s budget, memory (about 2 GB for the model), and accuracy on child-style Indonesian photos. If CPU is too slow, options are a smaller BioCLIP (v1, ViT-B/16, MIT) or a GPU host.
+- **Fitting the 4 GB VPS:** the VPS already runs Postgres, Redis, the Go API and the backoffice. BioCLIP 2 in full precision (ViT-L/14) would take about half the RAM, which is too much. So `nature-clip` runs the model exported to **ONNX with int8 weights** (roughly a quarter of the full size) on `onnxruntime` instead of PyTorch. The container is capped at 1 GB (`mem_limit`) so it can never starve Postgres. If BioCLIP 2 int8 does not fit, is too slow or loses too much accuracy, the fallback is **BioCLIP v1 (ViT-B/16, MIT)**, a much smaller model. The evaluation (task 8.1) picks between them using RAM, p90 latency and accuracy. If neither meets the 5 s budget, the options are a bigger VPS or a separate small inference host.
 - **Plant fallback:** BioCLIP is also the plant fallback when Pl@ntNet is down or the free tier guard (450/day) trips.
 
 **Routes at launch:**
@@ -65,20 +66,20 @@ The app shows "Identifikasi tumbuhan oleh Pl@ntNet" on Pl@ntNet results.
 
 Severity order: `ok < care < no_touch < poison_eat`. Never-safe rules are enforced in code as well as in data, so a mis-typed entry cannot make a snake safe. They also apply to the on-device group hint: a `Snake`, `Spider` or `Mushroom` label forces the strict level even when no provider is called.
 
-### 3. Content only from the library or templates; audio generated from approved text
+### 3. Content only from the library or templates; audio as URLs
 `ResolveContent` returns:
 - name and the fact set for the child's age (3–6 → `facts_young`, 7–9 → `facts_older`; a missing set falls back to the other), with the age taken from `children.date_of_birth`
 - safety message, first-aid note and talk prompt
 - **audio URLs**
 - `content_source` (`curated` or `template`)
 
-**Audio** uses the owner's text-to-speech service through its API.
-- **What gets an audio clip:** each species version (name, safety, each fact) and each group template (safety, facts).
-- **"Buat audio" button:** in the backoffice editor it sends the *approved-for-review* text to the backend. The backend calls the TTS API (adapter `tts`, base URL / key / voice from the environment), stores the MP3 in object storage under `nature/audio/<species>/<version>/<field>.mp3`, and fills the URL fields.
-- **Overrides:** URL fields stay editable, so a human recording (for example the safety message of a dangerous species) can replace any clip.
-- **Stale audio:** when a text field changes after its clip was generated, the clip is marked stale and approval is blocked until it is regenerated or replaced. Text and audio therefore always match.
-- **No runtime TTS:** audio is generated at writing time, never when a child asks, so it costs nothing per photo, adds no latency, and only reviewed words are spoken.
-- **Template and unknown names:** a template answer plays the group template clips. A species name not in the library is shown as text without audio. A clip with no URL hides its play button.
+**Audio.**
+- **Where clips come from:** staff produce the clips themselves, with their own TTS app or a recording, host them, and paste the URLs into the backoffice.
+- **What needs a clip:** every species version (name, safety, each fact) and every group template (safety, facts).
+- **Checking a URL:** the backend accepts only `https` URLs that answer a HEAD request with 200 and an `audio/*` content type.
+- **Stale clips:** a clip whose text changed after its URL was set is marked stale. Approval is refused while any clip is stale or missing.
+- **No TTS in this system.**
+- **Template and unknown names:** a template answer plays the group template clips. A species name not in the library is shown as text without audio. A clip that fails to load hides its play button.
 
 Other rules: pets and farm animals are library entries at common-name level; only `live` versions are served; every template answer increments `nature_template_counts`.
 
@@ -89,7 +90,7 @@ Other rules: pets and farm animals are library entries at common-name level; onl
 A `FaceDetector` interface runs before any provider. Pl@ntNet has no face flag, and the backend has no face model. `require_server_face_check` defaults to **off**, so the on-device check is the guard. Turning it on needs a detector, which can later run inside `nature-clip`. This is noted as a risk.
 
 ### 6. Quota and abuse caps
-- **Daily quota:** `nature_quota(child_id, day)` is reserved with a conditional `UPDATE … used < $limit` (insert-on-conflict for the first photo), in the same transaction that logs the identification. The day is in Asia/Jakarta. The limit is 30 with an active subscription, else 3; both come from settings. A group-template answer with no provider call still counts, because the child got an answer.
+- **Daily quota:** `nature_quota(child_id, day)` is reserved with a conditional `UPDATE … used < $limit` (insert-on-conflict for the first photo), in the same transaction that logs the identification. The day is in Asia/Jakarta. The limit for buyers is 30 a day, from settings; there is no free tier. A group-template answer with no provider call still counts, because the child got an answer.
 - **Refund:** the reservation is undone when every provider fails.
 - **Abuse caps:** a Redis sliding window allows 60 calls a day per account and per `X-Device-Id`, then returns 429. The app adds `X-Device-Id` (a random UUID in secure storage) to Tanya Alam calls, because it sends no device id today.
 - **Pl@ntNet free tier:** the adapter counts calls per UTC day. Above 450, plant photos go to the fallback route, or to the plant group template if no fallback is set, until `plantnet_plan = pro`.
@@ -121,14 +122,17 @@ The app does not call `/badges`, so no app change is needed for the removal. The
 
 Response: `{entry, level_up, new_badges[], mission_updates[], card_match}`. Mission claim is a separate call.
 
-### 9. Consent through the Kebijakan Privasi
-No separate Tanya Alam consent screen and no new consent type.
-- **Signup consent already covers it:** the parent already gives the `PARENTAL` consent at signup (agreeing to the processing of the child's data for the purposes in the Kebijakan Privasi).
-- **Kebijakan Privasi update:** a paragraph on Tanya Alam: photos are checked on the phone for faces; plant photos are sent to Pl@ntNet (Europe, not stored); other photos are processed on arunika's own servers; uploaded photos are deleted within 24 hours; no location.
-- **Version bump:** the privacy version is raised in the backend's `legal_versions`.
-- **Existing users re-consent:** the backend asks again whenever its current version differs (`profile.consent_required`), and `ConsentGate` sends existing users to the consent screen once, where they tick the boxes again. They cannot miss it.
-- **"Yang baru" note:** the consent screen gets a short note listing what changed, shown only when the user is re-consenting. The parent then sees the Tanya Alam paragraph instead of a wall of text.
-- **Backend enforcement:** upload and identify answer 403 `CONSENT_REQUIRED` while `consent_required` is true.
+### 9. Paid feature; terms and consent at purchase
+Tanya Alam is **paid only, with no free trial**. Only accounts with an active Tanya Alam entitlement can upload or identify (`402 PURCHASE_REQUIRED` otherwise). The product model (one-time unlock, subscription, or part of Akses Premium) is open question 1. Prices are placeholders "[harga]".
+
+The Kebijakan Privasi and the existing consent of other users are **not** touched. Consent is part of buying:
+- **Where:** the Tanya Alam purchase screen, behind the existing parental gate.
+- **What the parent sees:** the Tanya Alam terms (what is sent where: plants to Pl@ntNet in Europe, not stored; other photos processed on arunika's servers; uploads deleted within 24 h; no location; answers can be wrong and are not safety advice), with a required, unticked checkbox.
+- **On purchase:** a `user_consents` row with document `TANYA_ALAM` and the terms version (the V60 CHECK is widened) is written before the Play purchase starts.
+- **When the terms change:** if the terms version is raised, only Tanya Alam buyers are asked again, the next time they open Tanya Alam.
+- **Backend enforcement:** upload and identify require both the entitlement and the current `TANYA_ALAM` consent.
+
+The entry points (Belajar card, Beranda card) stay visible to non-buyers and open a locked preview. The child sees "Minta Ayah atau Ibu"; the purchase screen is only reachable behind the gate. No offer is ever shown on a child screen.
 
 ### 10. Retention and account deletion
 - Temp photos are deleted after 24 h.
@@ -164,7 +168,8 @@ No separate Tanya Alam consent screen and no new consent type.
 - **BioCLIP accuracy and speed are unproven on our photos:** the evaluation set decides; the fallback plan is Kindwise insect.id for insects, a smaller model or a GPU host.
 - **Operating our own model:** a new service to deploy and watch (memory, restarts). If it is down, non-plant photos get group templates and the quota is refunded.
 - **No server face check:** a modified app could upload a face. Non-plant photos stay on our servers, and the temp object is deleted within 24 h. Running a face detector in `nature-clip` closes the gap later.
-- **TTS service:** voice quality and the licence for commercial use of the generated audio must be confirmed with the provider.
+- **Audio URLs hosted elsewhere can break:** checked on save; the app hides the play button on load errors.
+- **No free trial lowers discovery:** the locked preview card and the purchase screen must explain the feature well; usage metrics come only from buyers.
 - **Pl@ntNet free tier is 500 a day per legal entity:** the guard stops at 450; sign Pro before the beta passes that.
 - **Audio URLs can break:** the backoffice validates with a HEAD request on save, and the app hides the play button on load errors.
 - **APK size (ML Kit, camera):** use the Play-services ML Kit variants and measure against the `apk-size-optimization` budget.
@@ -179,7 +184,7 @@ No separate Tanya Alam consent screen and no new consent type.
    - default `nature_settings`: routes as in §1, thresholds 0,7/0,4, limits 3/30/60, levels, `plantnet_plan = free`, `cost_alert_eur`, `enabled = true`, `require_server_face_check = false`
    - `group_templates` seed with the strictest safety for never-safe groups
    - the badge seed
-3. Deploy the backend and `nature-clip`; publish the new Kebijakan Privasi version. Staff write the first 100 species with generated audio (danger groups first) and the evaluation set.
+3. Deploy the backend and `nature-clip`; create the Tanya Alam store product. Staff write the first 100 species with audio URLs (danger groups first) and the evaluation set.
 4. Run the evaluation, fit calibration and confirm dangerous missed = 0.
 5. Ship `add-tanya-alam-parent-view`.
 6. Release the app with the flag off → staff → closed beta of 200 families → everyone.
@@ -187,6 +192,6 @@ No separate Tanya Alam consent screen and no new consent type.
 Rollback: turning the flag off hides every entry point; `enabled = false` pauses the feature. The new tables are additive. The badge drop is one-way, but nothing reads the old badges.
 
 ## Open Questions
-1. TTS service: API docs (auth, request, output format), Indonesian voice choice, and whether generated audio may be used commercially in the app.
-2. VPS size for `nature-clip` (needs about 2 GB RAM for the model, more CPU for speed).
+1. Product model: one-time unlock per account, monthly subscription, or included in Akses Premium? Can it go in the cart?
+2. None for BioCLIP: the model size is decided by the evaluation (BioCLIP 2 int8 first, BioCLIP v1 as fallback).
 3. Who approves species entries? (A role assignment in the backoffice.)
