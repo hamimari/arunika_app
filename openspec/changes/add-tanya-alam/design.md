@@ -123,14 +123,22 @@ The app does not call `/badges`, so no app change is needed for the removal. The
 Response: `{entry, level_up, new_badges[], mission_updates[], card_match}`. Mission claim is a separate call.
 
 ### 9. Paid feature; terms and consent at purchase
-Tanya Alam is **paid only, with no free trial**. Only accounts with an active Tanya Alam entitlement can upload or identify (`402 PURCHASE_REQUIRED` otherwise). The product model (one-time unlock, subscription, or part of Akses Premium) is open question 1. Prices are placeholders "[harga]".
+Tanya Alam is **paid only, with no free trial**. Only accounts with an active Tanya Alam entitlement can upload or identify (`402 PURCHASE_REQUIRED` otherwise). Prices are placeholders "[harga]".
+
+**Product model (decided): a monthly subscription, also included in Akses Premium.**
+- **Standalone:** a new premium package with type `feature_subscription`, feature `tanya_alam`, `duration_days` 30, bought through Google Play Billing like Akses Premium.
+- **Why not `user_subscriptions`:** that table holds one row per user and means blanket Akses Premium. Reusing it would give a Tanya Alam buyer every Kartu AR and Dongeng, and a Tanya Alam renewal would overwrite a Premium row. So a new table `feature_subscriptions(user_id, feature, package_id, status, expires_at, auto_renew, provider)` with UNIQUE (user_id, feature) holds it, and `user_subscriptions` is not touched.
+- **Premium covers it:** `EntitlementService.HasFeatureAccess(user, "tanya_alam")` is true when the feature subscription is active OR `HasActiveSubscription` (Akses Premium) is true. Upload and identify use this one check.
+- **Play events:** `grantForPackage` gets a `feature_subscription` case that upserts the feature row and does NOT clear the cart. Renewal, recovery, restart, cancel (auto-renew off), revoke and refund notifications branch on the package type and update the feature row instead of `user_subscriptions`.
+- **Not in the cart:** the cart is for single Kartu AR and Dongeng products; a subscription is bought from the Tanya Alam purchase screen.
+- **Premium subscribers:** they never saw the Tanya Alam terms, so the first time they open Tanya Alam (behind the parental gate) they see the terms with the checkbox, no price and no purchase button. Accepting writes the `TANYA_ALAM` consent. If Premium lapses, access ends; the consent row stays.
 
 The Kebijakan Privasi and the existing consent of other users are **not** touched. Consent is part of buying:
 - **Where:** the Tanya Alam purchase screen, behind the existing parental gate.
 - **What the parent sees:** the Tanya Alam terms (what is sent where: plants to Pl@ntNet in Europe, not stored; other photos processed on arunika's servers; uploads deleted within 24 h; no location; answers can be wrong and are not safety advice), with a required, unticked checkbox.
 - **On purchase:** a `user_consents` row with document `TANYA_ALAM` and the terms version (the V60 CHECK is widened) is written before the Play purchase starts.
 - **When the terms change:** if the terms version is raised, only Tanya Alam buyers are asked again, the next time they open Tanya Alam.
-- **Backend enforcement:** upload and identify require both the entitlement and the current `TANYA_ALAM` consent.
+- **Backend enforcement:** upload and identify require both `HasFeatureAccess` and the current `TANYA_ALAM` consent.
 
 The entry points (Belajar card, Beranda card) stay visible to non-buyers and open a locked preview. The child sees "Minta Ayah atau Ibu"; the purchase screen is only reachable behind the gate. No offer is ever shown on a child screen.
 
@@ -192,6 +200,6 @@ The entry points (Belajar card, Beranda card) stay visible to non-buyers and ope
 Rollback: turning the flag off hides every entry point; `enabled = false` pauses the feature. The new tables are additive. The badge drop is one-way, but nothing reads the old badges.
 
 ## Open Questions
-1. Product model: one-time unlock per account, monthly subscription, or included in Akses Premium? Can it go in the cart?
+1. Decided: monthly subscription, also included in Akses Premium (design §9). Still open: the price ("[harga]") and the Play product id.
 2. None for BioCLIP: the model size is decided by the evaluation (BioCLIP 2 int8 first, BioCLIP v1 as fallback).
 3. Who approves species entries? (A role assignment in the backoffice.)
