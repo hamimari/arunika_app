@@ -2,9 +2,9 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 
 ## 0. Decisions and external steps (block launch, not code)
 - [x] 0.1 Animals and insects: self-hosted BioCLIP 2 at launch; paid specialists later
-- [ ] 0.1a TTS API docs, Indonesian voice, and commercial licence for generated audio
-- [ ] 0.1b VPS capacity for `nature-clip` (~2 GB RAM for the model)
-- [ ] 0.1c Kebijakan Privasi text with the Tanya Alam paragraph and the "Yang baru" note
+- [ ] 0.1a Product model (one-time, subscription or in Akses Premium), cart eligibility, price "[harga]"
+- [x] 0.1b VPS is 4 GB: `nature-clip` runs ONNX int8, capped at 1 GB; BioCLIP v1 as fallback
+- [ ] 0.1c Tanya Alam terms text (shown at purchase)
 - [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
 - [ ] 0.3 Pl@ntNet account (one per legal entity) and API key in the deploy secret store; Pro contract before 450/day
 - [ ] 0.4 Assign approvers and reviewers in the backoffice (after `update-backoffice-roles`)
@@ -15,7 +15,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 
 ## 2. Backend data
 - [ ] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
-- [ ] 2.4 Raise the privacy version in `legal_versions`; serve the new Kebijakan Privasi
+- [ ] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version; store product and entitlement wiring for the chosen product model
 - [ ] 2.2 `models/nature.go`; account deletion covers the new tables
 - [ ] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
 
@@ -27,12 +27,12 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
 - [ ] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
 - [ ] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
-- [ ] 3.8 `nature-clip` Python service (FastAPI, open_clip, BioCLIP 2, CPU): `/classify`, `/labels`, health; Dockerfile; docker-compose and VPS deploy; pinned model revision
+- [ ] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 1g`; VPS deploy; pinned model revision
 - [ ] 3.9 Go `bioclip` adapter; label-set rebuild when species go live / down; group prompts; recorded-response tests
-- [ ] 3.10 `tts` adapter for the owner's TTS API; audio stored under `nature/audio/...`; stale-clip tracking
+- [ ] 3.10 Stale-clip tracking for audio URLs
 
 ## 4. Backend app API
-- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `CONSENT_REQUIRED` while `consent_required` is true
+- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without entitlement; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
 - [ ] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
 - [ ] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
 - [ ] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert
@@ -40,7 +40,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 4.6 `openapi.yaml` and contract tests
 
 ## 5. Backend backoffice API
-- [ ] 5.1 Species list, get, put (new version), "Buat audio", manual audio URL (HEAD check), submit (reviewer), approve (approver / admin, refused with stale or missing clips), audit log
+- [ ] 5.1 Species list, get, put (new version, audio URL HEAD check), submit (reviewer), approve (approver / admin, refused with stale or missing clips), audit log
 - [ ] 5.2 Look-alikes, AR card link, group templates (text + audio URLs)
 - [ ] 5.3 Writing queue and "Kurasi"
 - [ ] 5.4 Quality and cost aggregates
@@ -53,7 +53,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 6.1 Remove the old `BadgesPage.tsx` and its API calls; new Lencana page
 - [ ] 6.2 "Tanya Alam" nav and routes
 - [ ] 6.3 Pustaka spesies
-- [ ] 6.4 Edit spesies (fields, 90-char counter, "Buat audio", play per clip, manual URL, stale markers, look-alikes, AR card picker, live app preview, submit / approve by role)
+- [ ] 6.4 Edit spesies (fields, 90-char counter, audio URL fields with play per clip and stale markers, look-alikes, AR card picker, live app preview, submit / approve by role)
 - [ ] 6.5 Templat grup, Antrean tulis, Mutu dan biaya, Pengaturan, Evaluasi
 - [ ] 6.6 Vitest per page; contract fixture synced; `make test-all`
 
@@ -66,12 +66,12 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
 - [ ] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
 - [ ] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
-- [ ] 7.9 "Yang baru" note on the consent screen when re-consenting; limit-reached Premium offer behind `ParentalGateGuard`
+- [ ] 7.9 Locked preview for non-buyers ("Minta Ayah atau Ibu"); purchase screen with terms checkbox behind `ParentalGateGuard`; consent call then store purchase; re-accept screen when the terms version changes
 - [ ] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
 - [ ] 7.11 Widget and cubit tests; CI runs analyze + tests (no Flutter in this environment)
 
 ## 8. Content, evaluation and rollout
-- [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); measure BioCLIP latency on the VPS and accuracy per group; fit calibration; dangerous missed = 0
+- [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); measure RAM, p90 latency on the 4 GB VPS and accuracy per group for BioCLIP 2 int8 and BioCLIP v1; pick one; fit calibration; dangerous missed = 0
 - [ ] 8.2 First 100 species with audio URLs approved, danger groups first; group templates with audio
 - [ ] 8.3 `add-tanya-alam-parent-view` shipped before the family beta
 - [ ] 8.4 Flag off → staff → closed beta 200 families → all

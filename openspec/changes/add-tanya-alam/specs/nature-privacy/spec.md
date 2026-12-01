@@ -1,14 +1,18 @@
 ## ADDED Requirements
 
-### Requirement: Consent through the Kebijakan Privasi
-Tanya Alam processing SHALL be described in the Kebijakan Privasi, and its privacy version SHALL be raised so every existing account is asked to consent again (`consent_required`). Upload and identify SHALL respond 403 `CONSENT_REQUIRED` while the account's consent is outdated. No separate Tanya Alam consent type SHALL be added.
+### Requirement: Tanya Alam terms accepted at purchase
+Before a Tanya Alam purchase starts, the parent SHALL accept the Tanya Alam terms, recorded in `user_consents` with document `TANYA_ALAM`, the terms version, IP and user agent. Upload and identify SHALL respond 403 `CONSENT_REQUIRED` when the account's accepted version is older than the current one. The Kebijakan Privasi version and other users' consent SHALL NOT change.
 
-#### Scenario: Existing parent after the update
-- **WHEN** a parent who consented to the old version opens the app
-- **THEN** the app SHALL show the consent screen before the main shell
+#### Scenario: Consent recorded with purchase
+- **WHEN** a parent ticks the terms and starts the purchase
+- **THEN** a `TANYA_ALAM` consent row SHALL exist before the store purchase begins
 
-#### Scenario: Identify with outdated consent
-- **WHEN** an account with outdated consent calls identify
+#### Scenario: Non-buyer not asked
+- **WHEN** a parent who never bought Tanya Alam opens the app after this release
+- **THEN** no consent screen SHALL be shown
+
+#### Scenario: Terms updated
+- **WHEN** the terms version is raised and a buyer calls identify
 - **THEN** the response SHALL be 403 `CONSENT_REQUIRED`
 
 ### Requirement: Temporary photo retention

@@ -57,8 +57,8 @@ For `no_touch` and `poison_eat`, a full-width banner SHALL appear before the nam
 Jurnal Alam SHALL show today's find with "Dengarkan lagi", explorer level, weekly missions, the sticker collection and a "Foto dan Tanya" button with photos left today.
 
 #### Scenario: Photos left shown
-- **WHEN** a free child has used 2 photos today
-- **THEN** the "Foto dan Tanya" button SHALL show 1 photo left
+- **WHEN** a child has used 28 of 30 photos today
+- **THEN** the "Foto dan Tanya" button SHALL show 2 photos left
 
 ### Requirement: Stickers
 Each saved species SHALL be a round sticker with its newest photo. Filter chips Semua / Hewan / Tumbuhan SHALL filter stickers; danger species SHALL show a red "!", species with a Kartu Koleksi card a purple "KARTU" tag, and groups not yet found a dashed hint sticker.
@@ -74,16 +74,16 @@ Level up, new badge, mission progress and the "sungguhan!" card match SHALL play
 - **WHEN** the save returns `card_match.owned = false`
 - **THEN** the "sungguhan!" screen SHALL show the card name with no price or buy button
 
-### Requirement: Re-consent note and limit behind the parental gate
-When an existing user is sent to the consent screen because the Kebijakan Privasi version changed, the screen SHALL show a short "Yang baru" note describing Tanya Alam photo processing. At the daily limit the child SHALL hear "Besok bisa foto lagi"; an Akses Premium offer SHALL appear only behind the parental gate.
+### Requirement: Locked preview and purchase behind the parental gate
+For an account without Tanya Alam, opening it SHALL show a locked preview. The child SHALL see "Minta Ayah atau Ibu" and no price; the purchase screen SHALL open only after the parental gate. The purchase screen SHALL show the price ("[harga]" until set), the Tanya Alam terms and an unticked required checkbox; the buy button SHALL be enabled only when the box is ticked. At the daily limit the child SHALL hear "Besok bisa foto lagi".
 
-#### Scenario: Re-consent shows what changed
-- **WHEN** an existing user reaches the consent screen after the privacy update
-- **THEN** the "Yang baru" note SHALL be visible above the checkboxes
+#### Scenario: Child opens Tanya Alam without purchase
+- **WHEN** a child taps the Tanya Alam card on an account without the entitlement
+- **THEN** the locked preview SHALL be shown with no price and no buy button
 
-#### Scenario: Child hits the limit
-- **WHEN** identify returns `DAILY_LIMIT`
-- **THEN** the child screen SHALL show no purchase offer
+#### Scenario: Terms not ticked
+- **WHEN** a parent is on the purchase screen and has not ticked the terms
+- **THEN** the buy button SHALL be disabled
 
 ### Requirement: Entry points
 The app SHALL add a Tanya Alam card to the Belajar hub (same style as Angka and Huruf, opening Jurnal Alam), a featured card on Beranda under the banner with "Foto sekarang" opening the camera, and the latest find in "Lanjutkan belajar".
