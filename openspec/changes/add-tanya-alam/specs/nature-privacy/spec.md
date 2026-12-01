@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Parental consent before first use
-Upload and identify SHALL respond 403 `CONSENT_REQUIRED` until the account has accepted the current version of the `NATURE_PHOTOS` consent, recorded in `user_consents`. `POST /nature/consent` with `{version}` SHALL record it with IP and user agent.
+### Requirement: Consent through the Kebijakan Privasi
+Tanya Alam processing SHALL be described in the Kebijakan Privasi, and its privacy version SHALL be raised so every existing account is asked to consent again (`consent_required`). Upload and identify SHALL respond 403 `CONSENT_REQUIRED` while the account's consent is outdated. No separate Tanya Alam consent type SHALL be added.
 
-#### Scenario: No consent yet
-- **WHEN** an account without `NATURE_PHOTOS` consent calls identify
+#### Scenario: Existing parent after the update
+- **WHEN** a parent who consented to the old version opens the app
+- **THEN** the app SHALL show the consent screen before the main shell
+
+#### Scenario: Identify with outdated consent
+- **WHEN** an account with outdated consent calls identify
 - **THEN** the response SHALL be 403 `CONSENT_REQUIRED`
-
-#### Scenario: Consent recorded
-- **WHEN** the parent accepts version 1
-- **THEN** a `user_consents` row with document `NATURE_PHOTOS` and version 1 SHALL exist and identify SHALL be allowed
 
 ### Requirement: Temporary photo retention
 Uploaded photos SHALL be deleted within 24 hours and `identifications.photo_key` SHALL be cleared. Provider candidates SHALL be reduced to the chosen species after 90 days. Journal photos SHALL stay on the phone.

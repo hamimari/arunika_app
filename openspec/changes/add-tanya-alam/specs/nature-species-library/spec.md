@@ -29,16 +29,27 @@ The answer SHALL be assembled only from library rows and group templates. A cura
 - **WHEN** an insect with no library entry is recognised
 - **THEN** the answer SHALL contain the insect group template facts and `content_source = template`
 
-### Requirement: Audio as URLs
-Species versions and group templates SHALL store narration as `https` URLs entered in the backoffice. On save the backend SHALL check each URL with a HEAD request and reject one that does not answer 200 with an `audio/*` content type. The app API SHALL return the URLs; an unknown species name SHALL have no audio, and no text-to-speech SHALL be used.
+### Requirement: Audio generated from the reviewed text
+Species versions and group templates SHALL store narration as audio URLs. `POST /admin/nature/species/:id/audio` (and the group-template equivalent) SHALL send each text field to the configured TTS API, store the result in object storage and fill the URL fields. No text-to-speech SHALL run when a child asks.
 
-#### Scenario: Broken audio URL
-- **WHEN** a reviewer saves a fact audio URL that returns 404
-- **THEN** the save SHALL be rejected naming that field
+#### Scenario: Generate audio
+- **WHEN** a reviewer clicks "Buat audio" on a species draft
+- **THEN** every text field SHALL have an audio URL pointing to object storage
+
+### Requirement: Audio overrides and stale clips
+A generated URL SHALL be replaceable by a manual `https` audio URL, checked with a HEAD request. A clip whose text changed after it was generated SHALL be marked stale, and approval SHALL be refused while any clip is stale or missing.
+
+#### Scenario: Manual recording
+- **WHEN** a reviewer pastes a valid audio URL for the safety message
+- **THEN** that URL SHALL replace the generated clip
+
+#### Scenario: Text edited after audio
+- **WHEN** a fact is edited after its clip was generated and an approver tries to approve
+- **THEN** approval SHALL be refused naming the stale clip
 
 #### Scenario: Template answer audio
 - **WHEN** an answer uses the insect group template
-- **THEN** the audio URLs SHALL be the insect template's safety and fact clips and the name SHALL have no audio
+- **THEN** the audio URLs SHALL be the insect template's clips and the name SHALL have no audio
 
 ### Requirement: Look-alikes
 Each species SHALL have a list of look-alike species, used for the pick screen and for the strictest-safety rule.
