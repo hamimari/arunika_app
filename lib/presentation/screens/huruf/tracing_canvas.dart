@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:arunika_app/constants/app_colors.dart';
+import 'package:arunika_app/core/tracing/guide_sampler.dart';
 import 'package:arunika_app/core/tracing/letter_trace_session.dart';
 import 'package:arunika_app/core/tracing/svg_path.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
@@ -235,13 +236,20 @@ class _TracingPainter extends CustomPainter {
       canvas.drawPath(path, ink);
     }
 
-    // Direction arrows at 60% of each stroke, then numbered start markers.
-    for (final s in strokes) {
-      _arrow(canvas, s.samples);
+    // Direction arrow just past each stroke's number, then the numbered start
+    // markers over them.
+    final shifts = _markerShifts(strokes);
+    for (var i = 0; i < strokes.length; i++) {
+      _arrow(canvas, strokes[i].samples, shifts[i] + _arrowGap);
     }
     for (var i = 0; i < strokes.length; i++) {
       final active = i == session.activeIndex && !session.letterComplete;
-      _marker(canvas, strokes[i].start, strokes[i].order, active);
+      _marker(
+        canvas,
+        _pointAlong(strokes[i].samples, shifts[i]),
+        strokes[i].order,
+        active,
+      );
     }
 
     if (demo != null && strokes.isNotEmpty) {
@@ -296,27 +304,91 @@ class _TracingPainter extends CustomPainter {
     return path;
   }
 
-  void _arrow(Canvas canvas, List<Offset> pts) {
-    if (pts.length < 4) return;
-    final i = (pts.length * 0.6).floor().clamp(1, pts.length - 1);
-    final dir = pts[i] - pts[i - 1];
+  /// Gap from the stroke's number to the arrow's tail: clears the marker,
+  /// which is 15 wide with a 3 halo on the active stroke.
+  static const _arrowGap = 22.0;
+  static const _arrowLen = 18.0;
+
+  /// Centre-to-centre distance two numbered markers need to stay legible:
+  /// two 15-radius circles just touching.
+  static const _markerSep = 30.0;
+
+  /// Where each stroke's number sits, as a distance along that stroke.
+  /// Normally 0 — the stroke's start — but letters whose strokes share a
+  /// start (A's two legs, B's stem and bowl, a's curve and stem) would stack
+  /// their numbers into one unreadable circle, so a later stroke slides its
+  /// number along its own band until it clears the ones already placed. The
+  /// number stays on its stroke, and the arrow follows it.
+  List<double> _markerShifts(List<GuideStroke> strokes) {
+    final shifts = <double>[];
+    final placed = <Offset>[];
+    for (final s in strokes) {
+      // Never past the first part of the stroke: the number still has to read
+      // as "begin here".
+      final limit = math.min(polylineLength(s.samples) * 0.4, 60.0);
+      var shift = 0.0;
+      for (var d = 0.0; d <= limit; d += 3) {
+        shift = d;
+        final p = _pointAlong(s.samples, d);
+        if (placed.every((q) => (p - q).distance >= _markerSep)) break;
+      }
+      shifts.add(shift);
+      placed.add(_pointAlong(s.samples, shift));
+    }
+    return shifts;
+  }
+
+  /// The direction arrow sits along the band immediately after the numbered
+  /// start marker, so the two read as one instruction: start here, go that
+  /// way. A stroke with no room after the marker gets its arrow beside the
+  /// band at the midpoint instead.
+  void _arrow(Canvas canvas, List<Offset> pts, double from) {
+    if (pts.length < 2) return;
+    final len = polylineLength(pts);
+    if (len < 8) return;
+    final Offset tail;
+    final Offset tip;
+    if (len >= from + _arrowLen) {
+      tail = _pointAlong(pts, from);
+      tip = _pointAlong(pts, from + _arrowLen);
+    } else {
+      final span = math.min(_arrowLen, len);
+      final a = _pointAlong(pts, (len - span) / 2);
+      final b = _pointAlong(pts, (len + span) / 2);
+      final along = b - a;
+      if (along.distance == 0) return;
+      final normal = Offset(-along.dy, along.dx) / along.distance * 26;
+      tail = a + normal;
+      tip = b + normal;
+    }
+    final dir = tip - tail;
     if (dir.distance == 0) return;
-    final angle = math.atan2(dir.dy, dir.dx);
-    // Beside the band, so it doesn't cover the stroke.
-    final normal = Offset(-math.sin(angle), math.cos(angle)) * 30;
-    final at = pts[i] + normal;
     final paint = Paint()
       ..color = HurufColors.teal
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
     canvas.save();
-    canvas.translate(at.dx, at.dy);
-    canvas.rotate(angle);
-    canvas.drawLine(const Offset(-9, 0), const Offset(9, 0), paint);
-    canvas.drawLine(const Offset(9, 0), const Offset(2, -6), paint);
-    canvas.drawLine(const Offset(9, 0), const Offset(2, 6), paint);
+    canvas.translate(tail.dx, tail.dy);
+    canvas.rotate(math.atan2(dir.dy, dir.dx));
+    final l = dir.distance;
+    canvas.drawLine(Offset.zero, Offset(l, 0), paint);
+    canvas.drawLine(Offset(l, 0), Offset(l - 7, -6), paint);
+    canvas.drawLine(Offset(l, 0), Offset(l - 7, 6), paint);
     canvas.restore();
+  }
+
+  /// The point [d] grid units along [pts], clamped to its ends.
+  Offset _pointAlong(List<Offset> pts, double d) {
+    if (d <= 0) return pts.first;
+    var left = d;
+    for (var i = 1; i < pts.length; i++) {
+      final seg = (pts[i] - pts[i - 1]).distance;
+      if (seg == 0) continue;
+      if (left <= seg) return Offset.lerp(pts[i - 1], pts[i], left / seg)!;
+      left -= seg;
+    }
+    return pts.last;
   }
 
   void _marker(Canvas canvas, Offset at, int n, bool active) {
