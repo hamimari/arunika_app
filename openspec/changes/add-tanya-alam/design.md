@@ -24,22 +24,35 @@ Source documents: PRD and RFC "Tanya Alam" (Nov 17, 2026). Base branch for all t
 
 ## Decisions
 
-### 1. Providers: what Pl@ntNet covers and what it does not
-Pl@ntNet is a **plant-only** engine (single-species identification, plus plant diseases and cultivated varieties). It does not recognise insects, birds, reptiles, mammals or fungi as animals. So the PRD's D2 uses three services: Pl@ntNet for plants, Kindwise insect.id for insects, and a general vision model for other animals.
+### 1. Providers: Pl@ntNet for plants, self-hosted BioCLIP 2 for everything else
+Pl@ntNet is a **plant-only** engine. Animals and insects go to **BioCLIP 2**, which we host ourselves. Paid specialist services (Kindwise insect.id, a general vision model) come later if usage grows; each is one more adapter behind `Provider` plus a route change in settings.
 
-Pl@ntNet licence (my.plantnet.org, checked 1 Dec 2026):
-- **Free plan:** 500 identifications a day, and commercial use is allowed within that limit. One free account per legal entity. Free use should credit Pl@ntNet with the given sentence and logo.
-- **Pro plan:** a signed contract, €1.000 a year including 200k identifications, then €5 per 1.000 (€4 per 1.000 above 3M). Commercial use above 500 a day requires Pro. The terms set no restriction on subscription apps.
-- **Privacy:** photos are not stored; they live in memory only during identification. Hosted in Europe. Only the image is sent.
-- So the PRD/RFC open question ("does Pro allow a subscription app?") is answered: yes, commercial use is the Pro plan's purpose.
+**Pl@ntNet licence** (my.plantnet.org, checked 1 Dec 2026):
+- **Free plan:** 500 identifications a day, and commercial use is allowed within that limit. One free account per legal entity. Free use credits Pl@ntNet.
+- **Pro plan:** €1.000 a year including 200k identifications, then €5 per 1.000. Commercial use above 500 a day requires Pro. The terms set no restriction on subscription apps.
+- **Privacy:** photos are not stored and are processed in Europe.
 
-The app shows "Identifikasi tumbuhan oleh Pl@ntNet" with the logo on plant results (free-plan credit; harmless on Pro).
+**BioCLIP 2:**
+- **Licence:** the model is MIT-licensed (weights on Hugging Face `imageomics/bioclip-2`, ViT-L/14). It is trained on TreeOfLife-200M.
+- **Closed-world use:** it classifies zero-shot against a list of names we give it. We give it only the `live` species of the library (scientific + common names), plus one prompt per group (`a photo of a snake`, `a photo of a bird`, …). So it can only answer with species we have reviewed content for. Anything else lands at group level and gets the group template with its strict safety. This is the RFC's D9 idea, moved earlier and used for non-plants.
+- **Privacy:** photos never leave our servers.
+- **Service:** a small Python service, `nature-clip` (FastAPI + open_clip, CPU, model loaded once), in `arunika-backend/services/nature-clip/` with its own Dockerfile, added to `docker-compose` and the VPS deploy. It exposes `POST /classify {image, labels_version}` and `POST /labels` to rebuild the label set.
+  - **Label embeddings:** text embeddings for the label set are computed when a species goes live and cached; each photo costs one image encode. The Go adapter `bioclip` calls it on the internal network.
+- **Unknowns, measured in the evaluation (task 8.1):** CPU latency against the 5 s budget, memory (about 2 GB for the model), and accuracy on child-style Indonesian photos. If CPU is too slow, options are a smaller BioCLIP (v1, ViT-B/16, MIT) or a GPU host.
+- **Plant fallback:** BioCLIP is also the plant fallback when Pl@ntNet is down or the free tier guard (450/day) trips.
 
-**Animals and insects need a decision (open question 1).** The code is the same either way, because each service is an adapter behind `Provider` and routes are settings. Options:
-- **A. Plants only at launch:** animal and insect photos get a group-level template answer. The group comes from on-device labels (bird, cat, insect, reptile…) with the group's strictest safety, e.g. every insect gets "Lihat dari jauh saja", every reptile and spider "Jangan disentuh!". There is no species name and no provider cost, and the journal still saves the group sticker.
-- **B. A + Kindwise insect.id** (€0,01–0,05 per call) for insects, the riskiest group for children (caterpillars, wasps, bees).
-- **C. B + a general vision model** for other animals at group / common-name level (vendor to choose; data terms for children's photos needed).
-The plan builds the adapter interface, the Pl@ntNet adapter and option A's group fallback. Kindwise and vision adapters are built when chosen.
+**Routes at launch:**
+
+| Group | Primary | Fallback |
+| --- | --- | --- |
+| plant | Pl@ntNet | BioCLIP |
+| insect | BioCLIP | (none) |
+| animal | BioCLIP | (none) |
+| unknown | BioCLIP | (none) |
+
+When there is no answer, the group template is used.
+
+The app shows "Identifikasi tumbuhan oleh Pl@ntNet" on Pl@ntNet results.
 
 ### 2. Pipeline (RFC order, unchanged)
 1. Take the group hint and look up the route in `nature_settings.routes` (primary + fallback; a group with no provider goes straight to its template).
@@ -52,22 +65,28 @@ The plan builds the adapter interface, the Pl@ntNet adapter and option A's group
 
 Severity order: `ok < care < no_touch < poison_eat`. Never-safe rules are enforced in code as well as in data, so a mis-typed entry cannot make a snake safe. They also apply to the on-device group hint: a `Snake`, `Spider` or `Mushroom` label forces the strict level even when no provider is called.
 
-### 3. Content only from the library or templates; voice from URLs
+### 3. Content only from the library or templates; audio generated from approved text
 `ResolveContent` returns:
 - name and the fact set for the child's age (3–6 → `facts_young`, 7–9 → `facts_older`; a missing set falls back to the other), with the age taken from `children.date_of_birth`
 - safety message, first-aid note and talk prompt
 - **audio URLs**
 - `content_source` (`curated` or `template`)
 
-Audio is recorded narration. In the backoffice each species version stores URLs (`audio.name`, `audio.safety`, `audio.facts_young[3]`, `audio.facts_older[3]`). Each group template stores URLs for its safety message and its two facts. The backoffice accepts URLs only, which are validated as `https` and audio content type by a HEAD request; no file upload. Staff host the files themselves, for example through the existing asset bucket.
+**Audio** uses the owner's text-to-speech service through its API.
+- **What gets an audio clip:** each species version (name, safety, each fact) and each group template (safety, facts).
+- **"Buat audio" button:** in the backoffice editor it sends the *approved-for-review* text to the backend. The backend calls the TTS API (adapter `tts`, base URL / key / voice from the environment), stores the MP3 in object storage under `nature/audio/<species>/<version>/<field>.mp3`, and fills the URL fields.
+- **Overrides:** URL fields stay editable, so a human recording (for example the safety message of a dangerous species) can replace any clip.
+- **Stale audio:** when a text field changes after its clip was generated, the clip is marked stale and approval is blocked until it is regenerated or replaced. Text and audio therefore always match.
+- **No runtime TTS:** audio is generated at writing time, never when a child asks, so it costs nothing per photo, adds no latency, and only reviewed words are spoken.
+- **Template and unknown names:** a template answer plays the group template clips. A species name not in the library is shown as text without audio. A clip with no URL hides its play button.
 
-A **template answer** plays the group template clips. A species name that is not in the library is shown as text without audio, using the provider common name if it passes the blocklist, else the group name. A clip with no URL hides its play button. Pets and farm animals are library entries at common-name level. Only `live` versions are served. Every template answer increments `nature_template_counts`.
+Other rules: pets and farm animals are library entries at common-name level; only `live` versions are served; every template answer increments `nature_template_counts`.
 
 ### 4. Photo flow and storage
 `POST /children/:childId/nature/uploads` returns a 10-minute presigned PUT URL for `nature/tmp/<uuid>.jpg` (R2), or a local upload endpoint in dev. `storage.Store` gains `PresignPut`, `Get`, `Delete` and `Copy`. Identify reads the object, runs the server face check when enabled, and sends bytes only to the provider. A worker deletes `nature/tmp/*` older than 24 h and nulls `photo_key`; an R2 lifecycle rule backs it up. Journal photos stay on the phone in this change, because cloud storage is a parent setting and comes in the follow-up.
 
 ### 5. Server-side face re-check
-A `FaceDetector` interface runs before any provider. Pl@ntNet has no face flag, and the backend has no face model. `require_server_face_check` defaults to **off**, so the on-device check is the guard. Turning it on needs a detector, which ties to option C in §1. This is noted as a risk.
+A `FaceDetector` interface runs before any provider. Pl@ntNet has no face flag, and the backend has no face model. `require_server_face_check` defaults to **off**, so the on-device check is the guard. Turning it on needs a detector, which can later run inside `nature-clip`. This is noted as a risk.
 
 ### 6. Quota and abuse caps
 - **Daily quota:** `nature_quota(child_id, day)` is reserved with a conditional `UPDATE … used < $limit` (insert-on-conflict for the first photo), in the same transaction that logs the identification. The day is in Asia/Jakarta. The limit is 30 with an active subscription, else 3; both come from settings. A group-template answer with no provider call still counts, because the child got an answer.
@@ -102,8 +121,14 @@ The app does not call `/badges`, so no app change is needed for the removal. The
 
 Response: `{entry, level_up, new_badges[], mission_updates[], card_match}`. Mission claim is a separate call.
 
-### 9. Consent (stays in this change)
-First use needs parental consent inside the existing gate, explaining what is sent and to whom (Pl@ntNet, Europe, photo not stored). It extends `user_consents` (V60): the migration widens the `document` CHECK to `NATURE_PHOTOS`. Upload and identify answer 403 `CONSENT_REQUIRED` until the current version is accepted. Consent is not part of the parent view, because the camera cannot be used without it.
+### 9. Consent through the Kebijakan Privasi
+No separate Tanya Alam consent screen and no new consent type.
+- **Signup consent already covers it:** the parent already gives the `PARENTAL` consent at signup (agreeing to the processing of the child's data for the purposes in the Kebijakan Privasi).
+- **Kebijakan Privasi update:** a paragraph on Tanya Alam: photos are checked on the phone for faces; plant photos are sent to Pl@ntNet (Europe, not stored); other photos are processed on arunika's own servers; uploaded photos are deleted within 24 hours; no location.
+- **Version bump:** the privacy version is raised in the backend's `legal_versions`.
+- **Existing users re-consent:** the backend asks again whenever its current version differs (`profile.consent_required`), and `ConsentGate` sends existing users to the consent screen once, where they tick the boxes again. They cannot miss it.
+- **"Yang baru" note:** the consent screen gets a short note listing what changed, shown only when the user is re-consenting. The parent then sees the Tanya Alam paragraph instead of a wall of text.
+- **Backend enforcement:** upload and identify answer 403 `CONSENT_REQUIRED` while `consent_required` is true.
 
 ### 10. Retention and account deletion
 - Temp photos are deleted after 24 h.
@@ -135,9 +160,11 @@ First use needs parental consent inside the existing gate, explaining what is se
 - **Theme:** tint `#E6F2D8` and ink `#3F7A1F`.
 
 ## Risks / Trade-offs
-- **Dangerous animal shown as safe:** mitigated by the strictest-candidate rule, never-safe rules in code (including on-device group hints), the zero-miss gate on the evaluation set and approver sign-off. With option A, no animal gets a species name, so the risk is limited to the group hint being wrong. A wrong hint falls back to the `unknown` template, which uses the strictest message.
-- **Plants only at launch (option A) may feel thin for animal photos:** the group sticker and "arunika belum kenal hewan ini" keep the experience honest; adding B or C later is configuration plus one adapter.
-- **No server face check:** a modified app could upload a face. Pl@ntNet does not store photos, and the temp object is deleted within 24 h. A detector closes the gap later.
+- **Dangerous animal shown as safe:** mitigated by the strictest-candidate rule, never-safe rules in code (including on-device hint labels and BioCLIP group prompts), the zero-miss gate on the evaluation set and approver sign-off. BioCLIP only answers inside the library, so an unknown animal gets its group template.
+- **BioCLIP accuracy and speed are unproven on our photos:** the evaluation set decides; the fallback plan is Kindwise insect.id for insects, a smaller model or a GPU host.
+- **Operating our own model:** a new service to deploy and watch (memory, restarts). If it is down, non-plant photos get group templates and the quota is refunded.
+- **No server face check:** a modified app could upload a face. Non-plant photos stay on our servers, and the temp object is deleted within 24 h. Running a face detector in `nature-clip` closes the gap later.
+- **TTS service:** voice quality and the licence for commercial use of the generated audio must be confirmed with the provider.
 - **Pl@ntNet free tier is 500 a day per legal entity:** the guard stops at 450; sign Pro before the beta passes that.
 - **Audio URLs can break:** the backoffice validates with a HEAD request on save, and the app hides the play button on load errors.
 - **APK size (ML Kit, camera):** use the Play-services ML Kit variants and measure against the `apk-size-optimization` budget.
@@ -148,12 +175,11 @@ First use needs parental consent inside the existing gate, explaining what is se
 2. `V72__tanya_alam_and_badges.sql` contains:
    - drop `user_badges` and `badges`; create the new `badges` and `child_badges`
    - the Tanya Alam enums and tables
-   - widen `user_consents.document` with `NATURE_PHOTOS`
    - the `tanya_alam` flag (off)
-   - default `nature_settings`: routes with plants → Pl@ntNet and other groups → template, thresholds 0,7/0,4, limits 3/30/60, levels, `plantnet_plan = free`, `cost_alert_eur`, `enabled = true`, `require_server_face_check = false`
+   - default `nature_settings`: routes as in §1, thresholds 0,7/0,4, limits 3/30/60, levels, `plantnet_plan = free`, `cost_alert_eur`, `enabled = true`, `require_server_face_check = false`
    - `group_templates` seed with the strictest safety for never-safe groups
    - the badge seed
-3. Deploy the backend. Staff write the first 100 species with audio URLs (danger groups first) and the evaluation set.
+3. Deploy the backend and `nature-clip`; publish the new Kebijakan Privasi version. Staff write the first 100 species with generated audio (danger groups first) and the evaluation set.
 4. Run the evaluation, fit calibration and confirm dangerous missed = 0.
 5. Ship `add-tanya-alam-parent-view`.
 6. Release the app with the flag off → staff → closed beta of 200 families → everyone.
@@ -161,5 +187,6 @@ First use needs parental consent inside the existing gate, explaining what is se
 Rollback: turning the flag off hides every entry point; `enabled = false` pauses the feature. The new tables are additive. The badge drop is one-way, but nothing reads the old badges.
 
 ## Open Questions
-1. Animals and insects: option A (plants only + group templates), B (+ Kindwise insect.id) or C (+ a general vision model)? See §1.
-2. Who approves species entries, and the fee per entry? (Now just a role assignment in the backoffice.)
+1. TTS service: API docs (auth, request, output format), Indonesian voice choice, and whether generated audio may be used commercially in the app.
+2. VPS size for `nature-clip` (needs about 2 GB RAM for the model, more CPU for speed).
+3. Who approves species entries? (A role assignment in the backoffice.)

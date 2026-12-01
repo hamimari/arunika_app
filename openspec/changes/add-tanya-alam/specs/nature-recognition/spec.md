@@ -12,15 +12,19 @@
 - **THEN** the response SHALL be 404
 
 ### Requirement: Recognition routed by group with one fallback
-`POST /children/:childId/nature/identify` with `{upload_key, group_hint, hint_labels, session_seconds}` SHALL route the photo by group using `nature_settings.routes`, which names an optional primary and fallback provider per group. The default routes SHALL send plants to Pl@ntNet and SHALL answer every other group with its group template without calling a provider, until an animal or insect provider is configured.
+`POST /children/:childId/nature/identify` with `{upload_key, group_hint, hint_labels, session_seconds}` SHALL route the photo by group using `nature_settings.routes`, which names an optional primary and fallback provider per group. The default routes SHALL send plants to Pl@ntNet with BioCLIP 2 as fallback, and insects, animals and unknown to BioCLIP 2 with no fallback. A group whose route has no available provider SHALL be answered with its group template.
 
 #### Scenario: Plant goes to the plant service
 - **WHEN** a photo is identified with `group_hint = plant`
 - **THEN** the plant primary provider SHALL be called and the identification SHALL record it as `provider`
 
-#### Scenario: Animal photo with no animal provider
-- **WHEN** a photo with `group_hint = animal` is identified and the animal route has no provider
-- **THEN** no provider SHALL be called and the answer SHALL be the animal group template with `content_source = template`
+#### Scenario: Animal photo goes to BioCLIP
+- **WHEN** a photo with `group_hint = animal` is identified
+- **THEN** the BioCLIP provider SHALL be called
+
+#### Scenario: BioCLIP service down
+- **WHEN** the BioCLIP service is unreachable for an animal photo
+- **THEN** the answer SHALL be the animal group template and the quota SHALL be refunded
 
 #### Scenario: Primary fails, fallback answers
 - **WHEN** the primary provider times out
@@ -43,6 +47,17 @@ While `plantnet_plan = free`, the Pl@ntNet adapter SHALL count calls per UTC day
 #### Scenario: Free tier nearly used
 - **WHEN** 450 Pl@ntNet calls were made today and the plan is free
 - **THEN** the next plant photo SHALL NOT call Pl@ntNet
+
+### Requirement: BioCLIP limited to the library
+The BioCLIP provider SHALL classify only against labels built from `live` species (scientific and common names) and one prompt per group. The label set SHALL be rebuilt when a species goes live or is taken down. A best match that is a group prompt SHALL produce a group-level answer.
+
+#### Scenario: Animal not in the library
+- **WHEN** a child photographs an animal with no live species entry
+- **THEN** the best BioCLIP label SHALL be a group prompt and the answer SHALL use that group's template
+
+#### Scenario: New species goes live
+- **WHEN** an approver makes a species live
+- **THEN** the next BioCLIP call SHALL include that species in its labels
 
 ### Requirement: Calibrated confidence bands
 Raw provider scores SHALL be mapped through the provider's calibration curve before banding. The band SHALL be `high` when the top score ≥ `t_high` (default 0,7) and leads the second by ≥ 0,2; `medium` when the top score ≥ `t_low` (default 0,4); otherwise `low`. Thresholds SHALL be per provider and editable in the backoffice. The response SHALL never include a numeric score.

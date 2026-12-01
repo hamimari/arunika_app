@@ -74,16 +74,16 @@ Level up, new badge, mission progress and the "sungguhan!" card match SHALL play
 - **WHEN** the save returns `card_match.owned = false`
 - **THEN** the "sungguhan!" screen SHALL show the card name with no price or buy button
 
-### Requirement: Consent and limit behind the parental gate
-The first time Tanya Alam is opened on an account without `NATURE_PHOTOS` consent, the app SHALL show the consent sheet behind the existing parental gate, explaining that the photo is sent to Pl@ntNet in Europe and not stored there. At the daily limit the child SHALL hear "Besok bisa foto lagi"; an Akses Premium offer SHALL appear only behind the gate.
+### Requirement: Re-consent note and limit behind the parental gate
+When an existing user is sent to the consent screen because the Kebijakan Privasi version changed, the screen SHALL show a short "Yang baru" note describing Tanya Alam photo processing. At the daily limit the child SHALL hear "Besok bisa foto lagi"; an Akses Premium offer SHALL appear only behind the parental gate.
+
+#### Scenario: Re-consent shows what changed
+- **WHEN** an existing user reaches the consent screen after the privacy update
+- **THEN** the "Yang baru" note SHALL be visible above the checkboxes
 
 #### Scenario: Child hits the limit
 - **WHEN** identify returns `DAILY_LIMIT`
 - **THEN** the child screen SHALL show no purchase offer
-
-#### Scenario: Consent first
-- **WHEN** a child opens Tanya Alam on an account without consent
-- **THEN** the parental gate SHALL appear before the camera
 
 ### Requirement: Entry points
 The app SHALL add a Tanya Alam card to the Belajar hub (same style as Angka and Huruf, opening Jurnal Alam), a featured card on Beranda under the banner with "Foto sekarang" opening the camera, and the latest find in "Lanjutkan belajar".

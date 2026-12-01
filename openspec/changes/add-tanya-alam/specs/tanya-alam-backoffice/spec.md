@@ -8,7 +8,7 @@ The backoffice SHALL list species with group, safety level, Kartu Koleksi link, 
 - **THEN** only species awaiting review SHALL be listed
 
 ### Requirement: Species editor with review
-The editor SHALL edit every species field, take audio as URLs (name, safety, each fact) with a play button to check them, set look-alikes and the AR card link, show a live app preview for the chosen safety level and the template text children saw so far. Reviewers SHALL submit for approval; only approvers and admins SHALL approve; every change SHALL be logged.
+The editor SHALL edit every species field, generate audio from the text with "Buat audio" (name, safety, each fact) with a play button per clip, accept a manual audio URL instead, show stale clips, set look-alikes and the AR card link, show a live app preview for the chosen safety level and the template text children saw so far. Reviewers SHALL submit for approval; only approvers and admins SHALL approve; every change SHALL be logged.
 
 #### Scenario: Submit and approve
 - **WHEN** a reviewer submits a species and an approver approves it
