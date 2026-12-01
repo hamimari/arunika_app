@@ -17,13 +17,17 @@ class AngkaLevelLockedException implements Exception {
 class AngkaException implements Exception {
   final int? status;
   final String? code;
-  const AngkaException(this.status, [this.code]);
+
+  /// What went wrong underneath (the Dio error type and message), for logs.
+  final String? cause;
+  const AngkaException(this.status, [this.code, this.cause]);
 
   bool get isNetwork => status == null;
   bool get retryable => isNetwork || (status ?? 0) >= 500;
 
   @override
-  String toString() => 'AngkaException($status, $code)';
+  String toString() =>
+      'AngkaException($status, $code${cause == null ? '' : ', $cause'})';
 }
 
 class AngkaRepository {
@@ -34,6 +38,13 @@ class AngkaRepository {
   /// The manifest is refetched at most every [manifestMaxAge] unless forced,
   /// which is how a backoffice publish reaches devices within 15 minutes.
   static const manifestMaxAge = Duration(minutes: 15);
+
+  /// Delays between retries of a read that got no answer (a dropped
+  /// connection, a timeout): the screen shouldn't fail on one network blip.
+  static const readRetryDelays = [
+    Duration(milliseconds: 400),
+    Duration(milliseconds: 1200),
+  ];
 
   /// Delays between write retries.
   static const retryDelays = [
@@ -50,6 +61,7 @@ class AngkaRepository {
        _sleep = sleep ?? Future<void>.delayed;
 
   AngkaManifest? _manifest;
+  String? _manifestChild;
   String? _etag;
   DateTime? _fetchedAt;
   final Map<int, AngkaNumberCard> _numbers = {};
@@ -64,14 +76,22 @@ class AngkaRepository {
   /// The manifest, from memory when fresh. [force] (pull-to-refresh, back
   /// from the paywall) always asks the server, sending the ETag so an
   /// unchanged manifest costs a 304.
-  Future<AngkaManifest> manifest({bool force = false}) async {
+  ///
+  /// With [childId], the manifest reflects that child's starting age; a
+  /// different child than last time always refetches.
+  Future<AngkaManifest> manifest({bool force = false, String? childId}) async {
+    final sameChild = childId == _manifestChild;
     final fresh =
         _fetchedAt != null && _now().difference(_fetchedAt!) < manifestMaxAge;
-    if (!force && fresh && _manifest != null) return _manifest!;
-    final res = await _guard(
-      () => api.fetchManifest(etag: _manifest == null ? null : _etag),
+    if (!force && fresh && sameChild && _manifest != null) return _manifest!;
+    final res = await _read(
+      () => api.fetchManifest(
+        etag: _manifest == null || !sameChild ? null : _etag,
+        childId: childId,
+      ),
     );
     _fetchedAt = _now();
+    _manifestChild = childId;
     if (res.body != null) {
       _manifest = AngkaManifest.fromJson(res.body!);
       _etag = res.etag;
@@ -86,13 +106,13 @@ class AngkaRepository {
     final cached = _numbers[value];
     if (cached != null) return cached;
     final n = AngkaNumberCard.fromJson(
-      await _guard(() => api.fetchNumber(value)),
+      await _read(() => api.fetchNumber(value)),
     );
     return _numbers[value] = n;
   }
 
   Future<List<AngkaLevelProgress>> progress(String childId) async {
-    final rows = await _guard(() => api.fetchProgress(childId));
+    final rows = await _read(() => api.fetchProgress(childId));
     return [
       for (final r in rows)
         AngkaLevelProgress.fromJson(r as Map<String, dynamic>),
@@ -155,9 +175,20 @@ class AngkaRepository {
     }
   }
 
+  /// Records a traced digit, retrying network errors; returns the digits
+  /// traced so far.
+  Future<List<int>> completeTracing(String childId, int digit) async {
+    final done = await _retry(() => api.completeTracing(childId, digit));
+    return [for (final d in done) (d as num).toInt()];
+  }
+
+  Future<AngkaReport> report(String childId) async =>
+      AngkaReport.fromJson(await _read(() => api.fetchReport(childId)));
+
   /// Drops cached data, e.g. after logout.
   void clear() {
     _manifest = null;
+    _manifestChild = null;
     _etag = null;
     _fetchedAt = null;
     _numbers.clear();
@@ -175,6 +206,18 @@ class AngkaRepository {
     }
   }
 
+  /// A GET, retried when no answer came back.
+  Future<T> _read<T>(Future<T> Function() call) async {
+    for (var i = 0; ; i++) {
+      try {
+        return await _guard(call);
+      } on AngkaException catch (e) {
+        if (!e.isNetwork || i >= readRetryDelays.length) rethrow;
+        await _sleep(readRetryDelays[i]);
+      }
+    }
+  }
+
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
       return await call();
@@ -186,7 +229,13 @@ class AngkaRepository {
       if (status == 409 && code == 'LEVEL_LOCKED') {
         throw const AngkaLevelLockedException();
       }
-      throw AngkaException(status, code);
+      throw AngkaException(
+        status,
+        code,
+        status == null
+            ? '${e.type.name}: ${e.error ?? e.message ?? ''}'.trim()
+            : null,
+      );
     }
   }
 }

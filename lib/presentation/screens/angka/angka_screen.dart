@@ -30,6 +30,9 @@ class _AngkaScreenState extends State<AngkaScreen> {
       (widget.audioFactory ?? JustAudioHurufAudio.new)();
   Timer? _sequence;
 
+  /// Age groups the parent opened or closed; the current group starts open.
+  final Map<int, bool> _expanded = {};
+
   AngkaCubit get _cubit => context.read<AngkaCubit>();
 
   @override
@@ -168,24 +171,41 @@ class _AngkaScreenState extends State<AngkaScreen> {
             ),
             const SizedBox(height: 2),
             Text(
-              AppStrings.angkaHitungSubtitle,
+              _startsAt(state),
               style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
             ),
             const SizedBox(height: 12),
-            for (var i = 0; i < state.levels.length; i++)
+            for (final group in state.ageGroups)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: AngkaLevelCard(
-                  level: state.levels[i],
-                  number: i + 1,
+                child: AngkaAgeGroupCard(
+                  group: group,
                   state: state,
-                  onTap: () => _openLevel(state, state.levels[i]),
+                  expanded:
+                      _expanded[group.age] ?? group.age == state.currentAge,
+                  onToggle: () => setState(
+                    () => _expanded[group.age] =
+                        !(_expanded[group.age] ??
+                            group.age == state.currentAge),
+                  ),
+                  onOpenLevel: (l) => _openLevel(state, l),
                 ),
               ),
           ],
         ];
     }
   }
+}
+
+/// "Disarankan untuk hamiz (4 th): mulai Level 3".
+String _startsAt(AngkaState state) {
+  final name = state.childName.isEmpty ? 'Si kecil' : state.childName;
+  final start = state.startLevel;
+  return AppStrings.angkaStartsAt(
+    name,
+    state.childAge,
+    start == null ? 1 : state.levelNumber(start.id),
+  );
 }
 
 /// Opens a level's question screen in the Belajar navigator.
@@ -301,10 +321,15 @@ class _KenalAngkaCard extends StatelessWidget {
                 NumberTile(
                   number: n,
                   showFree: !state.premium && n.isFree,
+                  traced: state.traced(n.value),
                   onTap: () => onTap(n),
                 ),
             ],
           ),
+          if (state.numbers.any((n) => n.traceable)) ...[
+            const SizedBox(height: 12),
+            _TebalkanProgress(state: state),
+          ],
         ],
       ),
     );
@@ -315,12 +340,16 @@ class _KenalAngkaCard extends StatelessWidget {
 class NumberTile extends StatelessWidget {
   final AngkaManifestNumber number;
   final bool showFree;
+
+  /// Traced in Tebalkan: a small check, never a score.
+  final bool traced;
   final VoidCallback onTap;
 
   const NumberTile({
     super.key,
     required this.number,
     required this.showFree,
+    this.traced = false,
     required this.onTap,
   });
 
@@ -331,7 +360,7 @@ class NumberTile extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          'Angka ${number.value}${locked ? ', terkunci' : ''}${showFree ? ', gratis' : ''}',
+          'Angka ${number.value}${locked ? ', terkunci' : ''}${showFree ? ', gratis' : ''}${traced && !locked ? ', sudah ditebalkan' : ''}',
       excludeSemantics: true,
       child: Material(
         color: AppColors.white,
@@ -361,6 +390,16 @@ class NumberTile extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (traced && !locked)
+                  const Positioned(
+                    right: 4,
+                    top: 4,
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: 13,
+                      color: AngkaColors.blue,
+                    ),
+                  ),
                 if (locked)
                   const Positioned(
                     right: 4,
@@ -396,7 +435,9 @@ class NumberTile extends StatelessWidget {
   }
 }
 
-/// A Hitung Benda level card: range badge, name, stars and one state.
+/// A Hitung Benda level card: the layout glyph, "Level n", the name, what it
+/// practises (count range, layout, answer method), what's new, and one
+/// state.
 class AngkaLevelCard extends StatelessWidget {
   final AngkaManifestLevel level;
   final int number;
@@ -455,9 +496,13 @@ class AngkaLevelCard extends StatelessWidget {
             ),
           ],
         );
+      case AngkaLevelState.premiumLocked:
+        subtitle = Text(
+          AppStrings.angkaPremiumLocked,
+          style: AppTextStyles.caption.copyWith(color: AppColors.textMedium),
+        );
       case AngkaLevelState.done:
       case AngkaLevelState.notStarted:
-      case AngkaLevelState.premiumLocked:
         if ((p?.bestStars ?? 0) > 0) {
           subtitle = AngkaStars(earned: p!.bestStars);
         }
@@ -476,7 +521,7 @@ class AngkaLevelCard extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          '${AppStrings.angkaLevelLabel(number)}, ${level.name}, $stateLabel${showFree ? ', gratis' : ''}',
+          '${AppStrings.angkaLevelLabel(number)}, ${practises(level).join(', ')}, $stateLabel${showFree ? ', gratis' : ''}',
       excludeSemantics: true,
       child: Material(
         color: s == AngkaLevelState.prerequisiteLocked
@@ -491,11 +536,7 @@ class AngkaLevelCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                AngkaRangeBadge(
-                  label: level.rangeLabel,
-                  strong: s == AngkaLevelState.inProgress,
-                  muted: locked,
-                ),
+                AngkaLayoutBadge(layout: level.layout, muted: locked),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -508,11 +549,11 @@ class AngkaLevelCard extends StatelessWidget {
                         children: [
                           Text(
                             AppStrings.angkaLevelLabel(number),
-                            style: AppTextStyles.caption.copyWith(
+                            style: AppTextStyles.heading.copyWith(
+                              fontSize: 17,
                               color: locked
-                                  ? AppColors.textMedium
-                                  : AngkaColors.blueText,
-                              fontWeight: FontWeight.w700,
+                                  ? AppColors.textDark.withValues(alpha: 0.7)
+                                  : AppColors.textDark,
                             ),
                           ),
                           if (showFree)
@@ -523,15 +564,30 @@ class AngkaLevelCard extends StatelessWidget {
                             ),
                         ],
                       ),
-                      Text(
-                        level.name,
-                        style: AppTextStyles.heading.copyWith(
-                          fontSize: 17,
-                          color: locked
-                              ? AppColors.textDark.withValues(alpha: 0.7)
-                              : AppColors.textDark,
-                        ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final t in practises(level))
+                            _Chip(
+                              t,
+                              bg: AngkaColors.sky,
+                              fg: AngkaColors.blueText,
+                            ),
+                        ],
                       ),
+                      if (whatsNew(level) case final n?) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          n,
+                          key: ValueKey('angka-level-new-${level.id}'),
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.ctaRust,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                       if (subtitle != null) ...[
                         const SizedBox(height: 6),
                         subtitle,
@@ -548,6 +604,39 @@ class AngkaLevelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What a level practises, as chips: "1–5", "Pola dadu", "Pilih jawaban".
+List<String> practises(AngkaManifestLevel l) => [
+  l.rangeLabel,
+  AppStrings.angkaLayoutLabel(l.layout),
+  l.pick3 ? AppStrings.angkaModePick : AppStrings.angkaModePad,
+];
+
+/// "Baru: pola dadu", from what the level changes; null when nothing does.
+String? whatsNew(AngkaManifestLevel l) {
+  final parts = [
+    for (final c in l.changes)
+      switch (c.field) {
+        AngkaLevelChange.range => AppStrings.angkaNewRange(c.toMax ?? l.max),
+        AngkaLevelChange.layout => AppStrings.angkaLayoutLabel(
+          c.to,
+        ).toLowerCase(),
+        AngkaLevelChange.answerMode =>
+          (c.to == AngkaAnswerMode.pick3
+                  ? AppStrings.angkaModePick
+                  : AppStrings.angkaModePad)
+              .toLowerCase(),
+        AngkaLevelChange.distractors =>
+          c.to == 'true'
+              ? AppStrings.angkaNewDistractors
+              : AppStrings.angkaNewNoDistractors,
+        _ => null,
+      },
+  ].whereType<String>().toList();
+  // "Ada benda lain" says it twice when the layout becomes mixed.
+  final unique = parts.toSet().toList();
+  return unique.isEmpty ? null : AppStrings.angkaNewPrefix + unique.join(', ');
 }
 
 class _Trailing extends StatelessWidget {
@@ -640,6 +729,209 @@ class _Message extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One Hitung Benda age group: the age badge, "Usia 4 tahun" and its level
+/// numbers. Expanded, it lists its levels; collapsed it says why — easier
+/// (still playable), locked behind an earlier level, or its stars.
+class AngkaAgeGroupCard extends StatelessWidget {
+  final AngkaAgeGroup group;
+  final AngkaState state;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final ValueChanged<AngkaManifestLevel> onOpenLevel;
+
+  const AngkaAgeGroupCard({
+    super.key,
+    required this.group,
+    required this.state,
+    required this.expanded,
+    required this.onToggle,
+    required this.onOpenLevel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final levels = state.levelsOf(group.age);
+    final younger = group.age < state.startAge;
+    final locked = state.groupLocked(group.age);
+    final open = expanded && !locked;
+    final pre = levels.firstOrNull?.prerequisiteId;
+    final note = locked
+        ? AppStrings.angkaGroupLocked(pre == null ? 0 : state.levelNumber(pre))
+        : younger && !open
+        ? AppStrings.angkaGroupEasier
+        : AppStrings.angkaStageStars(
+            state.groupStars(group.age),
+            levels.length * 3,
+          );
+    final first = levels.isEmpty ? 0 : state.levelNumber(levels.first.id);
+    final last = levels.isEmpty ? 0 : state.levelNumber(levels.last.id);
+    final title = AppStrings.angkaAgeGroupLabel(group.age);
+    final range = AppStrings.angkaAgeGroupLevels(first, last, group.rangeMax);
+    final header = Row(
+      children: [
+        AngkaRangeBadge(
+          label: AppStrings.angkaAgeBadge(group.age),
+          strong: open,
+          muted: locked,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.heading.copyWith(
+                  fontSize: 16,
+                  color: locked
+                      ? AppColors.textDark.withValues(alpha: 0.7)
+                      : AppColors.textDark,
+                ),
+              ),
+              Text(
+                range,
+                style: AppTextStyles.caption.copyWith(
+                  color: locked ? AppColors.textMedium : AngkaColors.blueText,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                note,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (locked)
+          const Icon(Icons.lock_outline_rounded, color: AppColors.textMedium)
+        else
+          Icon(
+            open
+                ? Icons.keyboard_arrow_up_rounded
+                : Icons.keyboard_arrow_down_rounded,
+            color: AppColors.textMedium,
+          ),
+      ],
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: locked ? const Color(0xFFF3EDE6) : AppColors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: locked
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x14402814),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+      ),
+      child: Column(
+        children: [
+          Semantics(
+            button: !locked,
+            expanded: open,
+            label: '$title, $range, $note',
+            excludeSemantics: true,
+            child: InkWell(
+              key: ValueKey('angka-age-${group.age}'),
+              borderRadius: BorderRadius.circular(22),
+              onTap: locked ? null : onToggle,
+              child: Padding(padding: const EdgeInsets.all(14), child: header),
+            ),
+          ),
+          if (open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: Column(
+                children: [
+                  for (final l in levels)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AngkaLevelCard(
+                        level: l,
+                        number: state.levelNumber(l.id),
+                        state: state,
+                        onTap: () => onOpenLevel(l),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Tebalkan angka · n dari 10 rapi", with when the tab shows.
+class _TebalkanProgress extends StatelessWidget {
+  final AngkaState state;
+
+  const _TebalkanProgress({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = [
+      for (var d = 0; d <= 9; d++)
+        if (state.traced(d)) d,
+    ].length;
+    return Container(
+      key: const ValueKey('angka-tebalkan-progress'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.edit_rounded, color: AngkaColors.blue, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  AppStrings.angkaTebalkanCardTitle,
+                  style: AppTextStyles.subheading,
+                ),
+              ),
+              Text(
+                AppStrings.angkaRapiProgress(done),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: done / 10,
+              minHeight: 6,
+              color: AngkaColors.blue,
+              backgroundColor: AngkaColors.track,
+            ),
+          ),
+          if (!state.numbers.any(state.canTrace)) ...[
+            const SizedBox(height: 6),
+            Text(
+              AppStrings.angkaTebalkanAgeNote,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textMedium,
+              ),
+            ),
+          ],
         ],
       ),
     );

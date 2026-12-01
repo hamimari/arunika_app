@@ -9,9 +9,13 @@ class AngkaApi {
 
   AngkaApi({Dio? dio}) : dio = dio ?? DioClient.dio;
 
-  Future<ManifestResponse> fetchManifest({String? etag}) async {
+  Future<ManifestResponse> fetchManifest({
+    String? etag,
+    String? childId,
+  }) async {
     final res = await dio.get(
       ApiPaths.angkaManifest,
+      queryParameters: {if (childId != null) 'child_id': childId},
       options: Options(
         headers: {if (etag != null) 'If-None-Match': etag},
         validateStatus: (s) => s != null && (s >= 200 && s < 300 || s == 304),
@@ -66,5 +70,17 @@ class AngkaApi {
       ApiPaths.angkaSessionComplete(childId, sessionId),
     );
     return res.data['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> fetchReport(String childId) async {
+    final res = await dio.get(ApiPaths.angkaReport(childId));
+    return res.data['data'] as Map<String, dynamic>;
+  }
+
+  /// Records a traced digit; returns every digit traced so far.
+  Future<List<dynamic>> completeTracing(String childId, int digit) async {
+    final res = await dio.post(ApiPaths.angkaTracingComplete(childId, digit));
+    return (res.data['data'] as Map<String, dynamic>)['tracing_done']
+        as List<dynamic>;
   }
 }

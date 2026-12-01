@@ -67,6 +67,23 @@ void main() {
     );
   });
 
+  test('a manifest read that gets no answer is retried', () async {
+    api.failManifests = 2;
+    final m = await repo.manifest();
+    expect(m.letters, hasLength(3));
+    expect(slept, HurufRepository.readRetryDelays);
+
+    api.failManifests = 10;
+    await expectLater(
+      repo.manifest(force: true),
+      throwsA(
+        isA<HurufException>()
+            .having((e) => e.isNetwork, 'isNetwork', isTrue)
+            .having((e) => e.cause, 'cause', contains('connectionError')),
+      ),
+    );
+  });
+
   test(
     'progress writes retry network and server errors with backoff',
     () async {

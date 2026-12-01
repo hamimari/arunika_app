@@ -16,6 +16,10 @@ class FakeAngkaApi implements AngkaApi {
   /// When set, the next N writes (tries and completes) fail with
   /// [failStatus] (null = network error).
   int failWrites = 0;
+
+  /// When set, the next N manifest fetches get no answer (a dropped
+  /// connection).
+  int failManifests = 0;
   int? failStatus;
 
   /// When set, the next N completes fail with a network error.
@@ -23,6 +27,42 @@ class FakeAngkaApi implements AngkaApi {
 
   /// The seed handed to new sessions.
   int nextSeed = 42;
+
+  /// The age group the child starts at (their age, clamped to 3–6).
+  int startAge = 3;
+  Map<String, dynamic>? reportBody;
+
+  /// The child's age in the manifest, digits with a tracing guide (stroke
+  /// paths on the 300 grid) and digits traced so far.
+  int? childAge = 5;
+  final Map<int, List<Map<String, dynamic>>> tracing = {
+    7: [
+      {'order': 1, 'label': 'Garis atas', 'path': 'M60 60 L240 60'},
+      {'order': 2, 'label': 'Garis miring', 'path': 'M240 60 L120 260'},
+    ],
+    3: [
+      {'order': 1, 'label': 'Garis', 'path': 'M60 60 L240 60'},
+    ],
+  };
+  final List<int> tracingDone = [];
+
+  Map<String, dynamic>? _tebalkan(int v) {
+    final strokes = tracing[v];
+    if (strokes == null) return null;
+    return {
+      'strokes': strokes,
+      'tolerance': 'loose',
+      'mirror_ok': true,
+      'enforce_direction': false,
+      'min_age': 4,
+      'feedback': {
+        'title': 'Rapi sekali!',
+        'wrong_direction': 'Hampir! Yuk mulai dari titik 1 di atas.',
+        'body':
+            'Angka {n} sudah kamu tebalkan sendiri. Besok coba angka {next}, ya.',
+      },
+    };
+  }
 
   String etag = '"v1"';
 
@@ -51,12 +91,14 @@ class FakeAngkaApi implements AngkaApi {
       {'value': v, 'name': names[v - 1], 'is_free': v <= 5},
   ];
 
-  /// Level 1 (free, 1–5, rows so tests can tap pictures predictably),
-  /// Level 2 (1–10, after Level 1) and Level 3 (11–20, after Level 2).
+  /// Level 1 (age 3, free, number pad, 1–5 in a row so tests can tap
+  /// pictures predictably), Level 2 (age 3, 1–10) and Level 3 (age 4,
+  /// 11–20). The fake opens levels in order from the starting age like the
+  /// server; paid levels leave a non-subscriber's chain.
   static List<Map<String, dynamic>> defaultLevels() => [
-    level('l1', 'Hitung 1 sampai 5', 1, 5, free: true, layout: 'rows'),
-    level('l2', 'Hitung 1 sampai 10', 1, 10, prerequisite: 'l1'),
-    level('l3', 'Hitung 11 sampai 20', 11, 20, prerequisite: 'l2'),
+    level('l1', 'Hitung 1 sampai 5', 1, 5, layout: 'row', free: true),
+    level('l2', 'Hitung 1 sampai 10', 1, 10),
+    level('l3', 'Hitung 11 sampai 20', 11, 20, age: 4),
   ];
 
   static Map<String, dynamic> level(
@@ -64,21 +106,32 @@ class FakeAngkaApi implements AngkaApi {
     String name,
     int min,
     int max, {
+    int age = 3,
     bool free = false,
-    String? prerequisite,
+    String mode = 'pad',
     String layout = 'scatter',
     int questions = 10,
+    int maxWrongTries = 2,
+    Map<String, dynamic>? distractors,
   }) => {
     'id': id,
     'name': name,
+    'age': age,
+    'is_free': free,
     'range': {'min': min, 'max': max},
     'question_count': questions,
-    'prerequisite_id': prerequisite,
-    'is_free': free,
+    'answer_mode': mode,
     'version': 1,
     'layout': layout,
     'object_ids': ['apel', 'bola'],
-    'stars': {'three': 9, 'two': 7},
+    'distractors':
+        distractors ??
+        {'enabled': false, 'min': 0, 'max': 0, 'object_ids': <String>[]},
+    'review': {'count': 0, 'min': 0, 'max': 0},
+    'easy_first': false,
+    'weak_weighting': false,
+    'max_wrong_tries': maxWrongTries,
+    'stars': mode == 'pick3' ? {'three': 10, 'two': 8} : {'three': 9, 'two': 7},
     'feedback': {
       'success': 'Hebat! Benar!',
       'retry': 'Hampir benar!',
@@ -126,7 +179,61 @@ class FakeAngkaApi implements AngkaApi {
   Map<String, dynamic> _level(String id) =>
       levels.firstWhere((l) => l['id'] == id);
 
-  bool _levelLocked(String id) => !(_level(id)['is_free'] as bool) && !premium;
+  /// The effective starting age: [startAge] when it has levels, else the
+  /// nearest older group, else the nearest younger one.
+  int get _start {
+    final ages = {for (final l in levels) l['age'] as int};
+    if (ages.contains(startAge)) return startAge;
+    for (var a = startAge + 1; a <= 6; a++) {
+      if (ages.contains(a)) return a;
+    }
+    for (var a = startAge - 1; a >= 3; a--) {
+      if (ages.contains(a)) return a;
+    }
+    return startAge;
+  }
+
+  int get _startIndex => levels.indexWhere((l) => l['age'] == _start);
+
+  bool _accessible(int i) => premium || levels[i]['is_free'] == true;
+
+  String? _prerequisite(String id) {
+    final i = levels.indexWhere((l) => l['id'] == id);
+    final start = _startIndex;
+    if (start < 0 || i <= start) return null;
+    for (var j = i - 1; j >= start; j--) {
+      if (_accessible(j)) return levels[j]['id'] as String;
+    }
+    return null;
+  }
+
+  bool _levelLocked(String id) =>
+      !_accessible(levels.indexWhere((l) => l['id'] == id));
+
+  List<Map<String, dynamic>> _changes(int i) {
+    if (i == 0) return [];
+    final a = levels[i - 1], b = levels[i];
+    return [
+      if ((a['range'] as Map)['min'] != (b['range'] as Map)['min'] ||
+          (a['range'] as Map)['max'] != (b['range'] as Map)['max'])
+        {'field': 'range', 'from': a['range'], 'to': b['range']},
+      if (a['layout'] != b['layout'])
+        {'field': 'layout', 'from': a['layout'], 'to': b['layout']},
+      if (a['answer_mode'] != b['answer_mode'])
+        {
+          'field': 'answer_mode',
+          'from': a['answer_mode'],
+          'to': b['answer_mode'],
+        },
+      if ((a['distractors'] as Map)['enabled'] !=
+          (b['distractors'] as Map)['enabled'])
+        {
+          'field': 'distractors',
+          'from': (a['distractors'] as Map)['enabled'],
+          'to': (b['distractors'] as Map)['enabled'],
+        },
+    ];
+  }
 
   bool _numberLocked(int v) =>
       !(numbers.firstWhere((n) => n['value'] == v)['is_free'] as bool) &&
@@ -143,19 +250,54 @@ class FakeAngkaApi implements AngkaApi {
   Dio get dio => throw UnimplementedError();
 
   @override
-  Future<ManifestResponse> fetchManifest({String? etag}) async {
+  Future<ManifestResponse> fetchManifest({
+    String? etag,
+    String? childId,
+  }) async {
     calls.add('manifest ${etag ?? '-'}');
-    final current = '${this.etag}-$premium';
+    if (failManifests > 0) {
+      failManifests--;
+      throw _error('manifest', null);
+    }
+    // Like the server's hash of the whole body.
+    final current =
+        '${this.etag}-$premium-$_start-$childAge-$tracingDone-${[for (final l in levels) l['is_free']]}';
     if (etag == current) return ManifestResponse(null, current);
     return ManifestResponse({
       'premium': premium,
+      'child_age': childAge,
+      'tracing_done': [...tracingDone],
+      'start_age': _start,
+      'start_level_id': _startIndex < 0 ? null : levels[_startIndex]['id'],
+      'age_groups': [
+        for (final a in {for (final l in levels) l['age'] as int})
+          {
+            'age': a,
+            'level_count': levels.where((l) => l['age'] == a).length,
+            'range_max': [
+              for (final l in levels)
+                if (l['age'] == a) (l['range'] as Map)['max'] as int,
+            ].reduce((x, y) => x > y ? x : y),
+          },
+      ],
       'numbers': [
         for (final n in numbers)
-          {...n, 'locked': _numberLocked(n['value'] as int)},
+          {
+            ...n,
+            'locked': _numberLocked(n['value'] as int),
+            'tracing': tracing.containsKey(n['value']) ? {'min_age': 4} : null,
+          },
       ],
       'levels': [
-        for (final l in levels)
-          {...l, 'locked': _levelLocked(l['id'] as String)},
+        for (var i = 0; i < levels.length; i++)
+          {
+            ...levels[i],
+            'number': i + 1,
+            'distractors': (levels[i]['distractors'] as Map)['enabled'],
+            'changes': _changes(i),
+            'prerequisite_id': _prerequisite(levels[i]['id'] as String),
+            'locked': _levelLocked(levels[i]['id'] as String),
+          },
       ],
     }, current);
   }
@@ -170,7 +312,17 @@ class FakeAngkaApi implements AngkaApi {
       'audio_url': 'https://media.test/n-$value.mp3',
       'object': object('apel'),
       'count_audio': countAudio(value),
+      'tebalkan': _tebalkan(value),
     };
+  }
+
+  @override
+  Future<List<dynamic>> completeTracing(String childId, int digit) async {
+    calls.add('trace $digit');
+    if (_numberLocked(digit)) throw _error('$digit', 402);
+    if (!tracingDone.contains(digit)) tracingDone.add(digit);
+    tracingDone.sort();
+    return [...tracingDone];
   }
 
   @override
@@ -193,7 +345,13 @@ class FakeAngkaApi implements AngkaApi {
     var answered = 0;
     for (final a in s['answers'] as List) {
       final tries = (a['tries'] as List).cast<int>();
-      if (tries.contains(qs[(a['q'] as int) - 1].count)) answered++;
+      if (_finished(
+        s['level_id'] as String,
+        qs[(a['q'] as int) - 1].count,
+        tries,
+      )) {
+        answered++;
+      }
     }
     return {
       'id': id,
@@ -204,11 +362,18 @@ class FakeAngkaApi implements AngkaApi {
     };
   }
 
+  bool _finished(String levelId, int count, List<int> tries) {
+    final max = _level(levelId)['max_wrong_tries'] as int;
+    return tries.contains(count) || (max > 0 && tries.length >= max);
+  }
+
   /// A session's questions, as the server regenerates them.
   List<AngkaQuestion> questionsOf(String sessionId) {
     final s = sessions[sessionId]!;
     final l = _level(s['level_id'] as String);
     final range = l['range'] as Map<String, dynamic>;
+    final d = l['distractors'] as Map<String, dynamic>;
+    final mixed = l['layout'] == 'mixed' && d['enabled'] == true;
     return AngkaGenerator.generate(
       min: range['min'] as int,
       max: range['max'] as int,
@@ -216,6 +381,11 @@ class FakeAngkaApi implements AngkaApi {
       objectIds: (s['object_ids'] as List).cast<String>(),
       layout: l['layout'] as String,
       seed: s['seed'] as int,
+      distractorIds: mixed
+          ? (d['object_ids'] as List).cast<String>()
+          : const [],
+      distractorMin: mixed ? d['min'] as int : 0,
+      distractorMax: mixed ? d['max'] as int : 0,
     );
   }
 
@@ -228,7 +398,7 @@ class FakeAngkaApi implements AngkaApi {
     calls.add('start $levelId${restart ? ' restart' : ''}');
     if (_levelLocked(levelId)) throw _error(levelId, 402);
     final l = _level(levelId);
-    final pre = l['prerequisite_id'] as String?;
+    final pre = _prerequisite(levelId);
     if (pre != null && progressRows[pre]?['completed'] != true) {
       throw _error(levelId, 409, 'LEVEL_LOCKED');
     }
@@ -247,6 +417,8 @@ class FakeAngkaApi implements AngkaApi {
         'level_version': 1,
         'seed': nextSeed,
         'object_ids': l['object_ids'],
+        'distractor_ids': (l['distractors'] as Map)['object_ids'],
+        'weak_counts': <int>[],
         'answers': <Map<String, dynamic>>[],
         'status': 'in_progress',
       };
@@ -261,7 +433,13 @@ class FakeAngkaApi implements AngkaApi {
           {'q': a['q'], 'tries': List<int>.from(a['tries'] as List)},
       ],
       'content': l,
-      'objects': [for (final o in l['object_ids'] as List) object('$o')],
+      'objects': [
+        for (final o in [
+          ...l['object_ids'] as List,
+          ...(l['distractors'] as Map)['object_ids'] as List,
+        ])
+          object('$o'),
+      ],
       'count_audio': countAudio(max),
     };
   }
@@ -309,15 +487,16 @@ class FakeAngkaApi implements AngkaApi {
     for (final a in answers) {
       final tries = a['tries'] as List<int>;
       final count = qs[(a['q'] as int) - 1].count;
-      if (tries.contains(count)) finished++;
+      if (_finished(s['level_id'] as String, count, tries)) finished++;
       if (tries.isNotEmpty && tries.first == count) first++;
     }
     if (finished < qs.length) {
       throw _error(sessionId, 422, 'SESSION_INCOMPLETE');
     }
-    final stars = first >= 9
+    final st = _level(s['level_id'] as String)['stars'] as Map;
+    final stars = first >= (st['three'] as int)
         ? 3
-        : first >= 7
+        : first >= (st['two'] as int)
         ? 2
         : 1;
     final prog = progressRows[s['level_id']]!;
@@ -330,16 +509,43 @@ class FakeAngkaApi implements AngkaApi {
       ..['completed'] = true
       ..['current_session_id'] = null;
     s['status'] = 'completed';
+    final i = levels.indexWhere((l) => l['id'] == s['level_id']);
+    final unlocked = [
+      if (!wasDone)
+        for (var j = i + 1; j < levels.length; j++)
+          if (_accessible(j) &&
+              _prerequisite(levels[j]['id'] as String) == s['level_id'])
+            levels[j],
+    ];
+    final newGroup = unlocked.any((l) => l['age'] != levels[i]['age']);
     return {
       'stars': stars,
       'first_correct': first,
       'best_stars': best,
-      'unlocked_level_ids': wasDone
-          ? <String>[]
-          : [
-              for (final o in levels)
-                if (o['prerequisite_id'] == s['level_id']) o['id'],
-            ],
+      'unlocked_level_ids': [for (final l in unlocked) l['id']],
+      'age_group_completed': newGroup ? levels[i]['age'] : null,
     };
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchReport(String childId) async {
+    calls.add('report');
+    return reportBody ??
+        {
+          'age': _start,
+          'level': 1,
+          'range': {'min': 1, 'max': 3},
+          'levels_done': 0,
+          'levels_total': 2,
+          'stars': 0,
+          'stars_max': 6,
+          'days_played_week': 0,
+          'per_count': [
+            for (var c = 1; c <= 3; c++)
+              {'count': c, 'attempts': 0, 'first_correct_pct': null},
+          ],
+          'per_mode': <Map<String, dynamic>>[],
+          'tracing_done': <int>[],
+        };
   }
 }

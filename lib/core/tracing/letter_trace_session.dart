@@ -80,6 +80,9 @@ class LetterTraceSession {
   /// Why the last attempt failed, if it did.
   StrokeFailure? get lastFailure => _lastResult?.failure;
 
+  /// The last judged attempt (e.g. passed but [StrokeResult.reversed]).
+  StrokeResult? get lastResult => _lastResult;
+
   /// Letter score: mean of coverage × accuracy over every passed stroke.
   double get score {
     if (_passed.isEmpty) return 0;

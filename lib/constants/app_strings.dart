@@ -111,10 +111,116 @@ class AppStrings {
   static const String angkaNoChild =
       'Tambahkan data si kecil di Profil untuk mulai belajar angka.';
   static const String angkaEmpty = 'Angka segera hadir!';
-  static const String angkaReplay = 'Dengarkan';
   static const String angkaPrevious = 'Angka sebelumnya';
   static const String angkaNext = 'Angka berikutnya';
   static String angkaStarsLabel(int n) => '$n dari 3 bintang';
+  static String angkaRevealTitle(int n, String benda) => 'Ada $n $benda!';
+  static String angkaNumberTitle(int n) => 'Angka $n';
+  static const String angkaListenSound = 'Dengar bunyi';
+  static String angkaTraceTitle(int n) => 'Tebalkan angka $n';
+  static const String angkaTraceSubtitle = 'Ikuti titik dan panah';
+  static const String angkaTraceStart =
+      'Taruh jarimu di titik 1, lalu ikuti jalannya.';
+  static const String angkaTraceGood = 'Bagus, terus ikuti titik-titiknya.';
+  static String angkaTraceNextDigit(int d) =>
+      'Bagus! Sekarang tebalkan angka $d.';
+  static String angkaTraceDone(int n) => 'Rapi sekali! Angka $n sudah jadi.';
+  static const String angkaTraceKeepGoing =
+      'Teruskan sampai semua garis selesai, ya.';
+  static const String angkaTraceReset = 'Ulangi';
+  static const String angkaTraceFinish = 'Selesai';
+  static const String angkaTraceAgain = 'Tebalkan lagi';
+  static const String angkaTraceTitleDefault = 'Rapi sekali!';
+  static const String angkaTraceBodyDefault =
+      'Angka {n} sudah kamu tebalkan sendiri. Besok coba angka {next}, ya.';
+  static String angkaRapiProgress(int n) => '$n dari 10 rapi';
+  static const String angkaTebalkanCardTitle = 'Tebalkan angka';
+  static const String angkaTebalkanAgeNote =
+      'Tebalkan muncul mulai usia 4 tahun, karena jari anak 3 tahun biasanya belum siap menulis. Bisa diubah di Pengaturan Angka.';
+  static const String angkaTebalkanUnavailable =
+      'Panduan menebalkan angka ini belum tersedia.';
+  static const String angkaKenalNewSubtitle = 'Ketuk angka untuk membukanya';
+  static const String angkaReportTracing = 'Tebalkan angka';
+  static const String angkaReportTracingNote =
+      'Tidak dinilai dan tidak ada bintang. Angka terbalik wajar di usia ini dan tidak dihitung salah.';
+  static String angkaRevealBody(int n) => n <= 3
+      ? 'Kita hitung bersama: ${[for (var i = 1; i <= n; i++) i].join(', ')}'
+      : 'Kita hitung bersama: 1, 2, 3… $n';
+  static const String angkaPickLabel = 'Pilih jawaban';
+  static const String angkaModePick = 'Pilih jawaban';
+  static const String angkaModePad = 'Ketik angka';
+  static String angkaAgeGroupLabel(int age) =>
+      age >= 6 ? 'Usia 6 tahun ke atas' : 'Usia $age tahun';
+  static String angkaAgeBadge(int age) => age >= 6 ? '6+' : '$age';
+  static String angkaAgeGroupLevels(int first, int last, int max) =>
+      '${first == last ? 'Level $first' : 'Level $first–$last'} · berhitung sampai $max';
+  static String angkaStageStars(int earned, int max) =>
+      '$earned dari $max bintang';
+  static const String angkaGroupEasier = 'Lebih mudah, boleh dimainkan';
+  static String angkaGroupLocked(int level) =>
+      'Selesaikan Level $level untuk membuka';
+  static String angkaStartsAt(String child, int? age, int level) => age == null
+      ? 'Mulai dari Level $level'
+      : 'Disarankan untuk $child ($age th): mulai Level $level';
+  static const String angkaPremiumLocked = 'Akses Premium';
+  static String angkaGroupDoneTitle(String child, int max) =>
+      '$child sudah bisa menghitung sampai $max!';
+  static String angkaGroupDoneBody(int nextAge) =>
+      'Level untuk ${nextAge >= 6 ? 'usia 6 tahun ke atas' : 'usia $nextAge tahun'} sekarang terbuka.';
+  static String angkaStartLevel(int level) => 'Mulai Level $level';
+  static const String angkaLater = 'Nanti saja';
+  static String angkaLayoutLabel(String layout) => switch (layout) {
+    'row' => 'Berjajar',
+    'dice' => 'Pola dadu',
+    'two_rows' => 'Dua baris',
+    'scatter' => 'Tersebar',
+    'circle' => 'Melingkar',
+    'ten_frame' => 'Kotak sepuluh',
+    'mixed' => 'Ada benda lain',
+    _ => layout,
+  };
+  static const String angkaNewPrefix = 'Baru: ';
+  static String angkaNewRange(int max) => 'sampai $max';
+  static const String angkaNewDistractors = 'ada benda lain';
+  static const String angkaNewNoDistractors = 'tanpa benda lain';
+  static const String angkaReportTitle = 'Laporan Angka';
+  static String angkaReportEyebrow(String child) => 'Tumbuh › Belajar · $child';
+  static String angkaReportLevel(int level, int age) =>
+      'Sekarang di Level $level (untuk ${age >= 6 ? 'usia 6+' : 'usia $age'})';
+  static String angkaReportStageRange(int max) => 'Menghitung sampai $max';
+  static String angkaReportStageRangeFrom(int min, int max) =>
+      'Menghitung $min sampai $max';
+  static const String angkaReportLevelsDone = 'level selesai';
+  static const String angkaReportStars = 'bintang';
+  static const String angkaReportDays = 'main minggu ini';
+  static const String angkaReportPerCount = 'Ketepatan per jumlah';
+  static const String angkaReportPerCountNote =
+      'Benar pada percobaan pertama · 14 hari terakhir';
+  static const String angkaReportFluent = 'Lancar';
+  static const String angkaReportAlmost = 'Hampir';
+  static const String angkaReportPractice = 'Perlu latihan';
+  static const String angkaReportNoData = 'Belum dicoba';
+  static String angkaReportWeak(String child, String counts) =>
+      '$child masih sering keliru menghitung $counts. Angka ini akan lebih sering muncul di soal berikutnya.';
+  static const String angkaReportModes = 'Cara menjawab';
+  static const String angkaReportModePick = 'Pilih dari 3 angka';
+  static const String angkaReportModePad = 'Ketik angka sendiri';
+  static String angkaReportLevels(List<int> levels) => levels.isEmpty
+      ? ''
+      : levels.length == 1
+      ? 'Level ${levels.first}'
+      : 'Level ${levels.first}–${levels.last}';
+  static String angkaReportModeNote(String child) =>
+      'Wajar kalau ketepatan turun saat mulai mengetik angka: $child sekarang juga harus mengenali bentuk angkanya.';
+  static const String angkaReportTipTitle = 'Coba di rumah';
+  static String angkaReportTip(String child, int n) =>
+      'Saat makan, ajak $child menghitung $n sendok sambil menyentuhnya satu per satu.';
+  static const String angkaReportEmpty =
+      'Belum ada jawaban dalam 14 hari terakhir. Ajak si kecil bermain Hitung Benda, yuk!';
+  static const String angkaReportError = 'Laporan belum bisa dimuat.';
+  static const String belajarReportCardTitle = 'Belajar';
+  static const String belajarReportCardBody =
+      'Lihat perkembangan berhitung si kecil';
 
   // Home
   static const String homeGreeting = 'Halo, Selamat Datang! 👋';

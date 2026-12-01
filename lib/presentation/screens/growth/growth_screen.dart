@@ -3,6 +3,7 @@ import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/growth/growth_engine.dart';
 import 'package:arunika_app/core/growth/growth_format.dart';
 import 'package:arunika_app/data/models/response/growth_response.dart';
+import 'package:arunika_app/presentation/screens/angka/angka_report_screen.dart';
 import 'package:arunika_app/presentation/navigation/main_shell.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_chart.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
@@ -66,7 +67,11 @@ class GrowthScreen extends StatelessWidget {
     if (!state.profileComplete ||
         child.sex == null ||
         child.birthDate == null) {
-      return [...header, const _CompleteProfileCard()];
+      return [
+        ...header,
+        const _CompleteProfileCard(),
+        const BelajarReportCard(),
+      ];
     }
 
     final measurements = state.measurements;
@@ -107,6 +112,7 @@ class GrowthScreen extends StatelessWidget {
         const SizedBox(height: 24),
         _HistoryList(measurements: measurements),
       ],
+      const BelajarReportCard(),
     ];
   }
 }

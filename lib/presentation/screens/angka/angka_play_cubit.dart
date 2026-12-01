@@ -14,8 +14,12 @@ enum AngkaPlayPhase {
   /// Right answer: the success pop-up.
   success,
 
-  /// Wrong: the retry pop-up. The child tries until the answer is right.
+  /// Wrong: the retry pop-up.
   retry,
+
+  /// Out of tries: the pictures are counted together and the answer shown,
+  /// then "Soal berikutnya".
+  revealed,
   completing,
 
   /// The level is over: the stars pop-up.
@@ -83,6 +87,12 @@ class AngkaPlayState extends Equatable {
 
   /// Whether the last check was right on the first try ("+1 bintang").
   bool get firstTry => tries.length == 1;
+
+  bool get pick3 => session?.content.pick3 ?? false;
+
+  /// The three answers on a Pilih dari 3 level.
+  List<int> get options =>
+      question == null ? const [] : AngkaGenerator.pickOptions(question!.count);
 
   AngkaPlayState copyWith({
     AngkaPlayPhase? phase,
@@ -160,7 +170,7 @@ class AngkaPlayCubit extends Cubit<AngkaPlayState> {
       for (var i = 0; i < qs.length; i++) {
         final tries = answers[i + 1] ?? const <int>[];
         if (tries.isNotEmpty && tries.first == qs[i].count) first++;
-        if (tries.contains(qs[i].count)) {
+        if (s.content.finished(qs[i].count, tries)) {
           index = i + 1;
         } else {
           break;
@@ -223,15 +233,24 @@ class AngkaPlayCubit extends Cubit<AngkaPlayState> {
     return marks.length;
   }
 
-  /// "Periksa": checks the typed answer on the device and records the try.
+  /// "Periksa": checks the typed answer.
   void check() {
+    if (state.input.isEmpty) return;
+    _answer(int.parse(state.input));
+  }
+
+  /// Pilih dari 3: a tap answers at once; a tried number can't be picked
+  /// again.
+  void pick(int value) {
+    if (state.tries.contains(value)) return;
+    _answer(value);
+  }
+
+  /// Checks [answer] on the device and records the try. A wrong answer that
+  /// uses up the level's tries reveals the answer instead of the pop-up.
+  void _answer(int answer) {
     final q = state.question;
-    if (state.phase != AngkaPlayPhase.answering ||
-        state.input.isEmpty ||
-        q == null) {
-      return;
-    }
-    final answer = int.parse(state.input);
+    if (state.phase != AngkaPlayPhase.answering || q == null) return;
     final tries = [...state.tries, answer];
     _record(state.index + 1, tries.length, answer);
     final right = answer == q.count;
@@ -240,6 +259,8 @@ class AngkaPlayCubit extends Cubit<AngkaPlayState> {
     if (right) {
       if (tries.length == 1) first++;
       phase = AngkaPlayPhase.success;
+    } else if (state.session!.content.finished(q.count, tries)) {
+      phase = AngkaPlayPhase.revealed;
     } else {
       phase = AngkaPlayPhase.retry;
     }
@@ -278,7 +299,10 @@ class AngkaPlayCubit extends Cubit<AngkaPlayState> {
 
   /// "Soal berikutnya": the next question, or completing the level.
   Future<void> next() async {
-    if (state.phase != AngkaPlayPhase.success) return;
+    if (state.phase != AngkaPlayPhase.success &&
+        state.phase != AngkaPlayPhase.revealed) {
+      return;
+    }
     final index = state.index + 1;
     emit(
       AngkaPlayState(

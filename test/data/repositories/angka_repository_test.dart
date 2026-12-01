@@ -36,7 +36,11 @@ void main() {
 
       now = now.add(const Duration(minutes: 6));
       final again = await repo.manifest();
-      expect(api.calls.last, 'manifest "v1"-false', reason: 'revalidated');
+      expect(
+        api.calls.last,
+        'manifest "v1"-false-3-5-[]-[true, false, false]',
+        reason: 'revalidated',
+      );
       expect(again, first, reason: 'a 304 keeps the cached manifest');
     },
   );
@@ -64,6 +68,23 @@ void main() {
     await repo.manifest(force: true);
     await repo.number(3);
     expect(api.calls.where((c) => c == 'number 3'), hasLength(2));
+  });
+
+  test('a manifest read that gets no answer is retried', () async {
+    api.failManifests = 2;
+    final m = await repo.manifest(childId: 'c1');
+    expect(m.numbers, isNotEmpty);
+    expect(slept, AngkaRepository.readRetryDelays);
+
+    api.failManifests = 10;
+    await expectLater(
+      repo.manifest(force: true, childId: 'c1'),
+      throwsA(
+        isA<AngkaException>()
+            .having((e) => e.status, 'status', isNull)
+            .having((e) => e.cause, 'cause', contains('connectionError')),
+      ),
+    );
   });
 
   test('a try is retried with backoff on network errors', () async {

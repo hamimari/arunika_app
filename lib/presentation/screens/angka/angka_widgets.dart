@@ -27,7 +27,16 @@ class AngkaColors {
   ];
 
   static (Color, Color) numeral(int value) =>
-      numerals[(value - 1) % numerals.length];
+      numerals[(value + numerals.length - 1) % numerals.length];
+
+  /// The picture panel's tint per layout, as in the design.
+  static Color area(String layout) => switch (layout) {
+    'two_rows' => const Color(0xFFEAF2FB),
+    'circle' => const Color(0xFFE6F4F1),
+    'ten_frame' => const Color(0xFFF6EEE3),
+    'mixed' => const Color(0xFFFFF6DA),
+    _ => peach,
+  };
 }
 
 /// Opens the Akses Premium paywall (behind the parental gate) and refreshes
@@ -167,26 +176,34 @@ class AngkaPicture extends StatelessWidget {
 }
 
 /// The question's pictures at their generated positions, scaled from the
-/// 320 × 180 box. Marked pictures carry their count number.
+/// 320 × 240 box: empty ten-frame cells under them, distractor pictures
+/// beside them (never numbered). Marked pictures carry their count number;
+/// [revealed] numbers the first n targets in order instead (counting
+/// together after the last wrong try), and dims the distractors.
 class AngkaPictureArea extends StatelessWidget {
   final AngkaQuestion question;
   final String imageUrl;
+  final String distractorUrl;
   final List<int> marks;
+  final int? revealed;
   final ValueChanged<int>? onTapPicture;
 
   const AngkaPictureArea({
     super.key,
     required this.question,
     required this.imageUrl,
+    this.distractorUrl = '',
     this.marks = const [],
+    this.revealed,
     this.onTapPicture,
   });
 
   @override
   Widget build(BuildContext context) {
+    final reveal = revealed;
     return Container(
       decoration: BoxDecoration(
-        color: AngkaColors.peach,
+        color: AngkaColors.area(question.layout),
         borderRadius: BorderRadius.circular(24),
       ),
       padding: const EdgeInsets.all(10),
@@ -196,8 +213,38 @@ class AngkaPictureArea extends StatelessWidget {
           builder: (context, c) {
             final scale = c.maxWidth / AngkaGenerator.areaWidth;
             final side = question.size * scale;
+            final cell = AngkaGenerator.tenFrameCell * scale;
             return Stack(
               children: [
+                for (final p in question.cells)
+                  Positioned(
+                    left: p.x * scale - cell / 2,
+                    top: p.y * scale - cell / 2,
+                    width: cell,
+                    height: cell,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFD9CDBF)),
+                      ),
+                    ),
+                  ),
+                for (var i = 0; i < question.distractorPoints.length; i++)
+                  Positioned(
+                    left: question.distractorPoints[i].x * scale - side / 2,
+                    top: question.distractorPoints[i].y * scale - side / 2,
+                    width: side,
+                    height: side,
+                    child: ExcludeSemantics(
+                      child: AnimatedOpacity(
+                        key: ValueKey('angka-distractor-$i'),
+                        opacity: reveal == null ? 1 : 0.35,
+                        duration: const Duration(milliseconds: 200),
+                        child: AngkaPicture(url: distractorUrl, size: side),
+                      ),
+                    ),
+                  ),
                 for (var i = 0; i < question.points.length; i++)
                   Positioned(
                     left: question.points[i].x * scale - side / 2,
@@ -208,8 +255,10 @@ class AngkaPictureArea extends StatelessWidget {
                       key: ValueKey('angka-picture-$i'),
                       url: imageUrl,
                       size: side,
-                      number: _numberOf(i),
-                      onTap: onTapPicture == null
+                      number: reveal != null
+                          ? (i < reveal ? i + 1 : null)
+                          : _numberOf(i),
+                      onTap: onTapPicture == null || reveal != null
                           ? null
                           : () => onTapPicture!(i),
                     ),
@@ -445,6 +494,275 @@ class AngkaRangeBadge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pilih dari 3: three big number buttons. A tried number turns grey and
+/// stays disabled ("Angka 5, sudah dicoba").
+class AngkaPickButtons extends StatelessWidget {
+  final List<int> options;
+  final List<int> tried;
+  final ValueChanged<int>? onPick;
+
+  const AngkaPickButtons({
+    super.key,
+    required this.options,
+    required this.tried,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(child: _option(options[i])),
+        ],
+      ],
+    );
+  }
+
+  Widget _option(int v) {
+    final used = tried.contains(v);
+    final enabled = !used && onPick != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: used ? 'Angka $v, sudah dicoba' : 'Angka $v',
+      excludeSemantics: true,
+      child: Material(
+        color: used ? const Color(0xFFEFE9E2) : AppColors.white,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          key: ValueKey('angka-pick-$v'),
+          borderRadius: BorderRadius.circular(22),
+          onTap: enabled ? () => onPick!(v) : null,
+          child: Container(
+            height: 96,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: used
+                  ? Border.all(color: const Color(0xFFD3C8BC), width: 2)
+                  : const Border(
+                      bottom: BorderSide(color: Color(0xFFB9D0EA), width: 5),
+                    ),
+            ),
+            child: Text(
+              '$v',
+              style: AppTextStyles.displayLarge.copyWith(
+                fontSize: 44,
+                color: used ? const Color(0xFFB3A79B) : AngkaColors.blue,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Ada 4 apel!" — shown after the last wrong try, once the pictures have
+/// been counted together.
+class AngkaRevealCard extends StatelessWidget {
+  final int count;
+  final String benda;
+
+  const AngkaRevealCard({super.key, required this.count, required this.benda});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('angka-reveal'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF4EC),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '$count',
+              style: AppTextStyles.displayLarge.copyWith(
+                fontSize: 30,
+                color: const Color(0xFF1C6E45),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.angkaRevealTitle(count, benda),
+                  style: AppTextStyles.heading.copyWith(fontSize: 18),
+                ),
+                Text(
+                  AppStrings.angkaRevealBody(count),
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.textMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A level's picture-layout glyph (dots in a row, a dice face, a circle…),
+/// in place of the range badge inside a stage where every level shares the
+/// range.
+class AngkaLayoutBadge extends StatelessWidget {
+  final String layout;
+  final bool muted;
+
+  const AngkaLayoutBadge({super.key, required this.layout, this.muted = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: muted ? AppColors.white : AngkaColors.sky,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: CustomPaint(
+        painter: _LayoutGlyph(
+          layout,
+          muted ? const Color(0xFFB8ADA2) : AngkaColors.blue,
+        ),
+      ),
+    );
+  }
+}
+
+class _LayoutGlyph extends CustomPainter {
+  final String layout;
+  final Color color;
+
+  _LayoutGlyph(this.layout, this.color);
+
+  static const _dots = <String, List<(double, double)>>{
+    'row': [(6, 18), (14, 18), (22, 18), (30, 18)],
+    'dice': [(8, 8), (28, 8), (18, 18), (8, 28), (28, 28)],
+    'two_rows': [
+      (6, 12),
+      (13, 12),
+      (20, 12),
+      (27, 12),
+      (34, 12),
+      (6, 24),
+      (13, 24),
+    ],
+    'scatter': [(7, 9), (20, 6), (30, 14), (12, 21), (24, 26), (8, 31)],
+    'circle': [(18, 5), (29, 11), (29, 23), (18, 29), (7, 23), (7, 11)],
+    'mixed': [(8, 9), (26, 8), (16, 19), (29, 25), (9, 29)],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final s = size.width / 36;
+    canvas.translate(0, (size.height - 36 * s) / 2);
+    if (layout == 'ten_frame') {
+      final stroke = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      for (var r = 0; r < 2; r++) {
+        for (var c = 0; c < 5; c++) {
+          final rect = Rect.fromLTWH(
+            (4 + c * 6) * s,
+            (11 + r * 7) * s,
+            5 * s,
+            5 * s,
+          );
+          canvas.drawRect(rect, stroke);
+          if (r == 0 || c < 2) canvas.drawCircle(rect.center, 1.6 * s, paint);
+        }
+      }
+      return;
+    }
+    for (final (x, y) in _dots[layout] ?? _dots['scatter']!) {
+      canvas.drawCircle(Offset(x * s, y * s), 3 * s, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LayoutGlyph old) =>
+      old.layout != layout || old.color != color;
+}
+
+/// Digits 0–9 as chips: traced ones in blue ("sudah rapi"), [current]
+/// outlined. Tracing is never scored, so there's no "wrong" state.
+class AngkaDigitChips extends StatelessWidget {
+  final List<int> done;
+  final int? current;
+
+  const AngkaDigitChips({super.key, required this.done, this.current});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (var d = 0; d <= 9; d++)
+          Semantics(
+            label:
+                'Angka $d${d == current
+                    ? ', sedang dikerjakan'
+                    : done.contains(d)
+                    ? ', sudah rapi'
+                    : ', belum dicoba'}',
+            excludeSemantics: true,
+            child: Container(
+              key: ValueKey('angka-rapi-$d'),
+              width: 30,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: d == current
+                    ? const Color(0xFFFFF4EC)
+                    : done.contains(d)
+                    ? AngkaColors.sky
+                    : AppColors.warmPage,
+                borderRadius: BorderRadius.circular(10),
+                border: d == current
+                    ? Border.all(color: AppColors.ctaRust, width: 1.5)
+                    : done.contains(d)
+                    ? null
+                    : Border.all(color: const Color(0xFFEFE8E0)),
+              ),
+              child: Text(
+                '$d',
+                style: AppTextStyles.subheading.copyWith(
+                  color: d == current
+                      ? AppColors.ctaRust
+                      : done.contains(d)
+                      ? AngkaColors.blue
+                      : const Color(0xFFB5ADA5),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -11,12 +11,16 @@ class HurufLockedException implements Exception {
 /// Anything else that went wrong; [isNetwork] when no answer came back.
 class HurufException implements Exception {
   final int? status;
-  const HurufException(this.status);
+
+  /// What went wrong underneath (the Dio error type and message), for logs.
+  final String? cause;
+  const HurufException(this.status, [this.cause]);
 
   bool get isNetwork => status == null;
 
   @override
-  String toString() => 'HurufException($status)';
+  String toString() =>
+      'HurufException($status${cause == null ? '' : ', $cause'})';
 }
 
 class HurufRepository {
@@ -27,6 +31,13 @@ class HurufRepository {
   /// The manifest is refetched at most every [manifestMaxAge] unless forced,
   /// which is how a backoffice publish reaches devices within 15 minutes.
   static const manifestMaxAge = Duration(minutes: 15);
+
+  /// Delays between retries of a read that got no answer (a dropped
+  /// connection, a timeout): the screen shouldn't fail on one network blip.
+  static const readRetryDelays = [
+    Duration(milliseconds: 400),
+    Duration(milliseconds: 1200),
+  ];
 
   /// Delays between progress-write retries.
   static const retryDelays = [
@@ -56,7 +67,7 @@ class HurufRepository {
     final fresh =
         _fetchedAt != null && _now().difference(_fetchedAt!) < manifestMaxAge;
     if (!force && fresh && _manifest != null) return _manifest!;
-    final res = await _guard(
+    final res = await _read(
       () => api.fetchManifest(etag: _manifest == null ? null : _etag),
     );
     _fetchedAt = _now();
@@ -72,13 +83,13 @@ class HurufRepository {
     final key = '$id@$version';
     final cached = _letters[key];
     if (cached != null) return cached;
-    final l = HurufLetter.fromJson(await _guard(() => api.fetchLetter(id)));
+    final l = HurufLetter.fromJson(await _read(() => api.fetchLetter(id)));
     _letters['$id@${l.version}'] = l;
     return l;
   }
 
   Future<List<HurufProgress>> progress(String childId) async {
-    final rows = await _guard(() => api.fetchProgress(childId));
+    final rows = await _read(() => api.fetchProgress(childId));
     return [
       for (final r in rows) HurufProgress.fromJson(r as Map<String, dynamic>),
     ];
@@ -124,13 +135,30 @@ class HurufRepository {
     _letters.clear();
   }
 
+  /// A GET, retried when no answer came back.
+  Future<T> _read<T>(Future<T> Function() call) async {
+    for (var i = 0; ; i++) {
+      try {
+        return await _guard(call);
+      } on HurufException catch (e) {
+        if (!e.isNetwork || i >= readRetryDelays.length) rethrow;
+        await _sleep(readRetryDelays[i]);
+      }
+    }
+  }
+
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
       return await call();
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status == 402) throw const HurufLockedException();
-      throw HurufException(status);
+      throw HurufException(status, status == null ? _cause(e) : null);
     }
   }
 }
+
+/// The Dio error type and the underlying error, e.g. "connectionError:
+/// SocketException: Connection reset by peer".
+String _cause(DioException e) =>
+    '${e.type.name}: ${e.error ?? e.message ?? ''}'.trim();

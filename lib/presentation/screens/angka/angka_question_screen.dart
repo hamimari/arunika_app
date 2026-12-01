@@ -61,10 +61,15 @@ class _QuestionViewState extends State<_QuestionView> {
       (widget.audioFactory ?? JustAudioHurufAudio.new)();
   late final AngkaCubit _angka = context.read<AngkaCubit>();
 
+  /// After the last wrong try: how many pictures have been counted so far.
+  int? _revealed;
+  Timer? _revealTimer;
+
   AngkaPlayCubit get _play => context.read<AngkaPlayCubit>();
 
   @override
   void dispose() {
+    _revealTimer?.cancel();
     _audio.dispose();
     // Back on the list, show the new progress ("Lanjut", stars, unlocks).
     unawaited(_angka.load(force: true));
@@ -83,12 +88,18 @@ class _QuestionViewState extends State<_QuestionView> {
         _showSuccess(s);
       case AngkaPlayPhase.retry:
         _showRetry(s);
+      case AngkaPlayPhase.revealed:
+        _countTogether(s);
       case AngkaPlayPhase.done:
         _showLevelDone(s);
       case AngkaPlayPhase.premiumLocked:
       case AngkaPlayPhase.prerequisiteLocked:
         Navigator.of(context).maybePop();
       case AngkaPlayPhase.answering:
+        if (_revealed != null) {
+          _revealTimer?.cancel();
+          setState(() => _revealed = null);
+        }
       case AngkaPlayPhase.loading:
       case AngkaPlayPhase.completing:
       case AngkaPlayPhase.error:
@@ -97,6 +108,25 @@ class _QuestionViewState extends State<_QuestionView> {
   }
 
   void _closeDialog() => Navigator.of(context, rootNavigator: true).pop();
+
+  /// No pop-up after the last wrong try: the pictures number themselves one
+  /// by one with the count audio, then the answer shows.
+  void _countTogether(AngkaPlayState s) {
+    final q = s.question;
+    if (q == null) return;
+    _revealTimer?.cancel();
+    setState(() => _revealed = 0);
+    void step() {
+      if (!mounted || _revealed == null || _revealed! >= q.count) return;
+      final n = _revealed! + 1;
+      setState(() => _revealed = n);
+      final url = s.session!.countAudio[n];
+      if (url != null) _audio.play(url);
+      _revealTimer = Timer(const Duration(milliseconds: 700), step);
+    }
+
+    _revealTimer = Timer(const Duration(milliseconds: 300), step);
+  }
 
   void _showSuccess(AngkaPlayState s) {
     final c = s.session!.content;
@@ -146,6 +176,11 @@ class _QuestionViewState extends State<_QuestionView> {
     final level = widget.level;
     final total = s.questions.length;
     final angka = _angka.state;
+    final groupDone = r.ageGroupCompleted;
+    if (groupDone != null) {
+      _showGroupDone(s, groupDone);
+      return;
+    }
     final freeSample = !angka.premium && level.isFree;
     // A level this one just unlocked, unless it still needs Akses Premium;
     // the list's progress isn't refreshed yet, so it can't tell.
@@ -187,6 +222,55 @@ class _QuestionViewState extends State<_QuestionView> {
               })
             : null,
         secondary: FeedbackAction(AppStrings.angkaBackToMenu, () {
+          _closeDialog();
+          Navigator.of(context).maybePop();
+        }),
+      ),
+    );
+  }
+
+  /// "hamiz sudah bisa menghitung sampai 5!": finishing an age group's
+  /// levels opens the next group.
+  void _showGroupDone(AngkaPlayState s, int age) {
+    final r = s.result!;
+    final angka = _angka.state;
+    final max = angka.ageGroup(age)?.rangeMax ?? widget.level.max;
+    final next = angka.levels
+        .where((l) => r.unlockedLevelIds.contains(l.id) && !l.locked)
+        .firstOrNull;
+    final nextAge =
+        next?.age ??
+        angka.ageGroups.where((g) => g.age > age).firstOrNull?.age ??
+        age + 1;
+    final child = angka.childName.isEmpty ? 'Kamu' : angka.childName;
+    LearningFeedbackDialog.show(
+      context,
+      LearningFeedbackDialog(
+        kind: LearningFeedbackKind.success,
+        title: AppStrings.angkaGroupDoneTitle(child, max),
+        subtitle: [
+          AppStrings.angkaGroupDoneBody(nextAge),
+          if (s.provisional) AppStrings.angkaProvisional,
+        ].join(' '),
+        starsEarned: r.stars,
+        primary: next != null
+            ? FeedbackAction(
+                AppStrings.angkaStartLevel(angka.levelNumber(next.id)),
+                () {
+                  _closeDialog();
+                  openAngkaLevel(
+                    context,
+                    next,
+                    audioFactory: widget.audioFactory,
+                    replace: true,
+                  );
+                },
+              )
+            : FeedbackAction(AppStrings.angkaBackToMenu, () {
+                _closeDialog();
+                Navigator.of(context).maybePop();
+              }),
+        secondary: FeedbackAction(AppStrings.angkaLater, () {
           _closeDialog();
           Navigator.of(context).maybePop();
         }),
@@ -327,7 +411,11 @@ class _QuestionViewState extends State<_QuestionView> {
         AngkaPictureArea(
           question: q,
           imageUrl: object?.imageUrl ?? '',
+          distractorUrl: s.session!.objects[q.distractorId]?.imageUrl ?? '',
           marks: s.marks,
+          revealed: s.phase == AngkaPlayPhase.revealed
+              ? (_revealed ?? 0)
+              : null,
           onTapPicture: (i) {
             final n = _play.mark(i);
             final url = n == null ? null : s.session!.countAudio[n];
@@ -335,54 +423,87 @@ class _QuestionViewState extends State<_QuestionView> {
           },
         ),
         const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                AppStrings.angkaYourAnswer,
-                style: AppTextStyles.subheading,
-              ),
-            ),
-            Semantics(
-              label:
-                  '${AppStrings.angkaYourAnswer} ${shown.isEmpty ? 'kosong' : int.parse(shown)}',
-              excludeSemantics: true,
-              child: CustomPaint(
-                painter: _DashedBorder(
-                  color: shown.isEmpty
-                      ? const Color(0xFFD9CFC5)
-                      : AngkaColors.blue,
-                ),
-                child: Container(
-                  key: const ValueKey('angka-answer'),
-                  width: 104,
-                  height: 72,
-                  alignment: Alignment.center,
-                  child: Text(
-                    shown.isEmpty ? '?' : shown,
-                    style: AppTextStyles.displayLarge.copyWith(
-                      fontSize: 36,
-                      color: shown.isEmpty
-                          ? const Color(0xFFCFC4B8)
-                          : AngkaColors.blue,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        AngkaNumberPad(
-          onDigit: _play.type,
-          onDelete: _play.backspace,
-          onCheck: s.input.isEmpty || s.phase != AngkaPlayPhase.answering
-              ? null
-              : _play.check,
-        ),
+        if (s.phase == AngkaPlayPhase.revealed)
+          ..._reveal(s, q)
+        else if (s.pick3)
+          AngkaPickButtons(
+            options: s.options,
+            tried: s.tries,
+            onPick: s.phase == AngkaPlayPhase.answering ? _play.pick : null,
+          )
+        else
+          ..._pad(s, shown),
       ],
     );
   }
+
+  List<Widget> _reveal(AngkaPlayState s, AngkaQuestion q) => [
+    if ((_revealed ?? 0) >= q.count) ...[
+      AngkaRevealCard(count: q.count, benda: s.benda),
+      const SizedBox(height: 14),
+    ],
+    SizedBox(
+      height: 56,
+      child: ElevatedButton(
+        key: const ValueKey('angka-reveal-next'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.ctaRust,
+          foregroundColor: AppColors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        onPressed: (_revealed ?? 0) >= q.count ? _play.next : null,
+        child: Text(AppStrings.angkaNextQuestion, style: AppTextStyles.button),
+      ),
+    ),
+  ];
+
+  List<Widget> _pad(AngkaPlayState s, String shown) => [
+    Row(
+      children: [
+        Expanded(
+          child: Text(
+            AppStrings.angkaYourAnswer,
+            style: AppTextStyles.subheading,
+          ),
+        ),
+        Semantics(
+          label:
+              '${AppStrings.angkaYourAnswer} ${shown.isEmpty ? 'kosong' : int.parse(shown)}',
+          excludeSemantics: true,
+          child: CustomPaint(
+            painter: _DashedBorder(
+              color: shown.isEmpty ? const Color(0xFFD9CFC5) : AngkaColors.blue,
+            ),
+            child: Container(
+              key: const ValueKey('angka-answer'),
+              width: 104,
+              height: 72,
+              alignment: Alignment.center,
+              child: Text(
+                shown.isEmpty ? '?' : shown,
+                style: AppTextStyles.displayLarge.copyWith(
+                  fontSize: 36,
+                  color: shown.isEmpty
+                      ? const Color(0xFFCFC4B8)
+                      : AngkaColors.blue,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 16),
+    AngkaNumberPad(
+      onDigit: _play.type,
+      onDelete: _play.backspace,
+      onCheck: s.input.isEmpty || s.phase != AngkaPlayPhase.answering
+          ? null
+          : _play.check,
+    ),
+  ];
 }
 
 /// The dashed rounded box around the answer.

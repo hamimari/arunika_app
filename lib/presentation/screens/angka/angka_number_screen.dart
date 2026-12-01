@@ -3,18 +3,25 @@ import 'dart:async';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
+import 'package:arunika_app/core/tracing/letter_trace_session.dart';
+import 'package:arunika_app/core/tracing/stroke_evaluator.dart';
+import 'package:arunika_app/core/tracing/svg_path.dart';
 import 'package:arunika_app/data/models/response/angka_response.dart';
+import 'package:arunika_app/data/models/response/huruf_response.dart';
 import 'package:arunika_app/data/repositories/angka_repository.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_cubit.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_widgets.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_audio.dart';
+import 'package:arunika_app/presentation/screens/huruf/tracing_canvas.dart';
 import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
+import 'package:arunika_app/presentation/screens/widgets/learning_feedback_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A Kenal Angka card: the numeral, its name, and that many objects. The
-/// speaker says the number, then lights the objects one by one as they are
-/// counted aloud. Nothing plays until the child taps it.
+/// "Angka 7": the numeral (with "Dengar bunyi") and Tebalkan, tracing the
+/// digit — never scored, mirror writing accepted, direction guided rather
+/// than marked wrong. 10 is traced as 1, then 0. When the digit can't be
+/// traced (no guide, or tracing is off for this child) a note says why.
 class AngkaNumberScreen extends StatefulWidget {
   final int value;
 
@@ -28,19 +35,16 @@ class AngkaNumberScreen extends StatefulWidget {
 }
 
 class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
-  /// Time between counted objects.
-  static const step = Duration(milliseconds: 700);
-
   late final HurufAudio _audio =
       (widget.audioFactory ?? JustAudioHurufAudio.new)();
   late int _value = widget.value;
   AngkaNumberCard? _card;
   bool _failed = false;
 
-  /// How many objects are lit: all of them until the speaker is tapped,
-  /// then one more per counted number.
-  int _lit = 0;
-  Timer? _timer;
+  final _canvasKey = GlobalKey<TracingCanvasState>();
+  LetterTraceSession? _session;
+  String _hint = AppStrings.angkaTraceStart;
+  bool _hintWarn = false;
 
   AngkaCubit get _cubit => context.read<AngkaCubit>();
 
@@ -52,24 +56,32 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
     _audio.dispose();
     super.dispose();
   }
 
+  AngkaManifestNumber? get _manifestNumber =>
+      _cubit.state.numbers.where((n) => n.value == _value).firstOrNull;
+
+  bool get _canTrace {
+    final n = _manifestNumber;
+    return n != null && _cubit.state.canTrace(n) && _card?.tebalkan != null;
+  }
+
   Future<void> _load() async {
-    _timer?.cancel();
     setState(() {
       _card = null;
       _failed = false;
-      _lit = 0;
+      _session = null;
     });
     try {
       final card = await _cubit.number(_value);
       if (!mounted) return;
       setState(() {
         _card = card;
-        _lit = card.value;
+        _session = _buildSession(card.tebalkan);
+        _hint = AppStrings.angkaTraceStart;
+        _hintWarn = false;
       });
     } on AngkaLockedException {
       if (mounted) Navigator.of(context).maybePop();
@@ -78,25 +90,36 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
     }
   }
 
-  /// Says the number, then counts the objects aloud.
-  void _play() {
-    final card = _card;
-    if (card == null) return;
-    _timer?.cancel();
-    setState(() => _lit = 0);
-    _audio.play(card.audioUrl);
-    void next() {
-      if (!mounted || _lit >= card.value) return;
-      setState(() => _lit++);
-      final url = card.countAudio[_lit];
-      if (url != null) _audio.play(url);
-      _timer = Timer(step, next);
+  LetterTraceSession? _buildSession(AngkaTebalkan? t) {
+    if (t == null) return null;
+    List<GuideStroke> guide(List<HurufStroke> strokes) => [
+      for (final s in strokes)
+        if (isValidTracePath(s.path))
+          GuideStroke(
+            order: s.order,
+            label: s.label,
+            path: parseTracePath(s.path),
+          ),
+    ];
+    final thresholds = TracingThresholds.forTolerance(
+      t.tolerance,
+      acceptMirror: t.mirrorOk,
+      enforceDirection: t.enforceDirection,
+    );
+    if (t.parts.length == 2) {
+      return LetterTraceSession(
+        upper: guide(t.parts[0].$2),
+        lower: guide(t.parts[1].$2),
+        lowerRequired: true,
+        thresholds: thresholds,
+      );
     }
-
-    _timer = Timer(const Duration(milliseconds: 900), next);
+    final strokes = guide(t.strokes);
+    if (strokes.isEmpty) return null;
+    return LetterTraceSession(upper: strokes, thresholds: thresholds);
   }
 
-  /// The neighbouring number in the grid, if it is open to this account.
+  /// The neighbouring number in the grid.
   AngkaManifestNumber? _neighbour(int delta) {
     final numbers = _cubit.state.numbers;
     final i = numbers.indexWhere((n) => n.value == _value);
@@ -116,166 +139,331 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
     _load();
   }
 
+  // ─── Tebalkan ──────────────────────────────────────────────────────────
+
+  void _setHint(String text, {bool warn = false}) => setState(() {
+    _hint = text;
+    _hintWarn = warn;
+  });
+
+  void _onTrace(TraceEvent e) {
+    final session = _session;
+    final t = _card?.tebalkan;
+    if (session == null || t == null) return;
+    switch (e) {
+      case TraceEvent.strokePassed:
+        final reversed = session.lastResult?.reversed ?? false;
+        _setHint(
+          reversed ? t.wrongDirection : AppStrings.angkaTraceGood,
+          warn: reversed,
+        );
+      case TraceEvent.caseDone:
+        _setHint(AppStrings.angkaTraceNextDigit(t.parts.last.$1));
+      case TraceEvent.strokeFailed:
+        _setHint(AppStrings.angkaTraceStart);
+      case TraceEvent.needsHelp:
+        _setHint(AppStrings.angkaTraceStart);
+        _canvasKey.currentState?.playDemo();
+      case TraceEvent.letterDone:
+        _finished();
+      case TraceEvent.ignored:
+        break;
+    }
+  }
+
+  void _finished() {
+    final card = _card!;
+    final t = card.tebalkan!;
+    final digits = t.parts.isEmpty
+        ? [card.value]
+        : [for (final p in t.parts) p.$1];
+    for (final d in digits) {
+      unawaited(_cubit.completeTracing(d));
+    }
+    _setHint(AppStrings.angkaTraceDone(card.value));
+    final next = _neighbour(1);
+    final body = (t.body.isEmpty ? AppStrings.angkaTraceBodyDefault : t.body)
+        .replaceAll('{n}', '${card.value}')
+        .replaceAll('{next}', '${next?.value ?? card.value}');
+    LearningFeedbackDialog.show(
+      context,
+      LearningFeedbackDialog(
+        kind: LearningFeedbackKind.success,
+        title: t.title.isEmpty ? AppStrings.angkaTraceTitleDefault : t.title,
+        subtitle: body,
+        showStars: false,
+        primary: next != null
+            ? FeedbackAction(AppStrings.angkaNext, () {
+                Navigator.of(context, rootNavigator: true).pop();
+                _go(1);
+              })
+            : FeedbackAction(AppStrings.angkaBackToMenu, () {
+                Navigator.of(context, rootNavigator: true).pop();
+                Navigator.of(context).maybePop();
+              }),
+        secondary: FeedbackAction(AppStrings.angkaTraceAgain, () {
+          Navigator.of(context, rootNavigator: true).pop();
+          _restart();
+        }),
+      ),
+    );
+  }
+
+  void _restart() {
+    _session?.restart();
+    _canvasKey.currentState?.refresh();
+    _setHint(AppStrings.angkaTraceStart);
+  }
+
+  void _done() {
+    final session = _session;
+    if (session == null) return;
+    if (session.letterComplete) {
+      _finished();
+    } else {
+      _setHint(AppStrings.angkaTraceKeepGoing);
+    }
+  }
+
+  // ─── Build ─────────────────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
-    final (fg, edge) = AngkaColors.numeral(_value);
     final card = _card;
+    final next = _neighbour(1);
     return Scaffold(
       backgroundColor: AppColors.warmPage,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            Row(
-              children: [
-                AngkaSquareButton(
-                  icon: Icons.chevron_left_rounded,
-                  label: 'Kembali',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    AppStrings.angkaKenalTitle,
-                    style: AppTextStyles.displayLarge,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (_failed)
-              ErrorRetryView(
-                message: AppStrings.angkaLoadError,
-                onRetry: _load,
-                onClose: () => Navigator.of(context).maybePop(),
-                closeLabel: AppStrings.angkaBackToMenu,
-              )
-            else if (card == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.ctaRust),
-                ),
-              )
-            else ...[
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border(bottom: BorderSide(color: edge, width: 6)),
-                ),
-                child: Column(
-                  children: [
-                    Semantics(
-                      label: 'Angka ${card.value}, ${card.name}',
-                      excludeSemantics: true,
-                      child: Column(
-                        children: [
-                          Text(
-                            '${card.value}',
-                            style: AppTextStyles.displayLarge.copyWith(
-                              fontSize: 96,
-                              height: 1.1,
-                              color: fg,
-                            ),
-                          ),
-                          Text(
-                            card.name,
-                            style: AppTextStyles.heading.copyWith(
-                              fontSize: 22,
-                              color: fg,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (var i = 0; i < card.value; i++)
-                          _CountedObject(
-                            key: ValueKey('angka-count-$i'),
-                            url: card.object?.imageUrl ?? '',
-                            number: i + 1,
-                            lit: i < _lit,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
+        child: BlocBuilder<AngkaCubit, AngkaState>(
+          builder: (context, state) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AngkaSquareButton(
                     icon: Icons.chevron_left_rounded,
-                    label: AppStrings.angkaPrevious,
-                    onPressed: () => _go(-1),
+                    label: 'Kembali',
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const SizedBox(width: 16),
-                  AngkaSpeakerButton(
-                    key: const ValueKey('angka-number-replay'),
-                    label: AppStrings.angkaReplay,
-                    onPressed: _play,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      AppStrings.angkaNumberTitle(_value),
+                      style: AppTextStyles.displayLarge,
+                    ),
                   ),
-                  const SizedBox(width: 16),
-                  AngkaSquareButton(
-                    icon: Icons.chevron_right_rounded,
-                    label: AppStrings.angkaNext,
-                    onPressed: () => _go(1),
-                  ),
+                  if (next != null)
+                    Semantics(
+                      button: true,
+                      label: '${AppStrings.angkaNext}: ${next.value}',
+                      excludeSemantics: true,
+                      child: Material(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          key: const ValueKey('angka-number-next'),
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _go(1),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  '${next.value}',
+                                  style: AppTextStyles.heading.copyWith(
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right_rounded),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
+              const SizedBox(height: 16),
+              if (_failed)
+                ErrorRetryView(
+                  message: AppStrings.angkaLoadError,
+                  onRetry: _load,
+                  onClose: () => Navigator.of(context).maybePop(),
+                  closeLabel: AppStrings.angkaBackToMenu,
+                )
+              else if (card == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 80),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.ctaRust),
+                  ),
+                )
+              else ...[
+                _numeral(card),
+                const SizedBox(height: 14),
+                if (_canTrace && _session != null)
+                  _tracing(card)
+                else
+                  _unavailable(state),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
-class _CountedObject extends StatelessWidget {
-  final String url;
-  final int number;
-  final bool lit;
-
-  const _CountedObject({
-    super.key,
-    required this.url,
-    required this.number,
-    required this.lit,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: 64,
-      height: 76,
+  /// The numeral, "Dengar bunyi" and the word.
+  Widget _numeral(AngkaNumberCard card) {
+    final (fg, edge) = AngkaColors.numeral(card.value);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: lit ? AngkaColors.peach : const Color(0xFFF6F2EE),
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border(bottom: BorderSide(color: edge, width: 6)),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            label: 'Angka ${card.value}, ${card.name}',
+            excludeSemantics: true,
+            child: Text(
+              '${card.value}',
+              style: AppTextStyles.displayLarge.copyWith(
+                fontSize: 80,
+                height: 1.05,
+                color: fg,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  key: const ValueKey('angka-number-sound'),
+                  avatar: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text(AppStrings.angkaListenSound),
+                  onPressed: () => _audio.play(card.audioUrl),
+                ),
+                ActionChip(
+                  label: Text(card.name),
+                  onPressed: () => _audio.play(card.audioUrl),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tracing(AngkaNumberCard card) {
+    final session = _session!;
+    final t = card.tebalkan!;
+    final current = t.parts.length == 2
+        ? t.parts[session.currentCase == LetterCase.upper ? 0 : 1].$1
+        : card.value;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
-            opacity: lit ? 1 : 0.35,
-            child: AngkaPicture(url: url, size: 44),
+          Text(
+            AppStrings.angkaTraceTitle(current),
+            style: AppTextStyles.heading.copyWith(fontSize: 18),
           ),
           Text(
-            lit ? '$number' : ' ',
-            style: AppTextStyles.caption.copyWith(
-              color: AngkaColors.blue,
-              fontWeight: FontWeight.w800,
+            AppStrings.angkaTraceSubtitle,
+            style: AppTextStyles.caption.copyWith(color: AppColors.textMedium),
+          ),
+          const SizedBox(height: 12),
+          TracingCanvas(key: _canvasKey, session: session, onEvent: _onTrace),
+          const SizedBox(height: 12),
+          Container(
+            key: const ValueKey('angka-trace-hint'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _hintWarn
+                  ? const Color(0xFFFDEBDD)
+                  : const Color(0xFFEAF4EC),
+              borderRadius: BorderRadius.circular(14),
             ),
+            child: Text(
+              _hint,
+              style: AppTextStyles.body.copyWith(
+                color: _hintWarn
+                    ? const Color(0xFF9A4410)
+                    : const Color(0xFF1C6E45),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('angka-trace-reset'),
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const Text(AppStrings.angkaTraceReset),
+                  onPressed: _restart,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('angka-trace-done'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.ctaRust,
+                  ),
+                  onPressed: _done,
+                  child: const Text(AppStrings.angkaTraceFinish),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Why this digit has no Tebalkan: the child is too young, or the digit
+  /// has no guide yet.
+  Widget _unavailable(AngkaState state) {
+    final n = _manifestNumber;
+    final gated = n != null && n.tracingMinAge != null && !state.canTrace(n);
+    final note = !gated
+        ? AppStrings.angkaTebalkanUnavailable
+        : AppStrings.angkaTebalkanAgeNote;
+    return Container(
+      key: const ValueKey('angka-trace-unavailable'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppStrings.angkaTebalkanCardTitle,
+            style: AppTextStyles.heading.copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            note,
+            style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
           ),
         ],
       ),

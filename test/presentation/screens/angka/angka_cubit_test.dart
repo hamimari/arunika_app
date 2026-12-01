@@ -134,23 +134,53 @@ void main() {
       expect(play.state.firstCorrect, 1);
     });
 
-    test('keeps asking until the answer is right', () async {
+    test('the second wrong answer reveals it and moves on', () async {
       final n = play.state.question!.count;
-      for (var wrong = 1; wrong <= 4; wrong++) {
-        answer(n + wrong);
-        expect(play.state.phase, AngkaPlayPhase.retry);
-        await play.next();
-        expect(play.state.index, 0, reason: 'no moving on while wrong');
-        play.tryAgain();
-        expect(play.state.input, '');
-      }
-      answer(n);
-      expect(play.state.phase, AngkaPlayPhase.success);
-      expect(play.state.tries, hasLength(5));
+      answer(n + 1);
+      expect(play.state.phase, AngkaPlayPhase.retry);
+      await play.next();
+      expect(play.state.index, 0, reason: 'no moving on from the retry');
+      play.tryAgain();
+      expect(play.state.input, '');
+      answer(n + 2);
+      expect(play.state.phase, AngkaPlayPhase.revealed);
+      expect(play.state.tries, [n + 1, n + 2]);
       expect(play.state.firstCorrect, 0);
       await play.next();
       expect(play.state.index, 1);
       expect(play.state.tries, isEmpty);
+    });
+
+    test('a resumed session skips revealed questions', () async {
+      final n = play.state.question!.count;
+      answer(n + 1);
+      play.tryAgain();
+      answer(n + 2);
+      await play.next();
+      final again = AngkaPlayCubit(
+        repository: play.repository,
+        childId: 'c1',
+        levelId: 'l1',
+      );
+      await Future<void>.delayed(Duration.zero);
+      await again.start();
+      expect(again.state.index, 1);
+      await again.close();
+    });
+
+    test('Pilih dari 3: a tried number can\'t be picked again', () async {
+      api.levels[0]['answer_mode'] = 'pick3';
+      await play.start(restart: true);
+      final n = play.state.question!.count;
+      expect(play.state.options, contains(n));
+      final wrong = play.state.options.firstWhere((o) => o != n);
+      play.pick(wrong);
+      expect(play.state.phase, AngkaPlayPhase.retry);
+      play.tryAgain();
+      play.pick(wrong);
+      expect(play.state.tries, [wrong], reason: 'ignored');
+      play.pick(n);
+      expect(play.state.phase, AngkaPlayPhase.success);
     });
 
     test('right on the second try is not a first-try star', () {

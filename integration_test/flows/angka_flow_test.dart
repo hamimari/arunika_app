@@ -15,10 +15,11 @@ import '../helpers/boot_app.dart';
 import '../helpers/signed_in_session.dart';
 import '../helpers/test_backend.dart';
 
-/// Belajar Angka end to end against the e2e backend, where Level 1 (free,
-/// 1–5) and Level 2 (1–10, after Level 1) are published
-/// (db/seeds/test/seed.sql): play Level 1 with one wrong answer, see the
-/// stars stored on the server, and find Level 2 behind the parental gate.
+/// Belajar Angka end to end against the e2e backend, where the age-3
+/// Levels 1 (free) and 2 (Pilih dari 3, 1–3) are published
+/// (db/seeds/test/seed.sql):
+/// play Level 1 with one wrong answer, see the stars stored on the server,
+/// and find Level 2 behind the parental gate.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final backend = TestBackend();
@@ -29,13 +30,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(f);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
-  }
-
-  Future<void> answer(WidgetTester tester, int n) async {
-    for (final ch in '$n'.split('')) {
-      await tapKey(tester, 'angka-key-$ch');
-    }
-    await tapKey(tester, 'angka-key-check');
   }
 
   testWidgets(
@@ -60,22 +54,23 @@ void main() {
       // The app generated the questions from the session seed; read the
       // counts from the screen's own state.
       final play = BlocProvider.of<AngkaPlayCubit>(
-        tester.element(find.byKey(const ValueKey('angka-answer'))),
+        tester.element(find.byKey(const ValueKey('angka-close'))),
       );
       for (var i = 0; i < 10; i++) {
         final count = play.state.question!.count;
         if (i == 0) {
-          await answer(tester, count + 1);
+          await tapKey(tester, 'angka-pick-${count + 1}');
           expect(find.text('Hampir benar!'), findsOneWidget);
           await tester.tap(find.text('Coba lagi'));
           await tester.pumpAndSettle();
         }
-        await answer(tester, count);
+        await tapKey(tester, 'angka-pick-$count');
         await tester.tap(find.text('Soal berikutnya'));
         await tester.pumpAndSettle(const Duration(seconds: 1));
       }
 
-      // 9 of 10 right on the first try: three stars, from the server.
+      // 9 of 10 right on the first try: Pilih dari 3 needs 10 for three
+      // stars, so two, from the server.
       expect(find.text('Hore, level selesai!'), findsOneWidget);
       expect(find.text('Buka semua level'), findsOneWidget);
       final childId = await GrowthCubit.firstChildId();
@@ -83,7 +78,7 @@ void main() {
         () => locator<AngkaRepository>().progress(childId!),
       );
       final l1 = rows!.firstWhere((p) => p.completed);
-      expect(l1.bestStars, 3);
+      expect(l1.bestStars, 2);
 
       // Level 2 is unlocked by progress but still needs Akses Premium.
       await tester.tap(find.text('Kembali ke menu'));

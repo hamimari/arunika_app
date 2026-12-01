@@ -21,7 +21,8 @@ class ApiPaths {
   static const String paymentPlayCreate = "/payment/play/create";
   static const String paymentPlayCreateProduct = "/payment/play/create-product";
   static const String paymentPlayVerify = "/payment/play/verify";
-  static const String paymentPlayReportExternal = "/payment/play/report-external";
+  static const String paymentPlayReportExternal =
+      "/payment/play/report-external";
   static const String banners = "/banners";
   static const String categories = "/categories";
   static const String dongengHistory = "/fairy-tales/history";
@@ -63,4 +64,8 @@ class ApiPaths {
       "/children/$childId/angka/sessions/$sessionId";
   static String angkaSessionComplete(String childId, String sessionId) =>
       "/children/$childId/angka/sessions/$sessionId/complete";
+  static String angkaTracingComplete(String childId, int digit) =>
+      "/children/$childId/angka/tracing/$digit/complete";
+  static String angkaReport(String childId) =>
+      "/children/$childId/angka/report";
 }

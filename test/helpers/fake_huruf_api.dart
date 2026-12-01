@@ -13,6 +13,10 @@ class FakeHurufApi implements HurufApi {
   /// When set, the next N progress writes fail with this status (null =
   /// network error).
   int failProgressWrites = 0;
+
+  /// When set, the next N manifest fetches get no answer (a dropped
+  /// connection).
+  int failManifests = 0;
   int? failStatus;
 
   String etag = '"v1"';
@@ -93,6 +97,10 @@ class FakeHurufApi implements HurufApi {
   @override
   Future<ManifestResponse> fetchManifest({String? etag}) async {
     calls.add('manifest ${etag ?? '-'}');
+    if (failManifests > 0) {
+      failManifests--;
+      throw _error('manifest', null);
+    }
     final current = '${this.etag}-$premium';
     if (etag == current) return ManifestResponse(null, current);
     return ManifestResponse({
