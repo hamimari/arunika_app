@@ -12,11 +12,15 @@
 - **THEN** the response SHALL be 404
 
 ### Requirement: Recognition routed by group with one fallback
-`POST /children/:childId/nature/identify` with `{upload_key, group_hint, session_seconds}` SHALL route the photo by group using `nature_settings.routes`, which names a primary and a fallback provider per group (defaults: plant → Pl@ntNet / Kindwise plant.id; insect → Kindwise insect.id / general vision; animal and unknown → general vision at group or common-name level).
+`POST /children/:childId/nature/identify` with `{upload_key, group_hint, hint_labels, session_seconds}` SHALL route the photo by group using `nature_settings.routes`, which names an optional primary and fallback provider per group. The default routes SHALL send plants to Pl@ntNet and SHALL answer every other group with its group template without calling a provider, until an animal or insect provider is configured.
 
 #### Scenario: Plant goes to the plant service
 - **WHEN** a photo is identified with `group_hint = plant`
 - **THEN** the plant primary provider SHALL be called and the identification SHALL record it as `provider`
+
+#### Scenario: Animal photo with no animal provider
+- **WHEN** a photo with `group_hint = animal` is identified and the animal route has no provider
+- **THEN** no provider SHALL be called and the answer SHALL be the animal group template with `content_source = template`
 
 #### Scenario: Primary fails, fallback answers
 - **WHEN** the primary provider times out
@@ -32,6 +36,13 @@ Each provider call SHALL time out after 3,5 s; on error or timeout the fallback 
 #### Scenario: No identifiers sent
 - **WHEN** a provider is called
 - **THEN** the request SHALL contain the image and provider credentials only
+
+### Requirement: Pl@ntNet free-tier guard and credit
+While `plantnet_plan = free`, the Pl@ntNet adapter SHALL count calls per UTC day and, above 450, SHALL route plant photos to the plant fallback or the plant group template. Plant answers from Pl@ntNet SHALL include a `credit` field naming Pl@ntNet.
+
+#### Scenario: Free tier nearly used
+- **WHEN** 450 Pl@ntNet calls were made today and the plan is free
+- **THEN** the next plant photo SHALL NOT call Pl@ntNet
 
 ### Requirement: Calibrated confidence bands
 Raw provider scores SHALL be mapped through the provider's calibration curve before banding. The band SHALL be `high` when the top score ≥ `t_high` (default 0,7) and leads the second by ≥ 0,2; `medium` when the top score ≥ `t_low` (default 0,4); otherwise `low`. Thresholds SHALL be per provider and editable in the backoffice. The response SHALL never include a numeric score.
@@ -66,8 +77,15 @@ The returned safety level SHALL be the most severe (`ok < care < no_touch < pois
 - **WHEN** any candidate ≥ 0,15 belongs to Fungi
 - **THEN** the safety level SHALL be `poison_eat`
 
+### Requirement: Never-safe group hints
+When no provider is called, a never-safe on-device label in `hint_labels` (snake, spider, mushroom) SHALL force the same strict safety level as a never-safe taxon.
+
+#### Scenario: Snake label without provider
+- **WHEN** `hint_labels` contains `snake` and the route has no provider
+- **THEN** the answer safety SHALL be at least `no_touch`
+
 ### Requirement: Server-side face refusal
-Before any provider call, the server SHALL run its face check on the uploaded image when `require_server_face_check` is on. A detected face SHALL delete the object, record a refused capture and respond with `band = refused` without using the quota.
+Before any provider call, the server SHALL run its face check on the uploaded image when `require_server_face_check` is on (default off until a detector is configured). A detected face SHALL delete the object, record a refused capture and respond with `band = refused` without using the quota.
 
 #### Scenario: Modified app uploads a face
 - **WHEN** an uploaded photo contains a face and the server check is on
@@ -88,7 +106,7 @@ Every identify call SHALL write an `identifications` row with child, account, pr
 - **THEN** `child_pick_id` SHALL be set and the response SHALL be the full answer for that species
 
 ### Requirement: Daily quota per child
-Each child SHALL have a daily photo limit (3 free, 30 with an active Akses Premium subscription) reset at 00:00 Asia/Jakarta. The quota SHALL be reserved atomically only when a provider is actually called. At the limit the API SHALL respond 429 `DAILY_LIMIT` without calling a provider.
+Each child SHALL have a daily photo limit (3 free, 30 with an active Akses Premium subscription) reset at 00:00 Asia/Jakarta. The quota SHALL be reserved atomically for each answered identify call (provider or group template), and SHALL be undone when every provider fails. At the limit the API SHALL respond 429 `DAILY_LIMIT` without calling a provider.
 
 #### Scenario: Fourth free photo
 - **WHEN** a free child with 3 photos used today identifies again

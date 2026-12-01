@@ -8,10 +8,10 @@ The backoffice SHALL list species with group, safety level, Kartu Koleksi link, 
 - **THEN** only species awaiting review SHALL be listed
 
 ### Requirement: Species editor with review
-The editor SHALL edit every species field, upload audio clips, set look-alikes and the AR card link, show a live app preview for the chosen safety level and the template text children saw so far. Editors SHALL submit for review; only publishers SHALL approve; every change SHALL be logged.
+The editor SHALL edit every species field, take audio as URLs (name, safety, each fact) with a play button to check them, set look-alikes and the AR card link, show a live app preview for the chosen safety level and the template text children saw so far. Reviewers SHALL submit for approval; only approvers and admins SHALL approve; every change SHALL be logged.
 
 #### Scenario: Submit and approve
-- **WHEN** an editor submits a species and a publisher approves it
+- **WHEN** a reviewer submits a species and an approver approves it
 - **THEN** its status SHALL become `live` with `reviewed_by` set
 
 ### Requirement: Writing queue
@@ -29,7 +29,7 @@ The page SHALL show, for a chosen period, photos per provider, confident share, 
 - **THEN** the page SHALL show the summed `cost_eur` for those days
 
 ### Requirement: Settings and evaluations
-Admins SHALL edit provider per group, thresholds per provider, daily limits, prices, cost alert amount, missions list and the kill switch. Admins SHALL upload a labelled test set, run it against chosen providers, and see metrics including dangerous missed, compared with the last run.
+Approvers and admins SHALL edit group templates (text and audio URLs), provider per group, the Pl@ntNet plan, thresholds per provider, daily limits, prices, cost alert amount, missions list and the kill switch. Admins SHALL upload a labelled test set, run it against chosen providers, and see metrics including dangerous missed, compared with the last run.
 
 #### Scenario: Dangerous missed shown
 - **WHEN** an evaluation run finishes

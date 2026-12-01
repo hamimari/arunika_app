@@ -8,11 +8,11 @@ Tanya Alam entry points SHALL be shown only when the `tanya_alam` feature flag i
 - **THEN** no Tanya Alam card SHALL appear on Beranda or Belajar
 
 ### Requirement: Camera capture
-The camera screen SHALL be full screen with a framing guide, a spoken hint, one shutter button at least 72 px, and "N dari M foto hari ini" at the top. Gallery pick SHALL be available only when the parent turned it on.
+The camera screen SHALL be full screen with a framing guide, a spoken hint, one shutter button at least 72 px, and "N dari M foto hari ini" at the top. Gallery pick SHALL NOT be offered in this change.
 
-#### Scenario: Gallery off by default
-- **WHEN** a parent has not enabled gallery pick
-- **THEN** the camera screen SHALL show no gallery button
+#### Scenario: No gallery button
+- **WHEN** the camera screen opens
+- **THEN** it SHALL show no gallery button
 
 ### Requirement: On-device checks before upload
 Before upload and before any quota use the app SHALL: detect faces on the device and, for any face ≥ 4 % of the image, delete the photo, record a refused capture and say "Foto orang tidak bisa ditanya, coba foto hewan atau tumbuhan"; check blur and darkness and ask for a retake; check "is it nature" with on-device labels and ask for a friendly retake. Passing photos SHALL be resized to 1024 px on the long side and re-encoded without EXIF.
@@ -40,14 +40,14 @@ High band SHALL open the result screen ("arunika yakin ini dia"); medium SHALL s
 - **THEN** the pick screen with the candidates SHALL be shown
 
 ### Requirement: Result screen
-The result SHALL show the child's photo, name, group tag, play button, one fact at a time, the safety badge, who wrote it ("Penjelasan ditulis dan diperiksa tim arunika" or "Penjelasan singkat otomatis"), "Simpan ke Jurnal", and "Bukan ini?" which opens the look-alike screen.
+The result SHALL show the child's photo, name, group tag, play button (hidden when the clip has no URL or fails to load), one fact at a time, the safety badge, who wrote it ("Penjelasan ditulis dan diperiksa tim arunika" or "Penjelasan singkat otomatis"), "Simpan ke Jurnal", "Bukan ini?" which opens the look-alike screen, and the Pl@ntNet credit when the answer carries one.
 
 #### Scenario: Bukan ini
 - **WHEN** the child taps "Bukan ini?"
 - **THEN** the wrong flag SHALL be sent and the look-alike screen SHALL open
 
 ### Requirement: Danger presentation
-For `no_touch` and `poison_eat`, a full-width banner SHALL appear before the name and be read aloud first; "Panggil Ayah atau Ibu" SHALL play a loud call sound (setting on by default); an adult first-aid card SHALL show under the banner.
+For `no_touch` and `poison_eat`, a full-width banner SHALL appear before the name and be read aloud first; "Panggil Ayah atau Ibu" SHALL play a loud bundled call sound; an adult first-aid card SHALL show under the banner.
 
 #### Scenario: Caterpillar warning
 - **WHEN** the safety is `no_touch`
@@ -74,15 +74,19 @@ Level up, new badge, mission progress and the "sungguhan!" card match SHALL play
 - **WHEN** the save returns `card_match.owned = false`
 - **THEN** the "sungguhan!" screen SHALL show the card name with no price or buy button
 
-### Requirement: Parent view behind the parental gate
-The parent journal and settings SHALL open only through the existing parental gate, from the Jurnal Alam lock icon, the Beranda parent card and Profil → child → Jurnal Alam. At the daily limit the child SHALL hear "Besok bisa foto lagi"; an Akses Premium offer SHALL appear only behind the gate.
+### Requirement: Consent and limit behind the parental gate
+The first time Tanya Alam is opened on an account without `NATURE_PHOTOS` consent, the app SHALL show the consent sheet behind the existing parental gate, explaining that the photo is sent to Pl@ntNet in Europe and not stored there. At the daily limit the child SHALL hear "Besok bisa foto lagi"; an Akses Premium offer SHALL appear only behind the gate.
 
 #### Scenario: Child hits the limit
 - **WHEN** identify returns `DAILY_LIMIT`
 - **THEN** the child screen SHALL show no purchase offer
 
+#### Scenario: Consent first
+- **WHEN** a child opens Tanya Alam on an account without consent
+- **THEN** the parental gate SHALL appear before the camera
+
 ### Requirement: Entry points
-The app SHALL add a Tanya Alam card to the Belajar hub (same style as Angka and Huruf, opening Jurnal Alam), a featured card on Beranda under the banner with "Foto sekarang" opening the camera, the latest find in "Lanjutkan belajar", and a "Jurnal Alam" parent card.
+The app SHALL add a Tanya Alam card to the Belajar hub (same style as Angka and Huruf, opening Jurnal Alam), a featured card on Beranda under the banner with "Foto sekarang" opening the camera, and the latest find in "Lanjutkan belajar".
 
 #### Scenario: Foto sekarang
 - **WHEN** the child taps "Foto sekarang" on Beranda
