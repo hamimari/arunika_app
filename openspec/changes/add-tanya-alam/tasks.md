@@ -4,7 +4,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [x] 0.1 Animals and insects: self-hosted BioCLIP 2 at launch; paid specialists later
 - [x] 0.1a Product model: monthly subscription, also included in Akses Premium, not in the cart
 - [ ] 0.1d Price "[harga]" and the Google Play subscription product id
-- [x] 0.1b VPS is 4 GB: `nature-clip` runs ONNX int8, capped at 1 GB; BioCLIP v1 as fallback
+- [x] 0.1b VPS is 2 vCPU / 8 GB: `nature-clip` runs ONNX int8, capped at 2 GB and 1.5 CPUs, one photo at a time; BioCLIP v1 as fallback
 - [ ] 0.1c Tanya Alam terms text (shown at purchase)
 - [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
 - [ ] 0.3 Pl@ntNet account (one per legal entity) and API key in the deploy secret store; Pro contract before 450/day
@@ -30,7 +30,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
 - [ ] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
 - [ ] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
-- [ ] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 1g`; VPS deploy; pinned model revision
+- [ ] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 2g`, `cpus: 1.5`; VPS deploy; pinned model revision
 - [ ] 3.9 Go `bioclip` adapter; label-set rebuild when species go live / down; group prompts; recorded-response tests
 - [ ] 3.10 Stale-clip tracking for audio URLs
 
@@ -74,7 +74,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 7.11 Widget and cubit tests; CI runs analyze + tests (no Flutter in this environment)
 
 ## 8. Content, evaluation and rollout
-- [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); measure RAM, p90 latency on the 4 GB VPS and accuracy per group for BioCLIP 2 int8 and BioCLIP v1; pick one; fit calibration; dangerous missed = 0
+- [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); measure RAM, p90 latency on the 2 vCPU / 8 GB VPS and accuracy per group for BioCLIP 2 int8 and BioCLIP v1; pick one; fit calibration; dangerous missed = 0
 - [ ] 8.2 First 100 species with audio URLs approved, danger groups first; group templates with audio
 - [ ] 8.3 `add-tanya-alam-parent-view` shipped before the family beta
 - [ ] 8.4 Flag off → staff → closed beta 200 families → all
