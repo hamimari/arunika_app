@@ -192,7 +192,7 @@ Tanya Alam, termasuk bahwa hasil pengenalan bisa salah dan bukan nasihat keselam
   merekam, menyimpan, atau mengunggah foto". Pernyataan itu perlu diperjelas sebelum
   Tanya Alam dirilis, misalnya dengan menambahkan satu kalimat yang menunjuk ke syarat
   ini. Keputusan: perubahan penjelas tanpa menaikkan versi Kebijakan Privasi, supaya
-  pengguna lain tidak diminta menyetujui ulang. Mohon dikonfirmasi oleh penasihat hukum.
+  pengguna lain tidak diminta menyetujui ulang.
 - **Menyebut nama penyedia.** Hanya satu pihak luar yang disebut, yaitu penyedia
   pengenalan tumbuhan, karena foto anak memang dikirim ke sana dan ke luar Indonesia.
   Model untuk hewan dan serangga berjalan di server kami sendiri, jadi tidak disebut nama
@@ -207,10 +207,10 @@ Tanya Alam, termasuk bahwa hasil pengenalan bisa salah dan bukan nasihat keselam
 - **Lokasi.** Server di Indonesia. Foto sementara disimpan di Cloudflare R2 (produksi),
   jadi bagian itu tetap tertulis sebagai di luar Indonesia. Bila ingin murni Indonesia,
   simpan foto sementara di disk VPS lewat penyimpanan lokal dan hapus kalimat R2.
-- **Perlu diputuskan:** apakah nomor 112/119/1500533 dicantumkan di syarat atau cukup di
-  dalam aplikasi.
-- **Belum ditinjau penasihat hukum.** Draf ini disusun mengikuti gaya Syarat & Ketentuan
-  dan Kebijakan Privasi yang ada, bukan nasihat hukum.
+- **Nomor darurat.** 112, 119 dan Halo BPOM 1500533 dicantumkan di syarat saja (bagian 2),
+  tidak ditambahkan di layar aplikasi.
+- **Tinjauan hukum.** Pemilik memutuskan tidak memakai penasihat hukum. Teks disusun
+  mengikuti gaya Syarat & Ketentuan dan Kebijakan Privasi yang ada, bukan nasihat hukum.
 - **Tempat teks ini nanti:** halaman `legal/tanya-alam/2026-12-01.html` di situs landing
   dan layar syarat di aplikasi (mengikuti perubahan `serve-versioned-legal-documents` bila
   sudah diterapkan).

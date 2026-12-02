@@ -56,4 +56,4 @@ The RFC was written against an assumed schema. These decisions map it onto the `
     - new dependencies: `camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`
     - new code: `lib/data/api/nature_api.dart`, models, repository, `lib/core/tanya_alam/*`, `lib/presentation/screens/tanya_alam/*`
     - changes: `belajar_hub_screen.dart`, `new_home_screen.dart`, `app_router.dart`, `locator.dart`, feature flags, camera permission text
-- Not code, but blocks launch: the 500-photo evaluation set, the first 100 species with recorded audio (danger groups first), Pl@ntNet Pro once volume passes 500 plant photos a day, BioCLIP RAM, latency and accuracy on the evaluation set, and a legal review of the Tanya Alam terms (drafted, version 2026-12-01).
+- Not code, but blocks launch: the 500-photo evaluation set, the first 100 species with recorded audio (danger groups first), Pl@ntNet Pro once volume passes 500 plant photos a day, BioCLIP RAM, latency and accuracy on the evaluation set.
