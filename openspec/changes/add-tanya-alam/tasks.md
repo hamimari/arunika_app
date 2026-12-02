@@ -4,7 +4,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [x] 0.1 Animals and insects: self-hosted BioCLIP 2 at launch; paid specialists later
 - [x] 0.1a Product model: part of the existing monthly Akses Premium; no new product, price, package type or table
 - [x] 0.1b VPS is 2 vCPU / 8 GB: `nature-clip` runs ONNX int8, capped at 2 GB and 1.5 CPUs, one photo at a time; BioCLIP v1 as fallback
-- [ ] 0.1c Tanya Alam terms text (shown on first open) — draft in `terms-tanya-alam-2026-12-01.md`, awaiting your review and a legal check
+- [x] 0.1c Tanya Alam terms text, version 2026-12-01, adopted: `terms-tanya-alam-2026-12-01.md` (support@haloarunika.com, provider named as "saat ini Pl@ntNet"). Still open before release: legal review, entity name, server country (see Lampiran B)
 - [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
 - [ ] 0.3 Pl@ntNet account (one per legal entity) and API key in the deploy secret store; Pro contract before 450/day
 - [ ] 0.4 Assign approvers and reviewers in the backoffice (after `update-backoffice-roles`)
