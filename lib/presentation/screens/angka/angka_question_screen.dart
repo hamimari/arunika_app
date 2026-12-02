@@ -136,7 +136,7 @@ class _QuestionViewState extends State<_QuestionView> {
         kind: LearningFeedbackKind.success,
         title: c.successTitle.isEmpty ? 'Hebat! Benar!' : c.successTitle,
         subtitle: AppStrings.angkaSuccessBody(s.question!.count, s.benda),
-        showStars: s.firstTry,
+        badge: s.firstTry ? AppStrings.firstTryBadge : null,
         primary: FeedbackAction(AppStrings.angkaNextQuestion, () {
           _closeDialog();
           _play.next();
@@ -357,10 +357,10 @@ class _QuestionViewState extends State<_QuestionView> {
             ),
             const SizedBox(width: 12),
             Semantics(
-              label: '${s.firstCorrect} bintang',
+              label: '${s.firstCorrect} ${AppStrings.angkaFirstTryLabel}',
               excludeSemantics: true,
               child: Container(
-                key: const ValueKey('angka-star-count'),
+                key: const ValueKey('angka-first-try-count'),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -373,8 +373,8 @@ class _QuestionViewState extends State<_QuestionView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.star_rounded,
-                      color: AngkaColors.gold,
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF1F6F4A),
                       size: 18,
                     ),
                     const SizedBox(width: 4),

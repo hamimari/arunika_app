@@ -49,6 +49,15 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
   /// Audio URLs that failed to load: their buttons show a retry icon.
   final Set<String> _audioFailed = {};
 
+  /// The live guide line under the canvas, as in Tebalkan angka.
+  String _hint = AppStrings.hurufTraceStart;
+  bool _hintWarn = false;
+
+  void _setHint(String text, {bool warn = false}) => setState(() {
+    _hint = text;
+    _hintWarn = warn;
+  });
+
   HurufCubit get _cubit => context.read<HurufCubit>();
 
   @override
@@ -130,6 +139,7 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
     final session = _session!;
     switch (event) {
       case TraceEvent.letterDone:
+        _setHint(AppStrings.hurufTraceDone(_content!.upper));
         _cubit.record(
           _content!.id,
           tebalkan: true,
@@ -138,17 +148,22 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
         );
         _showSuccess();
       case TraceEvent.needsHelp:
+        _setHint(AppStrings.hurufTraceStart);
         _cubit.record(_content!.id, attempt: true);
         _showRetry(session.lastFailure ?? StrokeFailure.offPath);
       case TraceEvent.caseDone:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text(AppStrings.hurufLowerNow)),
-          );
-      case TraceEvent.strokePassed ||
-          TraceEvent.strokeFailed ||
-          TraceEvent.ignored:
+        _setHint(AppStrings.hurufLowerNow);
+      case TraceEvent.strokePassed:
+        _setHint(AppStrings.hurufTraceGood);
+      case TraceEvent.strokeFailed:
+        final warn = session.lastFailure == StrokeFailure.wrongDirection;
+        _setHint(
+          warn
+              ? AppStrings.hurufReasonWrongDirection
+              : AppStrings.hurufTraceStart,
+          warn: warn,
+        );
+      case TraceEvent.ignored:
         break;
     }
   }
@@ -159,6 +174,7 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
     if (session.letterComplete) {
       _showSuccess();
     } else {
+      _setHint(AppStrings.hurufTraceKeepGoing);
       _showRetry(StrokeFailure.tooShort);
     }
   }
@@ -194,7 +210,7 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
           Navigator.of(context, rootNavigator: true).pop();
           _session!.restart();
           _canvasKey.currentState?.refresh();
-          setState(() {});
+          _setHint(AppStrings.hurufTraceStart);
         }),
       ),
     );
@@ -218,11 +234,13 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
           Navigator.of(context, rootNavigator: true).pop();
           _session!.resetCase();
           _canvasKey.currentState?.refresh();
+          _setHint(AppStrings.hurufTraceStart);
         }),
         secondary: FeedbackAction(AppStrings.hurufShowExample, () {
           Navigator.of(context, rootNavigator: true).pop();
           _session!.resetCase();
           _canvasKey.currentState?.refresh();
+          _setHint(AppStrings.hurufTraceStart);
           _canvasKey.currentState?.playDemo();
         }),
       ),
@@ -354,6 +372,26 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
                     },
                   ),
                 ),
+                const SizedBox(height: 12),
+                Container(
+                  key: const ValueKey('huruf-trace-hint'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _hintWarn
+                        ? const Color(0xFFFDEBDD)
+                        : const Color(0xFFEAF4EC),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    _hint,
+                    style: AppTextStyles.body.copyWith(
+                      color: _hintWarn
+                          ? const Color(0xFF9A4410)
+                          : const Color(0xFF1C6E45),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -371,7 +409,7 @@ class _HurufDetailScreenState extends State<HurufDetailScreen> {
                           onPressed: () {
                             session.resetCase();
                             _canvasKey.currentState?.refresh();
-                            setState(() {});
+                            _setHint(AppStrings.hurufTraceStart);
                           },
                           icon: const Icon(Icons.refresh_rounded),
                           label: const FittedBox(

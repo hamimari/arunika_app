@@ -44,9 +44,17 @@ class AppStrings {
   static const String hurufFinish = 'Selesai';
   static const String hurufNextTebalkan = 'Lanjut ke Tebalkan';
   static const String hurufLowerNow = 'Sekarang huruf kecilnya!';
+  static const String hurufTraceStart =
+      'Taruh jarimu di titik 1, lalu ikuti jalannya.';
+  static const String hurufTraceGood = 'Bagus, terus ikuti titik-titiknya.';
+  static const String hurufTraceKeepGoing =
+      'Teruskan sampai semua garis selesai, ya.';
+  static String hurufTraceDone(String upper) =>
+      'Rapi sekali! Huruf $upper sudah jadi.';
   static String hurufSuccessBody(String upper) =>
       'Kamu berhasil menebalkan huruf $upper.';
-  static const String hurufPlusStar = '+1 bintang';
+  static const String firstTryBadge = 'Benar di percobaan pertama';
+  static const String angkaFirstTryLabel = 'benar pertama';
   static String hurufNextLetter(String upper) => 'Lanjut ke huruf $upper';
   static const String hurufBackToList = 'Kembali ke daftar huruf';
   static const String hurufTraceAgain = 'Tebalkan lagi';
@@ -127,6 +135,10 @@ class AppStrings {
   static String angkaTraceDone(int n) => 'Rapi sekali! Angka $n sudah jadi.';
   static const String angkaTraceKeepGoing =
       'Teruskan sampai semua garis selesai, ya.';
+  static const String angkaTraceRetryTitle = 'Belum selesai, ayo lanjut!';
+  static const String angkaTraceRetryHint =
+      'Mulai dari titik 1, lalu ikuti titik dan panah sampai ujung garis.';
+  static const String angkaTraceContinue = 'Lanjut menebalkan';
   static const String angkaTraceReset = 'Ulangi';
   static const String angkaTraceFinish = 'Selesai';
   static const String angkaTraceAgain = 'Tebalkan lagi';

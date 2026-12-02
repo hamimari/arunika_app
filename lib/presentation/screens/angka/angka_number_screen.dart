@@ -191,7 +191,6 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
         kind: LearningFeedbackKind.success,
         title: t.title.isEmpty ? AppStrings.angkaTraceTitleDefault : t.title,
         subtitle: body,
-        showStars: false,
         primary: next != null
             ? FeedbackAction(AppStrings.angkaNext, () {
                 Navigator.of(context, rootNavigator: true).pop();
@@ -221,8 +220,30 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
     if (session.letterComplete) {
       _finished();
     } else {
-      _setHint(AppStrings.angkaTraceKeepGoing);
+      _showNotYet();
     }
+  }
+
+  /// Selesai was pressed before every line was traced: say so gently and
+  /// offer to keep going or to watch the example, as Tebalkan huruf does.
+  void _showNotYet() {
+    _setHint(AppStrings.angkaTraceKeepGoing);
+    LearningFeedbackDialog.show(
+      context,
+      LearningFeedbackDialog(
+        kind: LearningFeedbackKind.retry,
+        title: AppStrings.angkaTraceRetryTitle,
+        subtitle: AppStrings.angkaTraceKeepGoing,
+        hint: AppStrings.angkaTraceRetryHint,
+        primary: FeedbackAction(AppStrings.angkaTraceContinue, () {
+          Navigator.of(context, rootNavigator: true).pop();
+        }),
+        secondary: FeedbackAction(AppStrings.hurufShowExample, () {
+          Navigator.of(context, rootNavigator: true).pop();
+          _canvasKey.currentState?.playDemo();
+        }),
+      ),
+    );
   }
 
   // ─── Build ─────────────────────────────────────────────────────────────

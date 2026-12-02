@@ -248,7 +248,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a right answer shows the success pop-up with +1 bintang', (
+  testWidgets('a right answer shows the success pop-up with the first-try badge', (
     tester,
   ) async {
     phone(tester);
@@ -276,11 +276,12 @@ void main() {
 
     await answer(tester, countOf(0));
     expect(find.text('Hebat! Benar!'), findsOneWidget);
-    expect(find.text('+1 bintang'), findsOneWidget);
+    expect(find.text('Benar di percobaan pertama'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
     await tester.tap(find.text('Soal berikutnya'));
     await tester.pumpAndSettle();
     expect(find.text('Level 1 · Soal 2 dari 10'), findsOneWidget);
-    final star = find.byKey(const ValueKey('angka-star-count'));
+    final star = find.byKey(const ValueKey('angka-first-try-count'));
     expect(find.descendant(of: star, matching: find.text('1')), findsOneWidget);
   });
 

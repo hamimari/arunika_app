@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
+import 'package:arunika_app/presentation/screens/widgets/feedback_sound.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -35,11 +36,12 @@ class LearningFeedbackDialog extends StatelessWidget {
   /// An extra action, e.g. "Buka semua huruf" for non-subscribers.
   final FeedbackAction? extra;
 
-  /// Success only: whether to show the star row ("+1 bintang").
-  final bool showStars;
+  /// Success only: a short praise chip with a check mark, e.g. "Benar di
+  /// percobaan pertama". Stars are only ever the level rating, below.
+  final String? badge;
 
   /// Success only: when set, the row shows this many of three stars earned
-  /// (a level result) instead of the celebratory "+1 bintang".
+  /// (a level result).
   final int? starsEarned;
 
   const LearningFeedbackDialog({
@@ -51,18 +53,24 @@ class LearningFeedbackDialog extends StatelessWidget {
     required this.primary,
     this.secondary,
     this.extra,
-    this.showStars = true,
+    this.badge,
     this.starsEarned,
   });
 
   /// Shows the pop-up; it can't be dismissed by tapping outside, so a child
   /// always picks a clear next step.
-  static Future<void> show(BuildContext context, LearningFeedbackDialog d) =>
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => d,
-      );
+  static Future<void> show(BuildContext context, LearningFeedbackDialog d) {
+    if (d.kind == LearningFeedbackKind.success) {
+      FeedbackSound.playSuccess();
+    } else {
+      FeedbackSound.playRetry();
+    }
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => d,
+    );
+  }
 
   bool get _success => kind == LearningFeedbackKind.success;
 
@@ -98,9 +106,13 @@ class LearningFeedbackDialog extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppTextStyles.body.copyWith(color: AppColors.textDark),
                 ),
-                if (_success && showStars) ...[
+                if (_success && starsEarned != null) ...[
                   const SizedBox(height: 14),
-                  _Stars(earned: starsEarned),
+                  _Stars(earned: starsEarned!),
+                ],
+                if (_success && badge != null) ...[
+                  const SizedBox(height: 14),
+                  _Badge(text: badge!),
                 ],
                 if (!_success && hint != null && hint!.isNotEmpty) ...[
                   const SizedBox(height: 14),
@@ -184,58 +196,148 @@ class _Mascot extends StatelessWidget {
 }
 
 class _Stars extends StatelessWidget {
-  /// Stars earned out of three; null for the celebratory "+1 bintang" row.
-  final int? earned;
+  /// Stars earned out of three.
+  final int earned;
 
-  const _Stars({this.earned});
+  const _Stars({required this.earned});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: AppStrings.angkaStarsLabel(earned),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            _PopStar(
+              size: i == 1 ? 48 : 40,
+              delay: Duration(milliseconds: 250 * i),
+              filled: i < earned,
+              burst: i < earned,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A praise chip that pops in.
+class _Badge extends StatelessWidget {
+  final String text;
+
+  const _Badge({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Pop(
+      delay: const Duration(milliseconds: 150),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE4F2EA),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: _successGreen,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                text,
+                style: AppTextStyles.buttonSmall.copyWith(color: _successGreen),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Scales its child in with a bounce after [delay].
+class _Pop extends StatelessWidget {
+  final Duration delay;
+  final Widget child;
+
+  const _Pop({required this.delay, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    const total = Duration(milliseconds: 500);
+    final ms = delay.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total + delay,
+      builder: (context, t, _) {
+        final local =
+            ((t * (total + delay).inMilliseconds - ms) / total.inMilliseconds)
+                .clamp(0.0, 1.0);
+        final scale = Curves.elasticOut.transform(local);
+        return Opacity(
+          opacity: local.clamp(0.0, 1.0),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
+    );
+  }
+}
+
+/// A star that pops in and, when [burst] is set, sends out a short ring.
+class _PopStar extends StatelessWidget {
+  final double size;
+  final Duration delay;
+  final bool burst;
+  final bool filled;
+
+  const _PopStar({
+    required this.size,
+    required this.delay,
+    this.burst = false,
+    this.filled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     const gold = Color(0xFFE3A21A);
     const empty = Color(0xFFE6DED5);
-    final n = earned;
-    if (n != null) {
-      return Semantics(
-        label: AppStrings.angkaStarsLabel(n),
-        excludeSemantics: true,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Icon(
-                i < n ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: i < n ? gold : empty,
-                size: i == 1 ? 48 : 40,
-              ),
-          ],
-        ),
-      );
-    }
-    // Scales down rather than overflowing with large system text.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, color: gold, size: 32),
-          const Icon(Icons.star_rounded, color: gold, size: 40),
-          const Icon(Icons.star_rounded, color: gold, size: 32),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFDF0D5),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              AppStrings.hurufPlusStar,
-              style: AppTextStyles.buttonSmall.copyWith(
-                color: AppColors.mediumBrown,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final star = Icon(
+      filled ? Icons.star_rounded : Icons.star_outline_rounded,
+      color: filled ? gold : empty,
+      size: size,
+    );
+    return _Pop(
+      delay: delay,
+      child: burst
+          ? Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOut,
+                  builder: (context, t, _) => Opacity(
+                    opacity: (1 - t).clamp(0.0, 1.0),
+                    child: Container(
+                      width: size * (1 + t),
+                      height: size * (1 + t),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: gold, width: 3),
+                      ),
+                    ),
+                  ),
+                ),
+                star,
+              ],
+            )
+          : star,
     );
   }
 }

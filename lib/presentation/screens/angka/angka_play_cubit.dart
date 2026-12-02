@@ -85,7 +85,7 @@ class AngkaPlayState extends Equatable {
   /// The question's object name ("apel"), for the copy.
   String get benda => object?.name ?? '';
 
-  /// Whether the last check was right on the first try ("+1 bintang").
+  /// Whether the last check was right on the first try (the "benar pertama" badge).
   bool get firstTry => tries.length == 1;
 
   bool get pick3 => session?.content.pick3 ?? false;
