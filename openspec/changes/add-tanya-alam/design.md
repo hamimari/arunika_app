@@ -15,7 +15,7 @@ Source documents: PRD and RFC "Tanya Alam" (Nov 17, 2026). Base branch for all t
 | object storage with signed upload | `storage.Store` has `Put` / `URL` only (Local and R2 via aws-sdk-go-v2 s3); presign, get, delete and copy must be added |
 | roles `nature_writer`, `nature_reviewer`, `admin` | `reviewer`, `approver`, `admin` from `update-backoffice-roles` |
 | recorded narration + server TTS for templates | audio clips made by staff, entered as URLs in the backoffice; no TTS in the system |
-| free 3/day, Premium 30/day | paid only, no trial; terms and `TANYA_ALAM` consent at purchase |
+| free 3/day, Premium 30/day | Premium only, no trial; part of Akses Premium; terms and `TANYA_ALAM` consent on first open |
 | `lib/features/tanya_alam/` | `lib/data/{api,models,repositories}`, `lib/core/<feature>`, `lib/presentation/screens/<feature>` |
 | app has camera, ML Kit, sqflite | none of these packages are in `pubspec.yaml` yet |
 
@@ -122,25 +122,18 @@ The app does not call `/badges`, so no app change is needed for the removal. The
 
 Response: `{entry, level_up, new_badges[], mission_updates[], card_match}`. Mission claim is a separate call.
 
-### 9. Paid feature; terms and consent at purchase
-Tanya Alam is **paid only, with no free trial**. Only accounts with an active Tanya Alam entitlement can upload or identify (`402 PURCHASE_REQUIRED` otherwise). Prices are placeholders "[harga]".
+### 9. Part of Akses Premium; terms accepted on first open
+Tanya Alam has **no product of its own**. It is included in the existing monthly Akses Premium subscription, with **no free trial**. Only accounts with an active Akses Premium subscription (`EntitlementService.HasActiveSubscription`) can upload or identify (`402 PURCHASE_REQUIRED` otherwise). No new Play product, price, package type or subscription table is needed, and `user_subscriptions` is not touched.
 
-**Product model (decided): a monthly subscription, also included in Akses Premium.**
-- **Standalone:** a new premium package with type `feature_subscription`, feature `tanya_alam`, `duration_days` 30, bought through Google Play Billing like Akses Premium.
-- **Why not `user_subscriptions`:** that table holds one row per user and means blanket Akses Premium. Reusing it would give a Tanya Alam buyer every Kartu AR and Dongeng, and a Tanya Alam renewal would overwrite a Premium row. So a new table `feature_subscriptions(user_id, feature, package_id, status, expires_at, auto_renew, provider)` with UNIQUE (user_id, feature) holds it, and `user_subscriptions` is not touched.
-- **Premium covers it:** `EntitlementService.HasFeatureAccess(user, "tanya_alam")` is true when the feature subscription is active OR `HasActiveSubscription` (Akses Premium) is true. Upload and identify use this one check.
-- **Play events:** `grantForPackage` gets a `feature_subscription` case that upserts the feature row and does NOT clear the cart. Renewal, recovery, restart, cancel (auto-renew off), revoke and refund notifications branch on the package type and update the feature row instead of `user_subscriptions`.
-- **Not in the cart:** the cart is for single Kartu AR and Dongeng products; a subscription is bought from the Tanya Alam purchase screen.
-- **Premium subscribers:** they never saw the Tanya Alam terms, so the first time they open Tanya Alam (behind the parental gate) they see the terms with the checkbox, no price and no purchase button. Accepting writes the `TANYA_ALAM` consent. If Premium lapses, access ends; the consent row stays.
-
-The Kebijakan Privasi and the existing consent of other users are **not** touched. Consent is part of buying:
-- **Where:** the Tanya Alam purchase screen, behind the existing parental gate.
+The Kebijakan Privasi and the existing consent of other users are **not** touched. Consent is asked of a subscriber the first time they use Tanya Alam:
+- **Where:** the first time a parent opens Tanya Alam on a subscribed account, behind the existing parental gate.
 - **What the parent sees:** the Tanya Alam terms (what is sent where: plants to Pl@ntNet in Europe, not stored; other photos processed on arunika's servers; uploads deleted within 24 h; no location; answers can be wrong and are not safety advice), with a required, unticked checkbox.
-- **On purchase:** a `user_consents` row with document `TANYA_ALAM` and the terms version (the V60 CHECK is widened) is written before the Play purchase starts.
-- **When the terms change:** if the terms version is raised, only Tanya Alam buyers are asked again, the next time they open Tanya Alam.
-- **Backend enforcement:** upload and identify require both `HasFeatureAccess` and the current `TANYA_ALAM` consent.
+- **On accepting:** a `user_consents` row with document `TANYA_ALAM` and the terms version (the V60 CHECK is widened). `POST /nature/consent` writes it.
+- **When the terms change:** if the terms version is raised, only accounts that accepted before are asked again, the next time they open Tanya Alam.
+- **Backend enforcement:** upload and identify require both an active subscription and the current `TANYA_ALAM` consent (`403 CONSENT_REQUIRED`). Consent is checked before any photo leaves the phone.
+- **Lapse:** if Premium ends, access ends; the consent row stays and is not asked again on resubscribing unless the terms changed.
 
-The entry points (Belajar card, Beranda card) stay visible to non-buyers and open a locked preview. The child sees "Minta Ayah atau Ibu"; the purchase screen is only reachable behind the gate. No offer is ever shown on a child screen.
+Non-subscribers: the entry points (Belajar card, Beranda card) stay visible and open a locked preview. The child sees "Minta Ayah atau Ibu" and no price. Behind the parental gate the parent goes to the **existing Akses Premium screen**; Tanya Alam adds no purchase screen of its own. No offer is ever shown on a child screen.
 
 ### 10. Retention and account deletion
 - Temp photos are deleted after 24 h.
@@ -152,7 +145,7 @@ The entry points (Belajar card, Beranda card) stay visible to non-buyers and ope
 - **Species workflow:** status goes `draft → in_review → live`. Each save creates a `species_versions` row. A `reviewer` writes and submits. Only an `approver` or `admin` approves, which sets `reviewed_by/at` and `current_version_id` and makes the species `live`. Every change is written to the existing admin audit log.
 - **Writing queue:** `nature_template_counts` sorted with `never_safe` groups first, then by count. "Kurasi" creates a draft from a row.
 - **Quality page:** aggregates from `identifications`.
-- **Settings:** routes, thresholds, limits, prices, `plantnet_plan`, cost alert, missions and the kill switch.
+- **Settings:** routes, thresholds, limits, provider unit costs, `plantnet_plan`, cost alert, missions and the kill switch.
 - **Evaluation:** upload a CSV of labelled image URLs and run it in the background against chosen providers. Metrics: correct at species and common-name level, band mix, calibration error and **dangerous missed**, compared with the last run. A fitted curve can be saved to `provider_calibrations`.
 
 ### 12. App architecture
@@ -177,7 +170,7 @@ The entry points (Belajar card, Beranda card) stay visible to non-buyers and ope
 - **Operating our own model:** a new service to deploy and watch (memory, restarts). If it is down, non-plant photos get group templates and the quota is refunded.
 - **No server face check:** a modified app could upload a face. Non-plant photos stay on our servers, and the temp object is deleted within 24 h. Running a face detector in `nature-clip` closes the gap later.
 - **Audio URLs hosted elsewhere can break:** checked on save; the app hides the play button on load errors.
-- **No free trial lowers discovery:** the locked preview card and the purchase screen must explain the feature well; usage metrics come only from buyers.
+- **No free trial lowers discovery:** the locked preview card and the Akses Premium screen must explain the feature well; usage metrics come only from buyers.
 - **Pl@ntNet free tier is 500 a day per legal entity:** the guard stops at 450; sign Pro before the beta passes that.
 - **Audio URLs can break:** the backoffice validates with a HEAD request on save, and the app hides the play button on load errors.
 - **APK size (ML Kit, camera):** use the Play-services ML Kit variants and measure against the `apk-size-optimization` budget.
@@ -200,6 +193,6 @@ The entry points (Belajar card, Beranda card) stay visible to non-buyers and ope
 Rollback: turning the flag off hides every entry point; `enabled = false` pauses the feature. The new tables are additive. The badge drop is one-way, but nothing reads the old badges.
 
 ## Open Questions
-1. Decided: monthly subscription, also included in Akses Premium (design §9). Still open: the price ("[harga]") and the Play product id.
+1. Decided: Tanya Alam is part of the existing monthly Akses Premium, with no product of its own (design §9). Nothing open.
 2. None for BioCLIP: the model size is decided by the evaluation (BioCLIP 2 int8 first, BioCLIP v1 as fallback).
 3. Who approves species entries? (A role assignment in the backoffice.)

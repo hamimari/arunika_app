@@ -74,16 +74,19 @@ Level up, new badge, mission progress and the "sungguhan!" card match SHALL play
 - **WHEN** the save returns `card_match.owned = false`
 - **THEN** the "sungguhan!" screen SHALL show the card name with no price or buy button
 
-### Requirement: Locked preview and purchase behind the parental gate
-For an account without Tanya Alam, opening it SHALL show a locked preview. The child SHALL see "Minta Ayah atau Ibu" and no price; the purchase screen SHALL open only after the parental gate. The purchase screen SHALL show the price ("[harga]" until set), the Tanya Alam terms and an unticked required checkbox; the buy button SHALL be enabled only when the box is ticked. At the daily limit the child SHALL hear "Besok bisa foto lagi".
+### Requirement: Locked preview and first-open terms
+For an account without Akses Premium, opening Tanya Alam SHALL show a locked preview. The child SHALL see "Minta Ayah atau Ibu" and no price; behind the parental gate the parent SHALL be taken to the existing Akses Premium screen, and Tanya Alam SHALL add no purchase screen of its own.
 
-#### Scenario: Child opens Tanya Alam without purchase
-- **WHEN** a child taps the Tanya Alam card on an account without the entitlement
+#### Scenario: Child opens Tanya Alam without Premium
+- **WHEN** a child taps the Tanya Alam card on an account without Akses Premium
 - **THEN** the locked preview SHALL be shown with no price and no buy button
 
+### Requirement: First-open terms screen
+For a subscribed account without a current `TANYA_ALAM` consent, opening Tanya Alam SHALL show the terms with an unticked required checkbox behind the parental gate. The continue button SHALL be enabled only when the box is ticked. At the daily limit the child SHALL hear "Besok bisa foto lagi".
+
 #### Scenario: Terms not ticked
-- **WHEN** a parent is on the purchase screen and has not ticked the terms
-- **THEN** the buy button SHALL be disabled
+- **WHEN** a subscribed parent is on the terms screen and has not ticked the box
+- **THEN** the continue button SHALL be disabled
 
 ### Requirement: Entry points
 The app SHALL add a Tanya Alam card to the Belajar hub (same style as Angka and Huruf, opening Jurnal Alam), a featured card on Beranda under the banner with "Foto sekarang" opening the camera, and the latest find in "Lanjutkan belajar".
