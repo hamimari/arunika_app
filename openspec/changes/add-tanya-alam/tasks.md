@@ -14,31 +14,31 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 1.2 New `badges` + `child_badges` models, `BadgeService.Evaluate` with rule types `nature_group_count`, `nature_card_finds`; unit tests
 
 ## 2. Backend data
-- [ ] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
-- [ ] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version
-- [ ] 2.5 Access check for Tanya Alam = `HasActiveSubscription`; tests that a lapsed or free account gets 402 and a subscriber without consent gets 403
-- [ ] 2.2 `models/nature.go`; account deletion covers the new tables
-- [ ] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
+- [x] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
+- [x] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version
+- [x] 2.5 Access check for Tanya Alam = `HasActiveSubscription`; tests that a lapsed or free account gets 402 and a subscriber without consent gets 403
+- [x] 2.2 `models/nature.go`; account deletion covers the new tables
+- [x] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
 
 ## 3. Backend recognition (`nature/` package)
-- [ ] 3.1 `Provider` interface; `plantnet` adapter (v2 identify, GBIF id mapping, free-tier counter, credit); recorded-response tests incl. timeout and error
-- [ ] 3.2 Router with per-group optional primary / fallback, 3,5 s per call, 5 s budget, template-only groups
-- [ ] 3.3 Calibration and banding
-- [ ] 3.4 Library mapping (GBIF key, scientific name, walk up to genus / family; pets at common-name level)
-- [ ] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
-- [ ] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
-- [ ] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
+- [x] 3.1 `Provider` interface; `plantnet` adapter (v2 identify, GBIF id mapping, free-tier counter, credit); recorded-response tests incl. timeout and error
+- [x] 3.2 Router with per-group optional primary / fallback, 3,5 s per call, 5 s budget, template-only groups
+- [x] 3.3 Calibration and banding
+- [x] 3.4 Library mapping (GBIF key, scientific name, walk up to genus / family; pets at common-name level)
+- [x] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
+- [x] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
+- [x] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
 - [ ] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 2g`, `cpus: 1.5`; VPS deploy; pinned model revision
 - [ ] 3.9 Go `bioclip` adapter; label-set rebuild when species go live / down; group prompts; recorded-response tests
-- [ ] 3.10 Stale-clip tracking for audio URLs
+- [ ] 3.10 Stale-clip tracking for audio URLs (serving side done: a stale clip is never played; backoffice listing of stale clips comes with section 6)
 
 ## 4. Backend app API
-- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without an active Akses Premium subscription; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
-- [ ] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
-- [ ] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
-- [ ] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert
-- [ ] 4.5 Quota race test; API tests against Postgres with fake providers and fake storage
-- [ ] 4.6 `openapi.yaml` and contract tests
+- [x] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without an active Akses Premium subscription; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the terms sheet on first open
+- [x] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
+- [x] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
+- [x] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert
+- [x] 4.5 Quota race test; API tests against Postgres with fake providers and fake storage
+- [x] 4.6 `openapi.yaml` and contract tests
 
 ## 5. Backend backoffice API
 - [ ] 5.1 Species list, get, put (new version, audio URL HEAD check), submit (reviewer), approve (approver / admin, refused with stale or missing clips), audit log
