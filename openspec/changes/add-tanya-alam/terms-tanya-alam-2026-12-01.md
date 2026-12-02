@@ -2,7 +2,8 @@
 
 **Versi 2026-12-01 · Berlaku sejak 1 Desember 2026**
 
-Tanya Alam adalah fitur di dalam aplikasi Arunika. Syarat ini merupakan tambahan dari
+Tanya Alam adalah fitur di dalam aplikasi Arunika. "Arunika" dan "kami" dalam dokumen ini
+merujuk pada pengelola aplikasi Arunika. Syarat ini merupakan tambahan dari
 Syarat & Ketentuan dan Kebijakan Privasi Arunika, dan khusus mengatur fitur Tanya Alam.
 Bila ada perbedaan untuk hal yang menyangkut Tanya Alam, syarat ini yang berlaku.
 
@@ -77,10 +78,11 @@ Bagian ini yang paling penting.
   layanan. Catatan ini kami pakai untuk menghitung kuota harian, memperbaiki mutu jawaban,
   dan mengawasi biaya. Rincian pilihan jawaban diringkas menjadi satu hasil setelah
   90 hari.
-- **Lokasi pemrosesan.** Server dan penyimpanan kami, serta Pl@ntNet, sebagian berada di
-  luar Indonesia. Kami hanya bekerja sama dengan penyedia yang menjamin tingkat
-  pelindungan data pribadi yang setara, sesuai Undang-Undang No. 27 Tahun 2022 tentang
-  Pelindungan Data Pribadi (UU PDP).
+- **Lokasi pemrosesan.** Server Arunika berada di Indonesia. Dua hal berada di luar
+  Indonesia: layanan pengenalan tumbuhan di Eropa, dan penyimpanan cloud (Cloudflare R2)
+  yang menampung salinan sementara foto sebelum dihapus dalam 24 jam. Kami hanya bekerja
+  sama dengan penyedia yang menjamin tingkat pelindungan data pribadi yang setara, sesuai
+  Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
 - **Yang tidak kami lakukan.** Foto dan catatan ini tidak kami pakai untuk iklan atau
   profil pemasaran, tidak kami jual, dan tidak kami pakai untuk melatih model pengenalan.
 - **Dasar pemrosesan.** Persetujuan Anda sebagai orang tua atau wali. Kebijakan Privasi
@@ -200,9 +202,13 @@ Tanya Alam, termasuk bahwa hasil pengenalan bisa salah dan bukan nasihat keselam
   Kebijakan Privasi dan Syarat & Ketentuan di aplikasi (4 tempat) dan sebagai pengirim
   bawaan di `services/email_service.go`. Penggantiannya ikut perubahan
   `launch-production-on-haloarunika`, bukan perubahan ini.
-- **Perlu diisi/diperiksa sebelum rilis:** nama badan hukum yang dipakai ("Arunika" atau
-  nama PT), negara lokasi server dan penyimpanan, serta apakah nomor 112/119/1500533
-  ingin dicantumkan di syarat atau cukup di dalam aplikasi.
+- **Nama pengelola.** Dipakai "Arunika" (belum berbadan hukum PT). Ganti ke nama PT dan
+  naikkan versi saat PT berdiri.
+- **Lokasi.** Server di Indonesia. Foto sementara disimpan di Cloudflare R2 (produksi),
+  jadi bagian itu tetap tertulis sebagai di luar Indonesia. Bila ingin murni Indonesia,
+  simpan foto sementara di disk VPS lewat penyimpanan lokal dan hapus kalimat R2.
+- **Perlu diputuskan:** apakah nomor 112/119/1500533 dicantumkan di syarat atau cukup di
+  dalam aplikasi.
 - **Belum ditinjau penasihat hukum.** Draf ini disusun mengikuti gaya Syarat & Ketentuan
   dan Kebijakan Privasi yang ada, bukan nasihat hukum.
 - **Tempat teks ini nanti:** halaman `legal/tanya-alam/2026-12-01.html` di situs landing
