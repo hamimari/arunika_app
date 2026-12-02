@@ -61,9 +61,11 @@ Bagian ini yang paling penting.
 - **Sebelum dikirim.** Foto diperiksa wajahnya di perangkat, diperkecil, lalu dikirim
   tanpa data EXIF, termasuk tanpa data lokasi kamera. Tanya Alam tidak mengirimkan lokasi
   Anda atau anak Anda.
-- **Foto tumbuhan.** Foto diproses oleh Pl@ntNet, layanan pengenalan tumbuhan dari
-  Prancis, untuk mengenali jenisnya. Pl@ntNet memproses foto di Eropa dan tidak
-  menyimpannya.
+- **Foto tumbuhan.** Foto dikirim ke layanan pengenalan tumbuhan di Eropa untuk dikenali
+  jenisnya, saat ini Pl@ntNet dari Prancis. Layanan itu hanya memproses foto di memori
+  selama pengenalan berjalan, tidak menyimpannya, dan servernya berada di Eropa. Bila kami
+  mengganti penyedia, penggantinya harus memenuhi ketentuan yang sama, dan penyedia yang
+  berlaku saat ini selalu kami cantumkan di halaman ini.
 - **Foto hewan, serangga, dan lainnya.** Foto diproses oleh model pengenalan yang kami
   jalankan sendiri di server kami, dan tidak dikirimkan ke pihak ketiga.
 - **Penghapusan.** Salinan foto di server kami dihapus paling lama 24 jam setelah
@@ -125,7 +127,7 @@ Bagian ini yang paling penting.
 ## 10. Menarik persetujuan
 
 - Anda dapat berhenti kapan saja dengan tidak memakai fitur ini, atau menarik persetujuan
-  dengan mengirim email ke arunika.helpdesk@gmail.com dari alamat email yang terdaftar.
+  dengan mengirim email ke support@haloarunika.com dari alamat email yang terdaftar.
 - Menarik persetujuan menutup Tanya Alam untuk akun Anda dan tidak memengaruhi fitur lain
   di aplikasi.
 - Menghapus akun menghapus data Tanya Alam bersama data akun Anda yang lain, sesuai
@@ -148,7 +150,7 @@ berlaku tercantum di bagian atas halaman ini.
 
 ## 13. Kontak
 
-Pertanyaan tentang Tanya Alam atau data pribadi: arunika.helpdesk@gmail.com
+Pertanyaan tentang Tanya Alam atau data pribadi: support@haloarunika.com
 
 ---
 
@@ -163,8 +165,9 @@ Untuk sheet persetujuan di balik parental gate (`/tanya-alam` saat pertama dibuk
   penjelasan singkat.
 - Hasil pengenalan bisa salah. Jangan dipakai untuk memutuskan apakah sesuatu aman
   disentuh atau dimakan.
-- Foto tumbuhan diproses Pl@ntNet di Eropa dan tidak disimpan, foto lain diproses di
-  server kami, dan semua salinan dihapus dalam 24 jam. Lokasi tidak dikirim.
+- Foto tumbuhan dikenali oleh layanan di Eropa (saat ini Pl@ntNet) dan tidak disimpan,
+  foto lain diproses di server kami, dan semua salinan dihapus dalam 24 jam. Lokasi tidak
+  dikirim.
 
 **Tautan:** Baca Syarat Penggunaan Tanya Alam
 
@@ -188,6 +191,15 @@ Tanya Alam, termasuk bahwa hasil pengenalan bisa salah dan bukan nasihat keselam
   Tanya Alam dirilis, misalnya dengan menambahkan satu kalimat yang menunjuk ke syarat
   ini. Keputusan: perubahan penjelas tanpa menaikkan versi Kebijakan Privasi, supaya
   pengguna lain tidak diminta menyetujui ulang. Mohon dikonfirmasi oleh penasihat hukum.
+- **Menyebut nama penyedia.** Hanya satu pihak luar yang disebut, yaitu penyedia
+  pengenalan tumbuhan, karena foto anak memang dikirim ke sana dan ke luar Indonesia.
+  Model untuk hewan dan serangga berjalan di server kami sendiri, jadi tidak disebut nama
+  model atau teknologinya. Kalimatnya dibuat "saat ini Pl@ntNet" supaya ganti penyedia
+  tidak membatalkan persetujuan, selama jaminannya sama.
+- **Kontak.** `support@haloarunika.com`. Alamat `arunika.helpdesk@gmail.com` masih ada di
+  Kebijakan Privasi dan Syarat & Ketentuan di aplikasi (4 tempat) dan sebagai pengirim
+  bawaan di `services/email_service.go`. Penggantiannya ikut perubahan
+  `launch-production-on-haloarunika`, bukan perubahan ini.
 - **Perlu diisi/diperiksa sebelum rilis:** nama badan hukum yang dipakai ("Arunika" atau
   nama PT), negara lokasi server dan penyimpanan, serta apakah nomor 112/119/1500533
   ingin dicantumkan di syarat atau cukup di dalam aplikasi.
