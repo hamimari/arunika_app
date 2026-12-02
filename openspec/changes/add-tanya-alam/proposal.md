@@ -9,9 +9,9 @@ The core rule of both documents: **AI decides which species it is; the words a c
   - New migration with `species`, `species_versions`, `species_lookalikes`, `group_templates`, `identifications`, `journal_entries`, `missions`, `child_missions`, `nature_quota`, `refused_captures`, `provider_calibrations`, `nature_settings`, `child_card_finds`, `nature_template_counts`, and the `tanya_alam` feature flag (off).
   - `nature` package: a `Provider` interface with a Pl@ntNet adapter (plants) and a BioCLIP 2 adapter. BioCLIP 2 is self-hosted and MIT-licensed. It handles animals and insects, and it is the plant fallback. It classifies only against the reviewed species library plus group prompts. `Identify` routes by group hint, calls the primary provider plus one fallback, calibrates, maps to the library, assigns a band, applies the strictest safety and logs.
   - New `nature-clip` Python service (onnxruntime, CPU, capped at 2 GB and 1.5 CPUs on the 2 vCPU / 8 GB VPS) with its Dockerfile, added to docker-compose and the VPS deploy.
-  - Tanya Alam is a **paid feature with no free trial**: an access check on upload and identify, a monthly Play subscription product (also included in Akses Premium), and the Tanya Alam terms with a `TANYA_ALAM` consent recorded at purchase.
-  - App API: config, signed upload, identify, pick, wrong, journal (idempotent save with rewards), mission claim. Upload and identify require Tanya Alam access (its own subscription or Akses Premium) and the current `TANYA_ALAM` consent.
-  - Quota for buyers (30/day, reset 00:00 WIB, refunded when every provider fails), Redis caps per account and device (60/day), daily cost alert, kill switch, Pl@ntNet free-tier guard (500/day).
+  - Tanya Alam is a **paid feature with no free trial**: included in the existing monthly Akses Premium (no new product): an access check on upload and identify, and the Tanya Alam terms with a `TANYA_ALAM` consent recorded the first time a subscriber opens it.
+  - App API: config, signed upload, identify, pick, wrong, journal (idempotent save with rewards), mission claim. Upload and identify require an active Akses Premium subscription and the current `TANYA_ALAM` consent.
+  - Quota for subscribers (30/day, reset 00:00 WIB, refunded when every provider fails), Redis caps per account and device (60/day), daily cost alert, kill switch, Pl@ntNet free-tier guard (500/day).
   - Workers: purge temp photos after 24 h, reduce `identifications.candidates` after 90 days.
   - Backoffice API: species library and editor with submit → approve and a change log, writing queue, quality and cost, settings, badges, evaluation runs.
 - **Backoffice (`arunika-backoffice`)**: a "Tanya Alam" menu with Pustaka spesies, Edit spesies (live app preview, **audio as URLs** with stale-clip markers, look-alikes, Kartu Koleksi link), Antrean tulis, Mutu dan biaya, Pengaturan and Evaluasi. A new Lencana page replaces the old Badges page.
@@ -20,7 +20,7 @@ The core rule of both documents: **AI decides which species it is; the words a c
   - result screen: three confidence bands, danger banner read first, "Panggil Ayah atau Ibu" sound, first-aid card, "Bukan ini?"
   - Jurnal Alam with stickers, filters, levels, badges and weekly missions
   - the Kartu Koleksi "sungguhan!" screen
-  - a locked preview for non-buyers, and the Tanya Alam purchase screen with terms and a consent checkbox, behind the parental gate
+  - a locked preview for non-subscribers (parental gate, then the existing Akses Premium screen), and a first-open terms screen with a consent checkbox for subscribers
   - Belajar hub card and Beranda featured card
 
 ## Follow-up change: `add-tanya-alam-parent-view` (separate MR)
@@ -41,7 +41,7 @@ The RFC was written against an assumed schema. These decisions map it onto the `
 - **The parental gate stays on the device.**
 - **Backoffice roles come from `update-backoffice-roles`.** A `reviewer` writes and submits species. An `approver` (or `admin`) approves them and makes them live. That change lands first.
 - **Voice comes as URLs.** Staff make the clips with their own TTS app or a recording and paste the URLs into the backoffice; the system has no TTS. Approval is blocked while a clip is stale or missing. A template answer plays the group template's clips, and an unknown species name is shown as text only.
-- **Paid only, consent at purchase.** No free tier and no trial. The Tanya Alam terms are shown and accepted on the purchase screen (behind the parental gate) and stored as a `TANYA_ALAM` consent. The Kebijakan Privasi and other users' consent are untouched. The product is a monthly subscription (new `feature_subscriptions` table, Play product) that Akses Premium also includes; Premium subscribers accept the terms the first time they open it.
+- **Part of Akses Premium, consent on first open.** No free tier, no trial and no product of its own. The Tanya Alam terms are shown on first open behind the parental gate and stored as a `TANYA_ALAM` consent. The Kebijakan Privasi and other users' consent are untouched.
 - **Animals and insects use self-hosted BioCLIP 2 at launch, so there is no per-photo cost.** Paid specialists (Kindwise insect.id, Pl@ntNet Pro) are added when usage grows.
 - **App code follows the repo layout** (`lib/data/...`, `lib/core/tanya_alam`, `lib/presentation/screens/tanya_alam`).
 - **In scope:** PRD MUST requirements except the parent-view items above, plus the SHOULD items (offline queue, place labels, "is it nature", missions, levels, badges, hint stickers, evaluation run). **Out of scope:** FUTURE items, BioCLIP self-hosting, GPS, sharing.

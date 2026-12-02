@@ -2,10 +2,9 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 
 ## 0. Decisions and external steps (block launch, not code)
 - [x] 0.1 Animals and insects: self-hosted BioCLIP 2 at launch; paid specialists later
-- [x] 0.1a Product model: monthly subscription, also included in Akses Premium, not in the cart
-- [ ] 0.1d Price "[harga]" and the Google Play subscription product id
+- [x] 0.1a Product model: part of the existing monthly Akses Premium; no new product, price, package type or table
 - [x] 0.1b VPS is 2 vCPU / 8 GB: `nature-clip` runs ONNX int8, capped at 2 GB and 1.5 CPUs, one photo at a time; BioCLIP v1 as fallback
-- [ ] 0.1c Tanya Alam terms text (shown at purchase)
+- [ ] 0.1c Tanya Alam terms text (shown on first open)
 - [x] 0.2 Pl@ntNet licence checked: commercial use free up to 500/day; Pro €1.000/yr incl. 200k then €5/1.000; photos not stored
 - [ ] 0.3 Pl@ntNet account (one per legal entity) and API key in the deploy secret store; Pro contract before 450/day
 - [ ] 0.4 Assign approvers and reviewers in the backoffice (after `update-backoffice-roles`)
@@ -17,8 +16,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 ## 2. Backend data
 - [ ] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
 - [ ] 2.4 Widen `user_consents.document` with `TANYA_ALAM`; Tanya Alam terms version
-- [ ] 2.5 `feature_subscriptions` table; `premium_packages.type` gains `feature_subscription` with a `feature` column (required for that type, CHECK); `grantForPackage` case that leaves the cart and `user_subscriptions` alone
-- [ ] 2.6 `EntitlementService.HasFeatureAccess` (feature subscription OR Akses Premium); Play renewal, cancel, revoke and refund notifications update the feature row for `feature_subscription` packages; tests that a Tanya Alam purchase never grants Premium access and a Premium renewal never touches the feature row
+- [ ] 2.5 Access check for Tanya Alam = `HasActiveSubscription`; tests that a lapsed or free account gets 402 and a subscriber without consent gets 403
 - [ ] 2.2 `models/nature.go`; account deletion covers the new tables
 - [ ] 2.3 `storage.Store`: `PresignPut`, `Get`, `Delete`, `Copy` for Local and R2, with tests
 
@@ -35,7 +33,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 3.10 Stale-clip tracking for audio URLs
 
 ## 4. Backend app API
-- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without `HasFeatureAccess`; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
+- [ ] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without an active Akses Premium subscription; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the purchase screen
 - [ ] 4.2 `GET config`, `POST uploads`, `POST identify` (quota reserve / refund, Redis caps per account and `X-Device-Id`, log), `pick`, `wrong`, refused-capture report
 - [ ] 4.3 `POST journal` (idempotent; level, badges, missions, Kartu Koleksi match in one transaction), `GET journal`, `POST missions/:id/claim`
 - [ ] 4.4 Workers: temp-photo purge (24 h), candidate reduction (90 days), daily cost alert
@@ -69,7 +67,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
 - [ ] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
 - [ ] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
-- [ ] 7.9 Locked preview for non-buyers ("Minta Ayah atau Ibu"); purchase screen with terms checkbox behind `ParentalGateGuard`; consent call then store purchase; re-accept screen when the terms version changes
+- [ ] 7.9 Locked preview for non-subscribers ("Minta Ayah atau Ibu"), parental gate then the existing Akses Premium screen; first-open terms screen with checkbox for subscribers (then `POST /nature/consent`); re-accept screen when the terms version changes
 - [ ] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
 - [ ] 7.11 Widget and cubit tests; CI runs analyze + tests (no Flutter in this environment)
 
