@@ -23,6 +23,8 @@ class PurchasableItem {
   // Google Play product/subscription SKU — set when the item is mapped
   // for Google Play Billing (both packages and products).
   final String? playProductId;
+  // What Google Play charges, tax included, as last synced by the backend.
+  final int? playPriceGrossIdr;
   // Subscription length — set for subscription packages, so the payment
   // screen can show the renewed end date.
   final int? durationDays;
@@ -44,6 +46,7 @@ class PurchasableItem {
     this.contentType,
     this.packageType,
     this.playProductId,
+    this.playPriceGrossIdr,
     this.durationDays,
     this.badgeLabel,
     this.isBestValue = false,
@@ -61,6 +64,7 @@ class PurchasableItem {
       priceIdr: pack.priceIdr,
       packageType: pack.type,
       playProductId: pack.playProductId,
+      playPriceGrossIdr: pack.playPriceGrossIdr,
       durationDays: pack.durationDays,
       badgeLabel: pack.badgeLabel,
       isBestValue: pack.isBestValue,
@@ -77,6 +81,7 @@ class PurchasableItem {
     required PurchasedContentType contentType,
     String? subtitle,
     String? playProductId,
+    int? playPriceGrossIdr,
     int? strikePriceIdr,
     int? discountPercent,
     DateTime? promoEndsAt,
@@ -89,6 +94,7 @@ class PurchasableItem {
       priceIdr: priceIdr,
       contentType: contentType,
       playProductId: playProductId,
+      playPriceGrossIdr: playPriceGrossIdr,
       strikePriceIdr: strikePriceIdr,
       discountPercent: discountPercent,
       promoEndsAt: promoEndsAt,
@@ -105,15 +111,15 @@ class PurchasableItem {
       playProductId != null && playProductId!.isNotEmpty;
 
   bool get isDongengPurchase =>
-      kind == PurchaseKind.product && contentType == PurchasedContentType.dongeng;
+      kind == PurchaseKind.product &&
+      contentType == PurchasedContentType.dongeng;
 
   String get formattedPrice => formatIdr(priceIdr);
 
   /// Strike price minus the real price, when a promo is running.
-  int? get savingsIdr =>
-      strikePriceIdr != null && strikePriceIdr! > priceIdr
-          ? strikePriceIdr! - priceIdr
-          : null;
+  int? get savingsIdr => strikePriceIdr != null && strikePriceIdr! > priceIdr
+      ? strikePriceIdr! - priceIdr
+      : null;
 
   /// Alias used by payment screen.
   String get priceLabel => formattedPrice;

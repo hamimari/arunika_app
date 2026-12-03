@@ -37,17 +37,29 @@ final _noDescriptionCard = ArCardResponse(
 
 void main() {
   testWidgets(
-    'renders card title, Fun Fact, description, Putar Suara and Lihat AR buttons',
+    'renders title, sound pill, Fakta Seru, description and AR button',
     (tester) async {
       await tester.pumpWidget(_buildScreen(_fullCard));
 
-      expect(find.text('Sapi'), findsOneWidget);
-      expect(find.text('Fun Fact'), findsOneWidget);
+      expect(find.text('Kartu Koleksi'), findsOneWidget);
+      expect(find.text('Kenalan yuk dengan...'), findsOneWidget);
+      // Big name + the sound pill label.
+      expect(find.text('Sapi'), findsNWidgets(2));
+      expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
+      expect(find.text('Fakta Seru!'), findsOneWidget);
       expect(find.text('Sapi menghasilkan susu setiap hari.'), findsOneWidget);
-      expect(find.text('Putar Suara'), findsOneWidget);
-      expect(find.text('Lihat AR'), findsOneWidget);
+      expect(find.text('Hidupkan dengan AR'), findsOneWidget);
     },
   );
+
+  testWidgets('hides the sound pill when the card has no sound url', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_buildScreen(_noDescriptionCard));
+
+    expect(find.text('Harimau'), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_outlined), findsNothing);
+  });
 
   testWidgets('shows placeholder text when description is empty', (
     tester,
@@ -69,9 +81,7 @@ void main() {
     expect(find.text('🐄'), findsOneWidget);
   });
 
-  testWidgets('Lihat AR button triggers route push via navigator', (
-    tester,
-  ) async {
+  testWidgets('AR button triggers route push via navigator', (tester) async {
     final observer = MockNavigatorObserver();
     registerFallbackValue(
       MaterialPageRoute<void>(builder: (_) => const SizedBox()),
@@ -79,7 +89,8 @@ void main() {
 
     await tester.pumpWidget(_buildScreen(_fullCard, observer: observer));
 
-    await tester.tap(find.text('Lihat AR'));
+    await tester.ensureVisible(find.text('Hidupkan dengan AR'));
+    await tester.tap(find.text('Hidupkan dengan AR'));
     await tester.pump();
 
     verify(

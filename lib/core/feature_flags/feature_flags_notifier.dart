@@ -13,6 +13,23 @@ class FeatureFlag {
   // Midtrans as Google Play's User Choice Billing alternative. Off unless
   // explicitly enabled — see FeatureFlagsNotifier.failClosed.
   static const String alternativeBilling = 'alternative_billing';
+  // Tumbuh Kembang: the Tumbuh tab and the Beranda growth card. Off unless
+  // enabled, so an app talking to a backend without the growth API never
+  // shows it.
+  static const String growthTracking = 'growth_tracking';
+  // Belajar Huruf: the Huruf card on Belajar and the Beranda "Lanjutkan
+  // belajar" row. Off unless enabled, like growth tracking.
+  static const String belajarHuruf = 'belajar_huruf';
+  // Belajar Angka: the Angka card on Belajar and on the Beranda "Lanjutkan
+  // belajar" row. Off unless enabled, like Huruf.
+  static const String belajarAngka = 'belajar_angka';
+  // Kartu AR and Dongeng cards on Belajar. On unless the backend says off,
+  // since both cards predate their flags.
+  static const String belajarKartuAr = 'belajar_kartu_ar';
+  static const String belajarDongeng = 'belajar_dongeng';
+  // Keranjang Belanja: the cart buttons, header badge and cart screen.
+  // Off unless enabled, so builds never show a cart the backend refuses.
+  static const String cart = 'cart';
 }
 
 /// Holds the backoffice-controlled feature switches.
@@ -34,7 +51,13 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   /// Flags that must default to off when unknown, because defaulting to on
   /// would re-open something only allowed when explicitly enabled — Midtrans
   /// is only permitted alongside Google Play under User Choice Billing.
-  static const Set<String> failClosed = {FeatureFlag.alternativeBilling};
+  static const Set<String> failClosed = {
+    FeatureFlag.alternativeBilling,
+    FeatureFlag.growthTracking,
+    FeatureFlag.belajarHuruf,
+    FeatureFlag.belajarAngka,
+    FeatureFlag.cart,
+  };
 
   bool isEnabled(String key) => _flags[key] ?? !failClosed.contains(key);
 
@@ -42,6 +65,12 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get qrScanEnabled => isEnabled(FeatureFlag.qrScan);
   bool get alternativeBillingEnabled =>
       isEnabled(FeatureFlag.alternativeBilling);
+  bool get growthTrackingEnabled => isEnabled(FeatureFlag.growthTracking);
+  bool get belajarHurufEnabled => isEnabled(FeatureFlag.belajarHuruf);
+  bool get belajarAngkaEnabled => isEnabled(FeatureFlag.belajarAngka);
+  bool get belajarKartuArEnabled => isEnabled(FeatureFlag.belajarKartuAr);
+  bool get belajarDongengEnabled => isEnabled(FeatureFlag.belajarDongeng);
+  bool get cartEnabled => isEnabled(FeatureFlag.cart);
 
   Future<void> loadCached() async {
     try {

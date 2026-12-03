@@ -37,7 +37,7 @@ class CollectionBlocHandler extends Bloc<CollectionEvent, CollectionState> {
         ),
       );
     } catch (_) {
-      emit(CollectionError('Gagal memuat koleksi kartu AR. Coba lagi.'));
+      emit(CollectionError('Koleksi kartu AR belum bisa dimuat.'));
     }
   }
 

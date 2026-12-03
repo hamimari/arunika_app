@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:math' show max;
 
+import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/data/models/response/dongeng_page.dart';
 import 'package:arunika_app/data/models/response/dongeng_response.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
@@ -11,9 +11,17 @@ import 'package:arunika_app/presentation/screens/dongeng/detail/page_curl/page_t
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:arunika_app/core/media/media_cache.dart';
+
+// Palette of the reader design.
+const _ink = Color(0xFF231A14);
+const _inkSoft = Color(0xFF6E625A);
+const _audioPill = Color(0xFFEFE5FA);
+const _audioInk = Color(0xFF5B2A86);
+const _trackIdle = Color(0xFFEDE3D8);
+const _disabledIcon = Color(0xFFB9B0A8);
 
 class DongengDetailScreen extends StatefulWidget {
   final DongengResponse dongeng;
@@ -48,7 +56,7 @@ class _DongengDetailScreenState extends State<DongengDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.warmPage,
       body: BlocBuilder<DongengDetailBloc, DongengDetailState>(
         builder: (context, state) {
           if (state.pages.isNotEmpty) {
@@ -62,7 +70,7 @@ class _DongengDetailScreenState extends State<DongengDetailScreen> {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Landscape page reader
+// Landscape page reader: picture on the left, text panel on the right
 // ══════════════════════════════════════════════════════════════════════════════
 
 class _PageReaderView extends StatefulWidget {
@@ -76,19 +84,24 @@ class _PageReaderView extends StatefulWidget {
 }
 
 class _PageReaderViewState extends State<_PageReaderView> {
-  bool _showSubtitle = true;
+  bool _showText = true;
   final _curlKey = GlobalKey<PageCurlState>();
 
   late final AudioPlayer _audioPlayer = AudioPlayer();
   StreamSubscription<PlayerState>? _playerStateSub;
   bool _isPlaying = false;
+  // URL currently loaded in the player, so "Putar suara" after a pause
+  // resumes instead of restarting.
+  String? _loadedAudioUrl;
 
   @override
   void initState() {
     super.initState();
     _playerStateSub = _audioPlayer.playerStateStream.listen((ps) {
-      if (ps.processingState == ProcessingState.completed && mounted) {
-        setState(() => _isPlaying = false);
+      final playing =
+          ps.playing && ps.processingState != ProcessingState.completed;
+      if (mounted && playing != _isPlaying) {
+        setState(() => _isPlaying = playing);
       }
     });
   }
@@ -104,6 +117,7 @@ class _PageReaderViewState extends State<_PageReaderView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.state.currentPageIndex != widget.state.currentPageIndex) {
       _audioPlayer.stop();
+      _loadedAudioUrl = null;
       setState(() => _isPlaying = false);
       _precacheNeighbours();
     }
@@ -131,19 +145,27 @@ class _PageReaderViewState extends State<_PageReaderView> {
   }
 
   Future<void> _toggleAudio(String audioUrl) async {
-    if (_isPlaying) {
-      await _audioPlayer.stop();
-      setState(() => _isPlaying = false);
-    } else {
-      setState(() => _isPlaying = true);
-      try {
-        await MediaCache.setAudioUrl(_audioPlayer, audioUrl);
-        await _audioPlayer.play();
-      } catch (_) {
-        if (mounted) setState(() => _isPlaying = false);
+    try {
+      if (_isPlaying) {
+        await _audioPlayer.pause();
+        return;
       }
+      if (_loadedAudioUrl != audioUrl) {
+        await MediaCache.setAudioUrl(_audioPlayer, audioUrl);
+        _loadedAudioUrl = audioUrl;
+      } else if (_audioPlayer.processingState == ProcessingState.completed) {
+        await _audioPlayer.seek(Duration.zero);
+      }
+      await _audioPlayer.play();
+    } catch (_) {
+      _loadedAudioUrl = null;
+      if (mounted) setState(() => _isPlaying = false);
     }
   }
+
+  void _turn(TurnDirection d) => _curlKey.currentState?.turn(d);
+
+  void _toggleText() => setState(() => _showText = !_showText);
 
   @override
   Widget build(BuildContext context) {
@@ -152,197 +174,435 @@ class _PageReaderViewState extends State<_PageReaderView> {
     final totalPages = state.pages.length;
     final hasAudio = page.audioUrl.isNotEmpty;
 
-    // Respect device safe-area insets so nav buttons are never clipped by
-    // notches, rounded corners, or system UI on narrow screens.
-    final safeArea = MediaQuery.of(context).padding;
-    final leftInset = max(12.0, safeArea.left + 8.0);
-    final rightInset = max(12.0, safeArea.right + 8.0);
+    final header = _ReaderHeader(
+      title: widget.dongeng.title,
+      subtitle: 'Halaman ${state.currentPageIndex + 1} dari $totalPages',
+      showText: _showText,
+      onToggleText: _toggleText,
+    );
+    final prevButton = _NavButton(
+      icon: Icons.chevron_left_rounded,
+      semanticLabel: 'Halaman sebelumnya',
+      enabled: !state.isFirstPage,
+      filled: false,
+      onTap: () => _turn(TurnDirection.backward),
+    );
+    final nextButton = _NavButton(
+      icon: Icons.chevron_right_rounded,
+      semanticLabel: 'Halaman berikutnya',
+      enabled: !state.isLastPage,
+      filled: true,
+      onTap: () => _turn(TurnDirection.forward),
+    );
+    final controls = _ReaderControls(
+      prevButton: prevButton,
+      nextButton: nextButton,
+      hasAudio: hasAudio,
+      isPlaying: _isPlaying,
+      onAudio: () => _toggleAudio(page.audioUrl),
+    );
 
-    return Stack(
-      children: [
-        // ── Full-bleed image, turned with a page curl ─────────────────────
-        Positioned.fill(
-          child: PageCurl(
-            key: _curlKey,
-            pageCount: totalPages,
-            index: state.currentPageIndex,
-            pageBuilder: (_, i) => _PageImage(page: state.pages[i]),
-            onTurned: (d) => context.read<DongengDetailBloc>().add(
-              d == TurnDirection.forward ? NextPage() : PreviousPage(),
-            ),
-          ),
-        ),
+    // The same PageCurl (same key) is used in both layouts so the page-turn
+    // state survives toggling the text panel.
+    final curl = PageCurl(
+      key: _curlKey,
+      pageCount: totalPages,
+      index: state.currentPageIndex,
+      pageBuilder: (_, i) => _PageImage(page: state.pages[i]),
+      onTurned: (d) => context.read<DongengDetailBloc>().add(
+        d == TurnDirection.forward ? NextPage() : PreviousPage(),
+      ),
+    );
 
-        // ── Top gradient — back button + title ────────────────────────────
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.55),
-                  Colors.transparent,
+    if (!_showText) {
+      // Picture fills the whole screen, edge to edge; header floats at the
+      // top, prev/next sit at the far left/right, audio at the bottom.
+      return Stack(
+        children: [
+          Positioned.fill(child: curl),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Stack(
+                children: [
+                  Positioned(left: 0, top: 0, right: 0, child: header),
+                  Align(alignment: Alignment.centerLeft, child: prevButton),
+                  Align(alignment: Alignment.centerRight, child: nextButton),
+                  if (hasAudio)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SizedBox(
+                        width: 200,
+                        child: _AudioButton(
+                          isPlaying: _isPlaying,
+                          onTap: () => _toggleAudio(page.audioUrl),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 4, 16, 24),
-                child: Row(
-                  children: [
-                    const BackButton(color: Colors.white),
-                    Expanded(
-                      child: Text(
-                        widget.dongeng.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          shadows: [
-                            Shadow(color: Colors.black54, blurRadius: 6),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      );
+    }
+
+    final picture = ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: curl,
+    );
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final panelWidth = (constraints.maxWidth * 0.38)
+                .clamp(260.0, 380.0)
+                .toDouble();
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: picture),
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: panelWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      const SizedBox(height: 10),
+                      Expanded(child: _TextCard(page: page)),
+                      const SizedBox(height: 12),
+                      _PageProgress(
+                        current: state.currentPageIndex,
+                        total: totalPages,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        // ── Left prev button ──────────────────────────────────────────────
-        Positioned(
-          left: leftInset,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: _SideNavButton(
-              icon: Icons.arrow_back_ios_rounded,
-              enabled: !state.isFirstPage,
-              onTap: () =>
-                  _curlKey.currentState?.turn(TurnDirection.backward),
-            ),
-          ),
-        ),
-
-        // ── Right next button ─────────────────────────────────────────────
-        Positioned(
-          right: rightInset,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: _SideNavButton(
-              icon: Icons.arrow_forward_ios_rounded,
-              enabled: !state.isLastPage,
-              onTap: () => _curlKey.currentState?.turn(TurnDirection.forward),
-            ),
-          ),
-        ),
-
-        // ── Bottom: subtitle + controls ───────────────────────────────────
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Subtitle overlay (toggleable, fades in/out)
-              IgnorePointer(
-                ignoring: !_showSubtitle,
-                child: AnimatedOpacity(
-                  opacity: _showSubtitle ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 250),
-                  child: Container(
-                    width: double.infinity,
-                    color: Colors.black.withValues(alpha: 0.65),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 72,
-                      vertical: 8,
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: Text(
-                        page.text,
-                        key: ValueKey(page.id),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
+                      const SizedBox(height: 10),
+                      controls,
+                    ],
                   ),
                 ),
-              ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
 
-              // Controls bar
-              Container(
-                color: Colors.black.withValues(alpha: 0.5),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
+// ── Header: back, title + page, text-panel toggle ────────────────────────────
+
+class _ReaderHeader extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool showText;
+  final VoidCallback onToggleText;
+
+  const _ReaderHeader({
+    required this.title,
+    required this.subtitle,
+    required this.showText,
+    required this.onToggleText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.poppins(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _ink,
+            height: 1.3,
+          ),
+        ),
+        Text(
+          subtitle,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            color: _inkSoft,
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+
+    return Row(
+      children: [
+        _CircleButton(
+          icon: Icons.arrow_back_ios_new_rounded,
+          semanticLabel: 'Kembali',
+          onTap: () => Navigator.maybePop(context),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: showText
+              ? titleBlock
+              // Over the picture the title needs its own backing to stay
+              // readable.
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
+                      horizontal: 14,
+                      vertical: 4,
                     ),
-                    child: Row(
-                      children: [
-                        AnimatedSmoothIndicator(
-                          activeIndex: state.currentPageIndex,
-                          count: totalPages,
-                          effect: const WormEffect(
-                            dotWidth: 7,
-                            dotHeight: 7,
-                            activeDotColor: Colors.orange,
-                            dotColor: Colors.white38,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          '${state.currentPageIndex + 1} / $totalPages',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (hasAudio) ...[
-                          _ControlButton(
-                            icon: _isPlaying
-                                ? Icons.stop_rounded
-                                : Icons.volume_up_rounded,
-                            active: _isPlaying,
-                            onTap: () => _toggleAudio(page.audioUrl),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        _ControlButton(
-                          icon: _showSubtitle
-                              ? Icons.subtitles_rounded
-                              : Icons.subtitles_off_rounded,
-                          active: _showSubtitle,
-                          onTap: () =>
-                              setState(() => _showSubtitle = !_showSubtitle),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      color: AppColors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(16),
                     ),
+                    child: titleBlock,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 10),
+        _CircleButton(
+          icon: showText ? Icons.fullscreen_rounded : Icons.notes_rounded,
+          semanticLabel: showText ? 'Sembunyikan teks' : 'Tampilkan teks',
+          onTap: onToggleText,
+        ),
+      ],
+    );
+  }
+}
+
+// ── Story text card ──────────────────────────────────────────────────────────
+
+class _TextCard extends StatelessWidget {
+  final DongengPage page;
+  const _TextCard({required this.page});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topLeft,
+            children: [...previous, if (current != null) current],
+          ),
+          child: Text(
+            page.text,
+            key: ValueKey(page.id),
+            style: GoogleFonts.poppins(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: _ink,
+              height: 1.75,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Segmented page progress ─────────────────────────────────────────────────
+
+class _PageProgress extends StatelessWidget {
+  final int current;
+  final int total;
+
+  const _PageProgress({required this.current, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (var i = 0; i < total; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                height: 5,
+                decoration: BoxDecoration(
+                  color: i <= current ? AppColors.ctaRust : _trackIdle,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── Prev / audio / next ─────────────────────────────────────────────────────
+
+class _ReaderControls extends StatelessWidget {
+  final Widget prevButton;
+  final Widget nextButton;
+  final bool hasAudio;
+  final bool isPlaying;
+  final VoidCallback onAudio;
+
+  const _ReaderControls({
+    required this.prevButton,
+    required this.nextButton,
+    required this.hasAudio,
+    required this.isPlaying,
+    required this.onAudio,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        prevButton,
+        const SizedBox(width: 10),
+        Expanded(
+          child: hasAudio
+              ? _AudioButton(isPlaying: isPlaying, onTap: onAudio)
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(width: 10),
+        nextButton,
+      ],
+    );
+  }
+}
+
+class _AudioButton extends StatelessWidget {
+  final bool isPlaying;
+  final VoidCallback onTap;
+
+  const _AudioButton({required this.isPlaying, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: _audioPill,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                size: 20,
+                color: _audioInk,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  isPlaying ? 'Jeda suara' : 'Putar suara',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: _audioInk,
+                    height: 1.2,
                   ),
                 ),
               ),
             ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  final IconData icon;
+  final String semanticLabel;
+  final bool enabled;
+  final bool filled;
+  final VoidCallback onTap;
+
+  const _NavButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.enabled,
+    required this.filled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg;
+    final Color fg;
+    if (filled) {
+      bg = enabled
+          ? AppColors.ctaRust
+          : AppColors.ctaRust.withValues(alpha: 0.35);
+      fg = Colors.white;
+    } else {
+      bg = AppColors.white;
+      fg = enabled ? _ink : _disabledIcon;
+    }
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      child: Material(
+        color: bg,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? onTap : null,
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: Icon(icon, size: 30, color: fg),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  const _CircleButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: AppColors.white,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 20, color: _ink),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -364,9 +624,9 @@ class _PageImage extends StatelessWidget {
       loadingBuilder: (_, child, progress) => progress == null
           ? child
           : const ColoredBox(
-              color: Colors.black,
+              color: AppColors.creamCard,
               child: Center(
-                child: CircularProgressIndicator(color: Colors.orange),
+                child: CircularProgressIndicator(color: AppColors.ctaRust),
               ),
             ),
       errorBuilder: (_, __, ___) => Container(
@@ -376,72 +636,6 @@ class _PageImage extends StatelessWidget {
           size: 64,
           color: Colors.orange,
         ),
-      ),
-    );
-  }
-}
-
-// ── Side navigation arrow ─────────────────────────────────────────────────────
-
-class _SideNavButton extends StatelessWidget {
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _SideNavButton({
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: enabled ? 0.85 : 0.2,
-      duration: const Duration(milliseconds: 200),
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: 0.45),
-            border: Border.all(color: Colors.white24),
-          ),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Small icon button for the bottom bar ─────────────────────────────────────
-
-class _ControlButton extends StatelessWidget {
-  final IconData icon;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _ControlButton({
-    required this.icon,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(7),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: active
-              ? Colors.orange.withValues(alpha: 0.85)
-              : Colors.white.withValues(alpha: 0.15),
-        ),
-        child: Icon(icon, color: Colors.white, size: 20),
       ),
     );
   }
@@ -484,32 +678,49 @@ class _NoContentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return SafeArea(
+      child: Stack(
         children: [
-          const BackButton(color: Colors.white),
-          Image(
-            image: MediaCache.image(dongeng.imageUrl),
-            height: 140,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) =>
-                const Icon(Icons.book, size: 64, color: Colors.orange),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            dongeng.title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.orange,
+          Positioned(
+            left: 14,
+            top: 14,
+            child: _CircleButton(
+              icon: Icons.arrow_back_ios_new_rounded,
+              semanticLabel: 'Kembali',
+              onTap: () => Navigator.maybePop(context),
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Konten dongeng belum tersedia.',
-            style: TextStyle(fontSize: 14, color: Colors.grey),
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image(
+                  image: MediaCache.image(dongeng.imageUrl),
+                  height: 140,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.book,
+                    size: 64,
+                    color: AppColors.ctaRust,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  dongeng.title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Konten dongeng belum tersedia.',
+                  style: GoogleFonts.poppins(fontSize: 14, color: _inkSoft),
+                ),
+              ],
+            ),
           ),
         ],
       ),

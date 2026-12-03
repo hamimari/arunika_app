@@ -5,6 +5,9 @@ import 'package:arunika_app/data/api/category_api.dart';
 import 'package:arunika_app/data/api/dongeng_history_api.dart';
 import 'package:arunika_app/data/api/fairy_tales_api.dart';
 import 'package:arunika_app/data/api/feature_flag_api.dart';
+import 'package:arunika_app/data/api/growth_api.dart';
+import 'package:arunika_app/data/api/angka_api.dart';
+import 'package:arunika_app/data/api/huruf_api.dart';
 import 'package:arunika_app/data/api/notification_api.dart';
 import 'package:arunika_app/data/api/order_api.dart';
 import 'package:arunika_app/data/api/play_billing_api.dart';
@@ -16,6 +19,9 @@ import 'package:arunika_app/data/repositories/banner_repository.dart';
 import 'package:arunika_app/data/repositories/category_repository.dart';
 import 'package:arunika_app/data/repositories/dongeng_history_repository.dart';
 import 'package:arunika_app/data/repositories/fairy_tales_repository.dart';
+import 'package:arunika_app/data/repositories/growth_repository.dart';
+import 'package:arunika_app/data/repositories/angka_repository.dart';
+import 'package:arunika_app/data/repositories/huruf_repository.dart';
 import 'package:arunika_app/data/repositories/order_repository.dart';
 import 'package:arunika_app/data/repositories/premium_pack_repository.dart';
 import 'package:arunika_app/data/repositories/profile_loader.dart';
@@ -28,6 +34,8 @@ import 'package:arunika_app/services/push_notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
+import 'package:arunika_app/data/api/cart_api.dart';
+import 'package:arunika_app/core/cart/cart_notifier.dart';
 
 final locator = GetIt.instance;
 
@@ -49,8 +57,16 @@ void setupLocator() {
   );
   locator.registerLazySingleton(() => PremiumPackRepository(PremiumPackApi()));
   locator.registerLazySingleton(() => OrderRepository(OrderApi()));
+  locator.registerLazySingleton(() => GrowthRepository(GrowthApi()));
+  locator.registerLazySingleton(() => HurufRepository(HurufApi()));
+  locator.registerLazySingleton(() => AngkaRepository(AngkaApi()));
   locator.registerLazySingleton(
-    () => ProfileLoader(locator<UserRepository>(), locator<AuthNotifier>()),
+    () => ProfileLoader(
+      locator<UserRepository>(),
+      locator<AuthNotifier>(),
+      onLoaded: (profile) =>
+          locator<CartNotifier>().setSubscribed(profile.isSubscribed),
+    ),
   );
   locator.registerLazySingleton(() => PlayBillingApi());
   locator.registerLazySingleton<BillingService>(
@@ -61,6 +77,14 @@ void setupLocator() {
     ),
   );
   locator.registerLazySingleton(() => FeatureFlagsNotifier(FeatureFlagApi()));
+  locator.registerLazySingleton(() => CartApi());
+  locator.registerLazySingleton(
+    () => CartNotifier(
+      locator<CartApi>(),
+      locator<FeatureFlagsNotifier>(),
+      locator<AuthNotifier>(),
+    ),
+  );
   locator.registerLazySingleton(
     () => PushNotificationService(
       FirebaseMessaging.instance,

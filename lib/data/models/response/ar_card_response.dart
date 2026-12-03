@@ -20,6 +20,8 @@ class ArCardResponse {
   final int? priceIdr;
   // Google Play SKU of the linked product — needed to buy it via Play.
   final String? playProductId;
+  // What Google Play charges, tax included, as last synced by the backend.
+  final int? playPriceGrossIdr;
   // Display-only promotional strike price; null when no promo is running.
   final int? strikePriceIdr;
   final int? discountPercent;
@@ -49,6 +51,7 @@ class ArCardResponse {
     this.productId,
     this.priceIdr,
     this.playProductId,
+    this.playPriceGrossIdr,
     this.strikePriceIdr,
     this.discountPercent,
     this.promoEndsAt,
@@ -89,6 +92,7 @@ class ArCardResponse {
       productId: json['product_id'] as String?,
       priceIdr: (json['price_idr'] as num?)?.toInt(),
       playProductId: json['play_product_id'] as String?,
+      playPriceGrossIdr: (json['play_price_gross_idr'] as num?)?.toInt(),
       strikePriceIdr: (json['strike_price_idr'] as num?)?.toInt(),
       discountPercent: (json['discount_percent'] as num?)?.toInt(),
       promoEndsAt: parseOptionalDate(json['promo_ends_at']),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:arunika_app/data/models/purchasable_item.dart';
@@ -191,7 +192,9 @@ void main() {
     expect(find.textContaining('Harga normal'), findsNothing);
   });
 
-  testWidgets('when packages fail the item can still be paid for', (tester) async {
+  testWidgets('when packages fail the item can still be paid for', (
+    tester,
+  ) async {
     when(() => packs.fetchPacks()).thenThrow(Exception('offline'));
     await pumpPayment(tester, _card);
 
@@ -236,7 +239,11 @@ void main() {
     );
     await pumpPayment(tester, PurchasableItem.fromPackage(_bulanan));
 
-    expect(find.text('Paket Hutan'), findsNothing, reason: 'subscriptions only');
+    expect(
+      find.text('Paket Hutan'),
+      findsNothing,
+      reason: 'subscriptions only',
+    );
     expect(
       tester
           .widget<Text>(find.byKey(const Key('payment-summary-renewal')))
@@ -293,12 +300,19 @@ void main() {
     );
     await pumpPayment(tester, unmappedCard);
 
-    expect(find.text('Paket Lama'), findsNothing, reason: 'unmapped package hidden');
+    expect(
+      find.text('Paket Lama'),
+      findsNothing,
+      reason: 'unmapped package hidden',
+    );
     expect(find.text('Belum tersedia di perangkat ini'), findsOneWidget);
     expect(find.byKey(const Key('payment-not-available')), findsOneWidget);
     expect(find.text('Bayar Sekarang 🔒'), findsNothing);
-    expect(find.byKey(const Key('payment-summary-savings')), findsNothing,
-        reason: 'no promo pitch for something that can\'t be bought');
+    expect(
+      find.byKey(const Key('payment-summary-savings')),
+      findsNothing,
+      reason: 'no promo pitch for something that can\'t be bought',
+    );
 
     // A mapped package can still be chosen and bought instead.
     await tester.tap(find.byKey(const Key('payment-option-pkg-hutan')));
@@ -334,7 +348,9 @@ void main() {
         await tester.tap(find.text('Bayar Sekarang 🔒'));
         await tester.pumpAndSettle();
 
-        final shown = tester.widget<Text>(find.byKey(const Key('payment-error')));
+        final shown = tester.widget<Text>(
+          find.byKey(const Key('payment-error')),
+        );
         expect(shown.data, contains(entry.value));
         expect(find.textContaining('Gagal memuat halaman'), findsNothing);
         // The button comes back, so the user can retry.
@@ -350,5 +366,20 @@ void main() {
 
       expect(find.byKey(const Key('payment-error')), findsNothing);
     });
+  });
+
+  testWidgets('loading placeholders have distinct keys', (tester) async {
+    // Shared keys broke the list when it rebuilt while loading.
+    final pending = Completer<List<PremiumPack>>();
+    when(() => packs.fetchPacks()).thenAnswer((_) => pending.future);
+
+    await pumpPayment(tester, _card);
+    for (var i = 0; i < 3; i++) {
+      expect(find.byKey(Key('payment-packages-loading-$i')), findsOneWidget);
+    }
+
+    pending.complete([_hutan, _bulanan]);
+    await tester.pumpAndSettle();
+    expect(find.text('Paket Hutan'), findsOneWidget);
   });
 }

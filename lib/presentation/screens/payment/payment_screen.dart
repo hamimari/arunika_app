@@ -369,7 +369,7 @@ class _OptionList extends StatelessWidget {
         if (options.packagesLoading)
           for (var i = 0; i < 3; i++)
             Container(
-              key: const Key('payment-packages-loading'),
+              key: Key('payment-packages-loading-$i'),
               margin: const EdgeInsets.only(bottom: 12),
               height: 84,
               decoration: BoxDecoration(

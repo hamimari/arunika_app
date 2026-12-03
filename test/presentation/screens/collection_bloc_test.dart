@@ -182,7 +182,7 @@ void main() {
         isA<CollectionError>().having(
           (s) => s.message,
           'message',
-          contains('Gagal'),
+          contains('belum bisa dimuat'),
         ),
       ],
     );

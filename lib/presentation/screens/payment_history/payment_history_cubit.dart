@@ -56,7 +56,7 @@ class PaymentHistoryState extends Equatable {
 
 class PaymentHistoryCubit extends Cubit<PaymentHistoryState> {
   static const int perPage = 20;
-  static const String loadError = 'Gagal memuat riwayat pembayaran. Coba lagi.';
+  static const String loadError = 'Riwayat pembayaran belum bisa dimuat.';
 
   final OrderRepository _repository;
 

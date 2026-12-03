@@ -16,6 +16,8 @@ class PremiumPack {
   // package isn't purchasable via Google Play Billing yet — the purchase
   // flow falls back to the existing Midtrans checkout for it.
   final String? playProductId;
+  // What Google Play charges, tax included, as last synced by the backend.
+  final int? playPriceGrossIdr;
   // Subscription length; null for content packages.
   final int? durationDays;
   // Display-only promotional strike price; null when no promo is running.
@@ -33,6 +35,7 @@ class PremiumPack {
     this.isActive = true,
     this.type = 'content',
     this.playProductId,
+    this.playPriceGrossIdr,
     this.durationDays,
     this.strikePriceIdr,
     this.discountPercent,
@@ -50,6 +53,7 @@ class PremiumPack {
       isActive: (json['is_active'] as bool?) ?? true,
       type: json['type'] as String? ?? 'content',
       playProductId: json['play_product_id'] as String?,
+      playPriceGrossIdr: (json['play_price_gross_idr'] as num?)?.toInt(),
       durationDays: (json['duration_days'] as num?)?.toInt(),
       strikePriceIdr: (json['strike_price_idr'] as num?)?.toInt(),
       discountPercent: (json['discount_percent'] as num?)?.toInt(),

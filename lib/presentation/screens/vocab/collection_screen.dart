@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
+import 'package:arunika_app/core/cart/cart_notifier.dart';
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/data/models/cart.dart';
+import 'package:arunika_app/presentation/screens/cart/cart_widgets.dart';
 import 'package:arunika_app/data/models/purchasable_item.dart';
 import 'package:arunika_app/data/models/response/ar_card_category.dart';
 import 'package:arunika_app/data/models/response/ar_card_response.dart';
@@ -13,12 +17,14 @@ import 'package:arunika_app/presentation/screens/vocab/ar_card_detail_screen.dar
 import 'package:arunika_app/presentation/screens/vocab/collection_bloc.dart';
 import 'package:arunika_app/presentation/screens/widgets/category_dropdowns.dart';
 import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
+import 'package:arunika_app/presentation/screens/widgets/header_icon_button.dart';
 import 'package:arunika_app/presentation/screens/widgets/login_required_dialog.dart';
 import 'package:arunika_app/presentation/screens/widgets/ownership_filter_sheet.dart';
 import 'package:arunika_app/presentation/screens/widgets/price_tag.dart';
 import 'package:arunika_app/presentation/screens/vocab/collection_bloc_handler.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/core/media/media_cache.dart';
+import 'package:go_router/go_router.dart';
 
 CategoryOption _fromArCardCategory(ArCardCategory c) => CategoryOption(
   id: c.id,
@@ -30,13 +36,6 @@ CategoryOption _fromArCardCategory(ArCardCategory c) => CategoryOption(
 class CollectionScreen extends StatelessWidget {
   final String? initialCategoryId;
   const CollectionScreen({super.key, this.initialCategoryId});
-
-  /// Set this from outside to filter the collection tab by category and then
-  /// call [MainShell.shellKey.currentState?.switchTab(MainShellTab.collection)].
-  /// The value is consumed once and reset to null automatically.
-  static final ValueNotifier<String?> externalCategoryFilter = ValueNotifier(
-    null,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -59,24 +58,20 @@ class _CollectionView extends StatefulWidget {
 class _CollectionViewState extends State<_CollectionView> {
   bool _isSearching = false;
   final _searchController = TextEditingController();
+  final _cart = locator<CartNotifier>();
 
   @override
   void initState() {
     super.initState();
-    CollectionScreen.externalCategoryFilter.addListener(_onExternalFilter);
+    // A paid cart order unlocks cards; reload so they show as owned.
+    _cart.grants.addListener(_reload);
   }
 
-  void _onExternalFilter() {
-    final catId = CollectionScreen.externalCategoryFilter.value;
-    if (catId != null && mounted) {
-      context.read<CollectionBlocHandler>().add(FilterByCategory(catId));
-      CollectionScreen.externalCategoryFilter.value = null;
-    }
-  }
+  void _reload() => context.read<CollectionBlocHandler>().add(LoadArCards());
 
   @override
   void dispose() {
-    CollectionScreen.externalCategoryFilter.removeListener(_onExternalFilter);
+    _cart.grants.removeListener(_reload);
     _searchController.dispose();
     super.dispose();
   }
@@ -200,18 +195,21 @@ class _CollectionViewState extends State<_CollectionView> {
                       ),
                     );
                   }
-                  return GridView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          mainAxisExtent: 276,
-                        ),
-                    itemCount: cards.length,
-                    itemBuilder: (_, i) => _ArCardItem(card: cards[i]),
+                  return ListenableBuilder(
+                    listenable: _cart,
+                    builder: (context, _) => GridView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 14,
+                        // Room for "Di keranjang · Lihat" under the buttons.
+                        mainAxisExtent: _cart.enabled ? 296 : 276,
+                      ),
+                      itemCount: cards.length,
+                      itemBuilder: (_, i) => _ArCardItem(card: cards[i]),
+                    ),
                   );
                 }
                 return const SizedBox.shrink();
@@ -227,6 +225,16 @@ class _CollectionViewState extends State<_CollectionView> {
     return Row(
       key: const ValueKey('title'),
       children: [
+        // Opened from the Belajar hub (or the /koleksi route): back returns.
+        if (Navigator.of(context).canPop()) ...[
+          HeaderIconButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            semanticLabel: 'Kembali',
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,29 +249,26 @@ class _CollectionViewState extends State<_CollectionView> {
             ],
           ),
         ),
-        GestureDetector(
-          onTap: () => setState(() => _isSearching = true),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.search_rounded,
-              color: AppColors.primaryOrange,
-              size: 22,
-            ),
-          ),
+        // QR scan moved here from the bottom navigation.
+        ListenableBuilder(
+          listenable: locator<FeatureFlagsNotifier>(),
+          builder: (context, _) => locator<FeatureFlagsNotifier>().qrScanEnabled
+              ? Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: HeaderIconButton(
+                    icon: Icons.qr_code_scanner_rounded,
+                    semanticLabel: 'Scan kartu AR',
+                    onTap: () => context.push('/ar-scan'),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
+        HeaderIconButton(
+          icon: Icons.search_rounded,
+          semanticLabel: 'Cari kartu',
+          onTap: () => setState(() => _isSearching = true),
+        ),
+        const CartHeaderButton(),
       ],
     );
   }
@@ -338,10 +343,11 @@ class _ArCardItem extends StatelessWidget {
   void _onTap(BuildContext context) {
     final isLoggedIn = locator<AuthNotifier>().isLoggedIn;
     if (card.isUnlocked) {
-      Navigator.push(
+      // Root navigator: the detail page covers the bottom nav bar.
+      Navigator.of(
         context,
-        MaterialPageRoute(builder: (_) => ArCardDetailScreen(card: card)),
-      );
+        rootNavigator: true,
+      ).push(MaterialPageRoute(builder: (_) => ArCardDetailScreen(card: card)));
     } else if (!isLoggedIn) {
       showLoginRequiredDialog(context, featureLabel: 'koleksi kartu AR');
     } else {
@@ -353,6 +359,7 @@ class _ArCardItem extends StatelessWidget {
         contentType: PurchasedContentType.arCard,
         subtitle: 'Akses ke kartu AR ${card.title ?? ''}'.trim(),
         playProductId: card.playProductId,
+        playPriceGrossIdr: card.playPriceGrossIdr,
         strikePriceIdr: card.strikePriceIdr,
         discountPercent: card.discountPercent,
         promoEndsAt: card.promoEndsAt,
@@ -369,6 +376,18 @@ class _ArCardItem extends StatelessWidget {
     final owned = !locked && card.productId != null;
     final onPromo =
         locked && card.strikePriceIdr != null && card.discountPercent != null;
+    // Paid, sold singly and not owned: it can also go in the cart.
+    final cartItem = locked && card.productId != null && card.priceIdr != null
+        ? CartItem(
+            productId: card.productId!,
+            type: CartItemType.arCard,
+            contentId: card.id ?? '',
+            title: card.title ?? 'Kartu AR',
+            imageUrl: card.imageUrl,
+            priceIdr: card.priceIdr!,
+            strikePriceIdr: card.strikePriceIdr,
+          )
+        : null;
 
     return GestureDetector(
       onTap: () => _onTap(context),
@@ -478,47 +497,60 @@ class _ArCardItem extends StatelessWidget {
                           ),
                   ],
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 38,
-                    child: locked
-                        ? ElevatedButton.icon(
-                            onPressed: () => _onTap(context),
-                            icon: const Icon(
-                              Icons.shopping_cart_outlined,
-                              size: 18,
-                            ),
-                            label: const Text(AppStrings.btnBuy),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.ctaRust,
-                              foregroundColor: AppColors.white,
-                              elevation: 0,
-                              padding: EdgeInsets.zero,
-                              textStyle: AppTextStyles.buttonSmall,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                          )
-                        : OutlinedButton.icon(
-                            onPressed: () => _onTap(context),
-                            icon: const Icon(
-                              Icons.view_in_ar_rounded,
-                              size: 18,
-                            ),
-                            label: const Text(AppStrings.btnOpenAr),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.ctaRustSoft,
-                              foregroundColor: AppColors.ctaRust,
-                              side: const BorderSide(color: AppColors.ctaRust),
-                              padding: EdgeInsets.zero,
-                              textStyle: AppTextStyles.buttonSmall,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                          ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 38,
+                          child: locked
+                              ? ElevatedButton.icon(
+                                  onPressed: () => _onTap(context),
+                                  icon: const Icon(
+                                    Icons.shopping_cart_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text(AppStrings.btnBuy),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.ctaRust,
+                                    foregroundColor: AppColors.white,
+                                    elevation: 0,
+                                    padding: EdgeInsets.zero,
+                                    textStyle: AppTextStyles.buttonSmall,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                )
+                              : OutlinedButton.icon(
+                                  onPressed: () => _onTap(context),
+                                  icon: const Icon(
+                                    Icons.view_in_ar_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(AppStrings.btnOpenAr),
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: AppColors.ctaRustSoft,
+                                    foregroundColor: AppColors.ctaRust,
+                                    side: const BorderSide(
+                                      color: AppColors.ctaRust,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    textStyle: AppTextStyles.buttonSmall,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      if (cartItem != null) ...[
+                        const SizedBox(width: 8),
+                        CartToggleButton(item: cartItem),
+                      ],
+                    ],
                   ),
+                  if (cartItem != null)
+                    InCartLink(productId: cartItem.productId),
                 ],
               ),
             ),
