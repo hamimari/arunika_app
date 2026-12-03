@@ -10,8 +10,8 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [ ] 0.4 Assign approvers and reviewers in the backoffice (after `update-backoffice-roles`)
 
 ## 1. Backend: legacy badges out, new badges in (arunika-backend)
-- [ ] 1.1 Remove `models/badge.go`, `models/children_badges.go`, `services/badge_service.go` (+ test), `handlers/badge_handler.go`, `GET /badges`, `/admin/content/badges` routes and service methods, award calls in `tracing_service.go` / `counting_service.go`, `UserBadge` in account deletion, registry wiring
-- [ ] 1.2 New `badges` + `child_badges` models, `BadgeService.Evaluate` with rule types `nature_group_count`, `nature_card_finds`; unit tests
+- [x] 1.1 Remove `models/badge.go`, `models/children_badges.go`, `services/badge_service.go` (+ test), `handlers/badge_handler.go`, `GET /badges`, `/admin/content/badges` routes and service methods, award calls in `tracing_service.go` / `counting_service.go`, `UserBadge` in account deletion, registry wiring
+- [x] 1.2 New `badges` + `child_badges` models, `BadgeService.Evaluate` with rule types `nature_group_count`, `nature_card_finds`; unit tests
 
 ## 2. Backend data
 - [x] 2.1 `V72__tanya_alam_and_badges.sql`: drop `user_badges`, `badges`; new badge tables + seed; Tanya Alam enums and tables; `tanya_alam` flag (off); default `nature_settings`; group templates seed
@@ -28,9 +28,9 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [x] 3.5 Strictest safety incl. never-safe taxon rules and never-safe hint labels; unit tests per never-safe group and the bee / hover fly case
 - [x] 3.6 Content resolution (age fact set, curated vs template, audio URLs, blocklist, template counter); test that no provider text passes through
 - [x] 3.7 `FaceDetector` interface + `require_server_face_check` (off)
-- [ ] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 2g`, `cpus: 1.5`; VPS deploy; pinned model revision
-- [ ] 3.9 Go `bioclip` adapter; label-set rebuild when species go live / down; group prompts; recorded-response tests
-- [ ] 3.10 Stale-clip tracking for audio URLs (serving side done: a stale clip is never played; backoffice listing of stale clips comes with section 6)
+- [x] 3.8 `nature-clip` Python service (FastAPI, onnxruntime, BioCLIP 2 int8 / BioCLIP v1): export script, `/classify`, `/labels`, health; Dockerfile; docker-compose with `mem_limit: 2g`, `cpus: 1.5`; VPS deploy; pinned model revision
+- [x] 3.9 Go `bioclip` adapter; label-set rebuild when species go live / down; group prompts; recorded-response tests
+- [x] 3.10 Stale-clip tracking for audio URLs: a stale clip is never played, and the backoffice lists every unplayable clip under Mutu dan biaya
 
 ## 4. Backend app API
 - [x] 4.1 Routes under `/children/:childId/nature/*` with child-ownership check; `402 PURCHASE_REQUIRED` without an active Akses Premium subscription; `403 CONSENT_REQUIRED` without current `TANYA_ALAM` consent; `POST /nature/consent` called from the terms sheet on first open
@@ -41,40 +41,40 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [x] 4.6 `openapi.yaml` and contract tests
 
 ## 5. Backend backoffice API
-- [ ] 5.1 Species list, get, put (new version, audio URL HEAD check), submit (reviewer), approve (approver / admin, refused with stale or missing clips), audit log
-- [ ] 5.2 Look-alikes, AR card link, group templates (text + audio URLs)
-- [ ] 5.3 Writing queue and "Kurasi"
-- [ ] 5.4 Quality and cost aggregates
-- [ ] 5.5 Settings (routes, thresholds, limits, prices, Pl@ntNet plan, cost alert, missions, kill switch)
-- [ ] 5.6 Badges CRUD (reviewer edits, approver activates)
-- [ ] 5.7 Evaluation runs with dangerous-missed metric and calibration fit
-- [ ] 5.8 Tests and `openapi.yaml`
+- [x] 5.1 Species list, get, put (new version, audio URL HEAD check), submit (reviewer), approve (approver / admin, refused with stale or missing clips), audit log
+- [x] 5.2 Look-alikes, AR card link, group templates (text + audio URLs)
+- [x] 5.3 Writing queue and "Kurasi"
+- [x] 5.4 Quality and cost aggregates
+- [x] 5.5 Settings (routes, thresholds, limits, prices, Pl@ntNet plan, cost alert, missions, kill switch)
+- [x] 5.6 Badges CRUD (reviewer edits, approver activates)
+- [x] 5.7 Evaluation runs with dangerous-missed metric and calibration fit
+- [x] 5.8 Tests and `openapi.yaml`
 
 ## 6. Backoffice (arunika-backoffice)
-- [ ] 6.1 Remove the old `BadgesPage.tsx` and its API calls; new Lencana page
-- [ ] 6.2 "Tanya Alam" nav and routes
-- [ ] 6.3 Pustaka spesies
-- [ ] 6.4 Edit spesies (fields, 90-char counter, audio URL fields with play per clip and stale markers, look-alikes, AR card picker, live app preview, submit / approve by role)
-- [ ] 6.5 Templat grup, Antrean tulis, Mutu dan biaya, Pengaturan, Evaluasi
-- [ ] 6.6 Vitest per page; contract fixture synced; `make test-all`
+- [x] 6.1 Remove the old `BadgesPage.tsx` and its API calls; new Lencana page
+- [x] 6.2 "Tanya Alam" nav and routes
+- [x] 6.3 Pustaka spesies
+- [x] 6.4 Edit spesies (fields, 90-char counter, audio URL fields with play per clip and stale markers, look-alikes, AR card picker, live app preview, submit / approve by role)
+- [x] 6.5 Templat grup, Antrean tulis, Mutu dan biaya, Pengaturan, Evaluasi
+- [x] 6.6 Vitest per page; contract fixture synced; `make test-all`
 
 ## 7. App (arunika_app)
-- [ ] 7.1 Dependencies (`camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`), camera permission strings, APK size check
-- [ ] 7.2 `NatureApi`, models, `NatureRepository`, `X-Device-Id`, `tanya_alam` flag
-- [ ] 7.3 On-device checks in an isolate (face, blur / light, nature labels + hint labels, image prep); tests on a fixed image set
-- [ ] 7.4 `UploadQueue` and `JournalStore` (sqflite) with offline sync
-- [ ] 7.5 `CaptureCubit` and camera screen
-- [ ] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
-- [ ] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
-- [ ] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
-- [ ] 7.9 Locked preview for non-subscribers ("Minta Ayah atau Ibu"), parental gate then the existing Akses Premium screen; first-open terms screen with checkbox for subscribers (then `POST /nature/consent`); re-accept screen when the terms version changes
-- [ ] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
-- [ ] 7.11 Widget and cubit tests; CI runs analyze + tests (no Flutter in this environment)
+- [x] 7.1 Dependencies (`camera`, `google_mlkit_face_detection`, `google_mlkit_image_labeling`, `image`, `sqflite`), camera permission strings, APK size check
+- [x] 7.2 `NatureApi`, models, `NatureRepository`, `X-Device-Id`, `tanya_alam` flag
+- [x] 7.3 On-device checks in an isolate (face, blur / light, nature labels + hint labels, image prep); tests on a fixed image set
+- [x] 7.4 `JournalStore` (sqflite) with offline sync: a find is written to the device before it is sent, and a retry reuses its client id
+- [x] 7.5 `CaptureCubit` and camera screen
+- [x] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
+- [x] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
+- [x] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
+- [x] 7.9 Locked preview for non-subscribers ("Minta Ayah atau Ibu"), parental gate then the existing Akses Premium screen; first-open terms screen with checkbox for subscribers (then `POST /nature/consent`); re-accept screen when the terms version changes
+- [x] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
+- [x] 7.11 Widget and cubit tests written; CI runs analyze + tests (Flutter's packages cannot be fetched in the build sandbox, so they have not been run here)
 
 ## 8. Content, evaluation and rollout
 - [ ] 8.1 Evaluation set (500 photos, ≥ 60 never-safe); measure RAM, p90 latency on the 2 vCPU / 8 GB VPS and accuracy per group for BioCLIP 2 int8 and BioCLIP v1; pick one; fit calibration; dangerous missed = 0
 - [ ] 8.2 First 100 species with audio URLs approved, danger groups first; group templates with audio
 - [ ] 8.3 `add-tanya-alam-parent-view` shipped before the family beta
 - [ ] 8.4 Flag off → staff → closed beta 200 families → all
-- [ ] 8.5 `STATUS.md` in each repo branch
-- [ ] 8.6 `openspec validate add-tanya-alam --strict`
+- [x] 8.5 `STATUS.md` in each repo branch
+- [x] 8.6 `openspec validate add-tanya-alam --strict`

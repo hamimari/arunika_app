@@ -80,6 +80,7 @@ class _BelajarHubScreenState extends State<BelajarHubScreen> {
             ),
             _AngkaCard(onOpen: () => onOpen(BelajarDestination.angka)),
             _HurufCard(onOpen: () => onOpen(BelajarDestination.huruf)),
+            _TanyaAlamCard(onOpen: () => onOpen(BelajarDestination.tanyaAlam)),
           ],
         ),
       ),
@@ -189,6 +190,37 @@ class _HurufCard extends StatelessWidget {
       onTap: (context) {
         if (!locator<AuthNotifier>().isLoggedIn) {
           showLoginRequiredDialog(context, featureLabel: AppStrings.hurufTitle);
+          return;
+        }
+        onOpen();
+      },
+    );
+  }
+}
+
+/// Tanya Alam: shown when `tanya_alam` is on. Guests sign in first, because
+/// the quota and the journal belong to a child. Nothing here says anything
+/// about buying: a child without Akses Premium meets the locked preview, which
+/// asks them to fetch a grown-up.
+class _TanyaAlamCard extends StatelessWidget {
+  final VoidCallback onOpen;
+
+  const _TanyaAlamCard({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuCard(
+      menuKey: BelajarMenuKey.tanyaAlam,
+      enabled: (f) => f.tanyaAlamEnabled,
+      title: 'Tanya Alam',
+      description: 'Foto tumbuhan atau hewan, Arunika yang cerita',
+      action: 'Buka',
+      background: const Color(0xFFE8F8EA),
+      accent: AppColors.categoryGreen,
+      icon: Icons.local_florist_rounded,
+      onTap: (context) {
+        if (!locator<AuthNotifier>().isLoggedIn) {
+          showLoginRequiredDialog(context, featureLabel: 'Tanya Alam');
           return;
         }
         onOpen();
