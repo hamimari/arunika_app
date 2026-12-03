@@ -29,9 +29,6 @@ class FakeNatureAudio implements NatureAudio {
   }
 
   @override
-  Future<void> prefetch(String url) async {}
-
-  @override
   Future<void> stop() async {}
 
   @override

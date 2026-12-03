@@ -8,6 +8,11 @@ import 'package:just_audio/just_audio.dart';
 /// alone, and a line with no recording is not played at all. The backend
 /// leaves the URL out when a recording no longer matches its words, and
 /// reading the wrong words aloud would be worse than silence.
+///
+/// There is no prefetch: one player cannot hold a second recording ready
+/// without dropping what it is playing, and a recording fetched into another
+/// player is not reused by this one. The warning therefore starts as soon as
+/// its own fetch finishes.
 abstract class NatureAudio {
   factory NatureAudio() = JustAudioNature;
 
@@ -16,10 +21,6 @@ abstract class NatureAudio {
   /// Plays one line. Returns false when there was nothing to play or it could
   /// not be played.
   Future<bool> play(String url);
-
-  /// Fetches a recording without playing it, so the warning starts without a
-  /// pause when the answer appears.
-  Future<void> prefetch(String url);
 
   Future<void> stop();
 
@@ -45,16 +46,6 @@ class JustAudioNature implements NatureAudio {
     } catch (error, stack) {
       AppLogger.error('nature audio failed', error: error, stackTrace: stack);
       return false;
-    }
-  }
-
-  @override
-  Future<void> prefetch(String url) async {
-    if (url.isEmpty) return;
-    try {
-      await _player.setUrl(url);
-    } catch (_) {
-      // A recording that cannot be fetched is simply not played.
     }
   }
 
