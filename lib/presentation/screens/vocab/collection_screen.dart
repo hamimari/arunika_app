@@ -252,8 +252,7 @@ class _CollectionViewState extends State<_CollectionView> {
         // QR scan moved here from the bottom navigation.
         ListenableBuilder(
           listenable: locator<FeatureFlagsNotifier>(),
-          builder: (context, _) =>
-              locator<FeatureFlagsNotifier>().qrScanEnabled
+          builder: (context, _) => locator<FeatureFlagsNotifier>().qrScanEnabled
               ? Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: HeaderIconButton(
@@ -360,6 +359,7 @@ class _ArCardItem extends StatelessWidget {
         contentType: PurchasedContentType.arCard,
         subtitle: 'Akses ke kartu AR ${card.title ?? ''}'.trim(),
         playProductId: card.playProductId,
+        playPriceGrossIdr: card.playPriceGrossIdr,
         strikePriceIdr: card.strikePriceIdr,
         discountPercent: card.discountPercent,
         promoEndsAt: card.promoEndsAt,

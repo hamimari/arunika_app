@@ -453,6 +453,7 @@ class _NewDongengListScreenState extends State<NewDongengListScreen> {
         contentType: PurchasedContentType.dongeng,
         subtitle: 'Akses ke dongeng ${story.title}',
         playProductId: story.playProductId,
+        playPriceGrossIdr: story.playPriceGrossIdr,
         strikePriceIdr: story.strikePriceIdr,
         discountPercent: story.discountPercent,
         promoEndsAt: story.promoEndsAt,

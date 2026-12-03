@@ -143,7 +143,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                   ctx.read<HomeBannerCubit>().reload(),
                   ctx.read<HomeDongengSectionBloc>().reload(),
                   ctx.read<PremiumPackCubit>().loadPacks(fresh: true),
-                  if (ctx.read<GrowthCubit?>() case final growth?) growth.load(),
+                  if (ctx.read<GrowthCubit?>() case final growth?)
+                    growth.load(),
                   if (ctx.read<HurufCubit?>() case final huruf?)
                     huruf.load(force: true),
                 ]);
@@ -782,6 +783,7 @@ class _StoryCardWidgetState extends State<_StoryCardWidget> {
                     contentType: PurchasedContentType.dongeng,
                     subtitle: 'Akses ke dongeng ${dongeng.title}',
                     playProductId: dongeng.playProductId,
+                    playPriceGrossIdr: dongeng.playPriceGrossIdr,
                     strikePriceIdr: dongeng.strikePriceIdr,
                     discountPercent: dongeng.discountPercent,
                     promoEndsAt: dongeng.promoEndsAt,
