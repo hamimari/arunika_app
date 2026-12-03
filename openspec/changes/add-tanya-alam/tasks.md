@@ -65,7 +65,7 @@ Branch `feat/tanya-alam` in each repo, based on `cart` (after `update-backoffice
 - [x] 7.4 `JournalStore` (sqflite) with offline sync: a find is written to the device before it is sent, and a retry reuses its client id
 - [x] 7.5 `CaptureCubit` and camera screen
 - [x] 7.6 Result, pick, retake and refused screens; "Bukan ini?"; Pl@ntNet credit
-- [x] 7.7 Danger banner read first, call sound, first-aid card; audio from URLs with prefetch, hidden play button on missing / failed clip
+- [x] 7.7 Danger banner read first, warning played alone before the name, first-aid card; audio from URLs, no play button at all on a missing or stale clip (prefetch dropped: one player cannot hold a second recording ready, and another player's fetch is not reused)
 - [x] 7.8 Jurnal Alam, stickers, filters, hint stickers, level, badges, missions, celebrations, "sungguhan!" (no buy button)
 - [x] 7.9 Locked preview for non-subscribers ("Minta Ayah atau Ibu"), parental gate then the existing Akses Premium screen; first-open terms screen with checkbox for subscribers (then `POST /nature/consent`); re-accept screen when the terms version changes
 - [x] 7.10 Entry points: Belajar hub card, Beranda featured card, "Lanjutkan belajar" item; routes
