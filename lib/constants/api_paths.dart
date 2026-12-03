@@ -12,6 +12,15 @@ class ApiPaths {
   static const String dongengCategories = "/dongeng-categories";
   static const String forgotPassword = "/forgot-password";
   static const String resendVerification = "/auth/resend-verification";
+  // Masuk dengan Google and sign-in methods.
+  static const String googleSignIn = "/auth/google";
+  static const String googleLink = "/auth/google/link";
+  static const String googleCompleteSignup = "/auth/complete-signup";
+  static const String reauth = "/auth/reauth";
+  static const String loginMethods = "/user/login-methods";
+  static const String loginMethodGoogle = "/user/login-methods/google";
+  static String loginMethod(String provider) => "/user/login-methods/$provider";
+  static const String userPassword = "/user/password";
   static const String arModelById = "/ar/cards/";
   static const String arCards = "/ar/cards";
   static const String arCategories = "/ar/categories";

@@ -3,6 +3,7 @@ import 'package:arunika_app/presentation/screens/forgotpassword/forgot_password_
 import 'package:arunika_app/presentation/screens/forgotpassword/forgot_password_state.dart';
 import 'package:arunika_app/presentation/screens/widgets/error_dialog.dart';
 import 'package:arunika_app/presentation/screens/widgets/text_field.dart';
+import 'package:arunika_app/presentation/screens/google/google_sign_in_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -57,7 +58,7 @@ class ForgotPasswordScreen extends StatelessWidget {
           leading: const BackButton(color: Colors.black),
         ),
         body: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,6 +155,11 @@ class ForgotPasswordScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                // R5.3: shortcut for parents whose account uses Google.
+                const GoogleSignInSection(
+                  dividerText: 'atau',
+                  dividerAbove: true,
                 ),
               ],
             ),

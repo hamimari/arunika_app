@@ -49,6 +49,13 @@ import 'package:arunika_app/presentation/screens/widgets/parental_gate_guard.dar
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:arunika_app/core/auth/session_starter.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/presentation/screens/account_security/account_security_screen.dart';
+import 'package:arunika_app/presentation/screens/account_security/login_methods_cubit.dart';
+import 'package:arunika_app/presentation/screens/google/complete_profile_screen.dart';
+import 'package:arunika_app/presentation/screens/google/complete_signup_cubit.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/presentation/screens/cart/cart_result_screen.dart';
 import 'package:arunika_app/presentation/screens/cart/cart_screen.dart';
 
@@ -185,6 +192,33 @@ class AppRouter {
           create: (_) =>
               ForgotPasswordBloc(repository: locator<AuthRepository>()),
           child: const ForgotPasswordScreen(),
+        ),
+      ),
+      // ── Masuk dengan Google ────────────────────────────────────────────────
+      // Lengkapi profil for a new Google user; `extra` is the
+      // GoogleNeedsProfile from POST /auth/google. Without it (e.g. a
+      // restored route) there is no ticket, so go back to sign-in.
+      GoRoute(
+        path: '/complete-profile',
+        redirect: (context, state) =>
+            state.extra is GoogleNeedsProfile ? null : '/signin',
+        builder: (context, state) => BlocProvider(
+          create: (_) => CompleteSignupCubit(
+            profile: state.extra! as GoogleNeedsProfile,
+            repository: locator<GoogleAuthRepository>(),
+            startSession: locator<SessionStarter>().start,
+          ),
+          child: const CompleteProfileScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/account-security',
+        builder: (context, state) => BlocProvider(
+          create: (_) => LoginMethodsCubit(
+            repository: locator<GoogleAuthRepository>(),
+            google: locator<GoogleIdTokenProvider>(),
+          )..load(),
+          child: const AccountSecurityScreen(),
         ),
       ),
       GoRoute(

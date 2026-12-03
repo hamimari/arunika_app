@@ -1,6 +1,6 @@
 ## 1. Backend — data (arunika-backend, branch `feat/google-sign-in` on `cart` rebased onto `master`)
 - [x] 1.1 Save the PRD and RFC under `docs/prd/` and `docs/rfc/`
-- [x] 1.2 Write migration `V71__add_google_sign_in.sql`: create `user_identities` and `auth_events`; add `user_consents.channel` and backfill it; add `parents.email_verified_at`; drop `NOT NULL` on `parents.password` and `parents.city`; backfill one `password` identity per parent; seed the `google_login` flag (off)
+- [x] 1.2 Write migration `V75__add_google_sign_in.sql`: create `user_identities` and `auth_events`; add `user_consents.channel` and backfill it; add `parents.email_verified_at`; drop `NOT NULL` on `parents.password` and `parents.city`; backfill one `password` identity per parent; seed the `google_login` flag (off)
 - [x] 1.3 Add models `UserIdentity` and `AuthEvent`; add `Parent.EmailVerifiedAt` and `UserConsent.Channel`
 - [x] 1.4 DB tests (`tests/db`): migration is idempotent, backfill is correct, unique constraints hold
 
@@ -35,13 +35,19 @@
 - [x] 5.4 Update `STATUS.md`; push `feat/google-sign-in`; open the PR, listing what was not run locally
 
 ## 6. Backoffice (separate PR)
-- [ ] 6.1 Akun pengguna page (B1–B7) on top of the admin API
+- [x] 6.1 Akun pengguna page (B1–B6) on the user detail page, on top of the admin API. Backend adds search by user ID (B1) and `POST /admin/users/:id/password-reset` for "Kirim reset password" (B3, audited). B7 (family member list) waits for Keluarga.
 
 ## 7. App (separate PR, after the backend `openapi.yaml` is merged)
-- [ ] 7.1 Add `google_sign_in` 7.x, initialised with `serverClientId` from `--dart-define`; sign out of Google on logout
-- [ ] 7.2 Add Google buttons on Masuk, Daftar and Lupa password; handle cancel and errors (R1)
-- [ ] 7.3 Add the Lengkapi profil screen and `CompleteSignupCubit`; add the link-with-password dialog (R2.4)
-- [ ] 7.4 Show the one-time linked dialog on Beranda
-- [ ] 7.5 Add the Keamanan akun screen with `LoginMethodsCubit` and the re-auth step; send re-auth on account deletion
-- [ ] 7.6 Remove address and city from Daftar
-- [ ] 7.7 Write tests; rely on CI for analyze and tests
+- [x] 7.1 Add `google_sign_in` 7.x, initialised with `serverClientId` from `--dart-define=GOOGLE_SERVER_CLIENT_ID`; sign out of Google on logout. Google UI shows only while `google_login` is on and the client ID is set
+- [x] 7.2 Add Google buttons on Masuk, Daftar and Lupa password; handle cancel and errors (R1)
+- [x] 7.3 Add the Lengkapi profil screen and `CompleteSignupCubit`; add the link-with-password dialog (R2.4). Consent uses the same two checkboxes as email sign-up; Sedang hamil waits for Keluarga
+- [x] 7.4 Show the one-time linked dialog on Beranda
+- [x] 7.5 Add the Keamanan akun screen with `LoginMethodsCubit` and the re-auth step; send re-auth on account deletion
+- [x] 7.6 Remove address and city from Daftar
+- [x] 7.7 Write tests; rely on CI for analyze and tests
+
+## 8. Release
+- [ ] 8.1 Device test with the flag on in staging: new Google user, auto-link, link with password, Keamanan akun, delete account with re-auth, logout signs out of Google
+- [ ] 8.2 Regression test with the flag off: email sign-up (no address/city), login, Lupa password, delete account
+- [ ] 8.3 Ops: Web + Android OAuth clients per environment (debug, upload and Play App Signing SHA-1); set `GOOGLE_WEB_CLIENT_ID` on the backend and `GOOGLE_SERVER_CLIENT_ID` in the release build
+- [ ] 8.4 Turn `google_login` on

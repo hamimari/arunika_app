@@ -28,7 +28,15 @@ class UserApi {
 
   /// DELETE /user/me — deletes/anonymizes the authenticated user's account
   /// and data (see AccountDeletionService on the backend).
-  Future<void> deleteAccount() async {
-    await dio.delete(ApiPaths.deleteAccount);
+  ///
+  /// While `google_login` is on the backend also wants a fresh re-auth token
+  /// in `X-Reauth-Token` (PRD R7.1).
+  Future<void> deleteAccount({String? reauthToken}) async {
+    await dio.delete(
+      ApiPaths.deleteAccount,
+      options: Options(
+        headers: {if (reauthToken != null) 'X-Reauth-Token': reauthToken},
+      ),
+    );
   }
 }

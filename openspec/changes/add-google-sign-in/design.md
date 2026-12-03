@@ -90,7 +90,7 @@ Google `sub` is masked in responses (last 4 digits shown). Search (B1) reuses `G
 - **Dropping `NOT NULL` on `password` and `city`.** Mitigation: every read path is checked; `CheckPassword` already fails safely on `''`.
 
 ## Migration Plan
-`V71__add_google_sign_in.sql`, idempotent (`IF NOT EXISTS`, guarded `DO` blocks). It:
+`V75__add_google_sign_in.sql`, idempotent (`IF NOT EXISTS`, guarded `DO` blocks). It:
 1. Creates `user_identities` and `auth_events`.
 2. Adds `user_consents.channel` and backfills it.
 3. Adds `parents.email_verified_at`.

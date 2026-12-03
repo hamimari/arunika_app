@@ -1,5 +1,6 @@
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
+import 'package:arunika_app/presentation/screens/google/google_sign_in_section.dart';
 import 'package:arunika_app/presentation/screens/signin/signin_bloc.dart';
 import 'package:arunika_app/presentation/screens/signin/signin_event.dart';
 import 'package:arunika_app/presentation/screens/signin/signin_state.dart';
@@ -156,6 +157,8 @@ class SignInScreen extends StatelessWidget {
                             ),
                             child: Column(
                               children: [
+                                // R1.1: Google above the email form.
+                                const GoogleSignInSection(),
                                 BlocBuilder<SigninBloc, SigninState>(
                                   buildWhen: (prev, curr) =>
                                       prev.emailError != curr.emailError,

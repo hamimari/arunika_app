@@ -76,18 +76,12 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
       final passwordError = state.password.isEmpty
           ? 'Kata sandi tidak boleh kosong'
           : null;
-      final cityError = state.city.isEmpty ? 'Kota tidak boleh kosong' : null;
-      final addressError = state.address.isEmpty
-          ? 'Alamat tidak boleh kosong'
-          : null;
 
       final hasError = [
         nameError,
         phoneError,
         emailError,
         passwordError,
-        cityError,
-        addressError,
       ].any((error) => error != null);
 
       if (hasError) {
@@ -97,8 +91,6 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
             phoneError: phoneError,
             emailError: emailError,
             passwordError: passwordError,
-            cityError: cityError,
-            addressError: addressError,
           ),
         );
         return;
@@ -190,8 +182,6 @@ class SignupBloc extends Bloc<SignupEvent, SignupState> {
             name: state.name,
             phoneNumber: state.phone,
             email: state.email,
-            address: state.address,
-            city: state.city,
             password: state.password,
             child: ChildRequest(
               name: state.childName,

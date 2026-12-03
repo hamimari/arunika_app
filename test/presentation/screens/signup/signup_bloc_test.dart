@@ -134,6 +134,38 @@ void main() {
       ],
     );
 
+    // PRD R4.1: address and city are no longer asked at sign-up.
+    blocTest<SignupBloc, SignupState>(
+      'NextButtonPressed does not require address or city',
+      build: () {
+        when(
+          () => mockRepo.checkAvailability(
+            email: any(named: 'email'),
+            phone: any(named: 'phone'),
+          ),
+        ).thenAnswer((_) async => (false, false));
+        return SignupBloc(repository: mockRepo);
+      },
+      seed: () => SignupState(
+        name: 'Parent',
+        phone: '08123456789',
+        email: 'parent@example.com',
+        password: 'Pass1234',
+      ),
+      act: (b) => b.add(NextButtonPressed()),
+      expect: () => [
+        isA<SignupState>().having(
+          (s) => s.isCheckingAvailability,
+          'checking',
+          true,
+        ),
+        isA<SignupState>()
+            .having((s) => s.navigateToChild, 'navigateToChild', true)
+            .having((s) => s.addressError, 'addressError', isNull)
+            .having((s) => s.cityError, 'cityError', isNull),
+      ],
+    );
+
     blocTest<SignupBloc, SignupState>(
       'NextButtonPressed with a taken email emits emailError and does not navigate',
       build: () {

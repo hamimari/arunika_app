@@ -70,6 +70,7 @@ dependencies:
   url_launcher: ^6.3.2
   flutter_localizations:
     sdk: flutter
+  google_sign_in: ^7.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

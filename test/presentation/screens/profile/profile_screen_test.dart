@@ -1,3 +1,4 @@
+import '../../../helpers/fake_google.dart';
 import 'dart:async';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/data/models/response/child_response.dart';
@@ -78,7 +79,7 @@ void main() {
   late _MockUserRepository repo;
   late _StubAuthNotifier auth;
 
-  setUp(() {
+  setUp(() async {
     FlutterSecureStorage.setMockInitialValues({'user_id': 'u1'});
     SharedPreferences.setMockInitialValues({});
     repo = _MockUserRepository();
@@ -87,9 +88,11 @@ void main() {
       locator.unregister<AuthNotifier>();
     }
     locator.registerSingleton<AuthNotifier>(auth);
+    await registerGoogleTestDeps();
   });
 
   tearDown(() {
+    unregisterGoogleTestDeps();
     if (locator.isRegistered<AuthNotifier>()) {
       locator.unregister<AuthNotifier>();
     }

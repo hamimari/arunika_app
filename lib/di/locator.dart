@@ -35,6 +35,11 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
 import 'package:arunika_app/data/api/cart_api.dart';
+import 'package:arunika_app/data/api/google_auth_api.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/core/auth/session_starter.dart';
+import 'package:arunika_app/presentation/screens/google/google_sign_in_cubit.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/core/cart/cart_notifier.dart';
 
 final locator = GetIt.instance;
@@ -48,7 +53,30 @@ void setupLocator() {
 
   locator.registerLazySingleton(() => FairyTalesRepository(FairyTalesApi()));
 
-  locator.registerLazySingleton(() => AuthNotifier());
+  locator.registerLazySingleton(
+    () => AuthNotifier(
+      onLogout: () => locator<GoogleIdTokenProvider>().signOut(),
+    ),
+  );
+
+  // Masuk dengan Google.
+  locator.registerLazySingleton<GoogleIdTokenProvider>(
+    () => PluginGoogleIdTokenProvider(),
+  );
+  locator.registerLazySingleton(() => GoogleAuthRepository(GoogleAuthApi()));
+  locator.registerLazySingleton(
+    () => SessionStarter(
+      users: locator<UserRepository>(),
+      auth: locator<AuthNotifier>(),
+    ),
+  );
+  locator.registerFactory(
+    () => GoogleSignInCubit(
+      google: locator<GoogleIdTokenProvider>(),
+      repository: locator<GoogleAuthRepository>(),
+      startSession: locator<SessionStarter>().start,
+    ),
+  );
   locator.registerLazySingleton(() => ArRepository(ArApi()));
   locator.registerLazySingleton(() => BannerRepository(BannerApi()));
   locator.registerLazySingleton(() => CategoryRepository(CategoryApi()));
