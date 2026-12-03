@@ -45,6 +45,29 @@ class ApiPaths {
   static String growthMeasurementRestore(String childId, String id) =>
       "/children/$childId/growth/measurements/$id/restore";
 
+  // Tanya Alam. Everything is per child, because the quota, the journal and
+  // the age the facts are written for all belong to one child.
+  static String natureConfig(String childId) =>
+      "/children/$childId/nature/config";
+  static String natureConsent(String childId) =>
+      "/children/$childId/nature/consent";
+  static String natureRefused(String childId) =>
+      "/children/$childId/nature/refused";
+  static String natureUploads(String childId) =>
+      "/children/$childId/nature/uploads";
+  static String natureUploadData(String childId) =>
+      "/children/$childId/nature/uploads/data";
+  static String natureIdentify(String childId) =>
+      "/children/$childId/nature/identify";
+  static String natureIdentifyPick(String childId, String id) =>
+      "/children/$childId/nature/identify/$id/pick";
+  static String natureIdentifyWrong(String childId, String id) =>
+      "/children/$childId/nature/identify/$id/wrong";
+  static String natureJournal(String childId) =>
+      "/children/$childId/nature/journal";
+  static String natureMissionClaim(String childId, String missionId) =>
+      "/children/$childId/nature/missions/$missionId/claim";
+
   // Belajar Huruf
   static const String hurufManifest = "/learn/huruf/manifest";
   static String hurufLetter(String id) => "/learn/huruf/letters/$id";

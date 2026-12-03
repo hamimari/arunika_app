@@ -27,6 +27,10 @@ class FeatureFlag {
   // since both cards predate their flags.
   static const String belajarKartuAr = 'belajar_kartu_ar';
   static const String belajarDongeng = 'belajar_dongeng';
+  // Tanya Alam: the nature camera, its Belajar card and the Jurnal Alam.
+  // Off unless enabled, so an app talking to a backend without the Tanya Alam
+  // API never shows a camera it cannot use.
+  static const String tanyaAlam = 'tanya_alam';
   // Keranjang Belanja: the cart buttons, header badge and cart screen.
   // Off unless enabled, so builds never show a cart the backend refuses.
   static const String cart = 'cart';
@@ -57,6 +61,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
     FeatureFlag.belajarHuruf,
     FeatureFlag.belajarAngka,
     FeatureFlag.cart,
+    FeatureFlag.tanyaAlam,
   };
 
   bool isEnabled(String key) => _flags[key] ?? !failClosed.contains(key);
@@ -68,6 +73,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get growthTrackingEnabled => isEnabled(FeatureFlag.growthTracking);
   bool get belajarHurufEnabled => isEnabled(FeatureFlag.belajarHuruf);
   bool get belajarAngkaEnabled => isEnabled(FeatureFlag.belajarAngka);
+  bool get tanyaAlamEnabled => isEnabled(FeatureFlag.tanyaAlam);
   bool get belajarKartuArEnabled => isEnabled(FeatureFlag.belajarKartuAr);
   bool get belajarDongengEnabled => isEnabled(FeatureFlag.belajarDongeng);
   bool get cartEnabled => isEnabled(FeatureFlag.cart);

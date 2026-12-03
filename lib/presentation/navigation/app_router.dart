@@ -19,6 +19,7 @@ import 'package:arunika_app/presentation/screens/animal_detail/animal_detail_scr
 import 'package:arunika_app/presentation/screens/arscanner/ar_scan_shell.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_screen.dart';
+import 'package:arunika_app/presentation/screens/nature/nature_entry.dart';
 import 'package:arunika_app/presentation/screens/consent/consent_screen.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_screen.dart';
@@ -223,6 +224,22 @@ class AppRouter {
         redirect: (_, __) =>
             locator<FeatureFlagsNotifier>().qrScanEnabled ? null : '/shell',
         builder: (_, __) => const ArScanShell(),
+      ),
+
+      // ── Tanya Alam ─────────────────────────────────────────────────────────
+      // Both routes redirect away when the flag is off, so a build talking to
+      // a backend without the Tanya Alam API cannot open the camera.
+      GoRoute(
+        path: '/tanya-alam',
+        redirect: (_, __) =>
+            locator<FeatureFlagsNotifier>().tanyaAlamEnabled ? null : '/shell',
+        builder: (_, __) => const NatureEntryPage(),
+      ),
+      GoRoute(
+        path: '/jurnal-alam',
+        redirect: (_, __) =>
+            locator<FeatureFlagsNotifier>().tanyaAlamEnabled ? null : '/shell',
+        builder: (_, __) => const NatureEntryPage(journal: true),
       ),
 
       // ── Reward screen ──────────────────────────────────────────────────────
