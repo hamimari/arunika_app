@@ -1,3 +1,4 @@
+import 'package:arunika_app/presentation/screens/google/linked_notice_dialog.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,6 +57,9 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
     _authNotifier = locator<AuthNotifier>();
     _authNotifier.addListener(_onAuthChanged);
     _loadProfile();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => showLinkedNoticeIfPending(context),
+    );
   }
 
   @override

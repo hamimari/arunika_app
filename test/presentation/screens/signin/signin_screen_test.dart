@@ -1,3 +1,4 @@
+import '../../../helpers/fake_google.dart';
 import 'dart:async';
 
 import 'package:arunika_app/core/auth/auth_notifier.dart';
@@ -61,7 +62,7 @@ void main() {
   late MockUserRepository mockUserRepo;
   late MockAuthNotifier mockAuthNotifier;
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
     mockAuthRepo = MockAuthRepository();
     mockUserRepo = MockUserRepository();
@@ -72,9 +73,11 @@ void main() {
     }
     locator.registerSingleton<AuthNotifier>(mockAuthNotifier);
     when(() => mockAuthNotifier.checkAuth()).thenAnswer((_) async {});
+    await registerGoogleTestDeps();
   });
 
   tearDown(() {
+    unregisterGoogleTestDeps();
     if (locator.isRegistered<AuthNotifier>()) {
       locator.unregister<AuthNotifier>();
     }

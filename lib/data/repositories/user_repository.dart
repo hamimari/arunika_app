@@ -23,5 +23,6 @@ class UserRepository {
   Future<bool> recordConsent(ConsentRequest consent) =>
       api.recordConsent(consent.toJson());
 
-  Future<void> deleteAccount() => api.deleteAccount();
+  Future<void> deleteAccount({String? reauthToken}) =>
+      api.deleteAccount(reauthToken: reauthToken);
 }

@@ -4,6 +4,7 @@ class SignUpRequest {
   final String name;
   final String phoneNumber;
   final String email;
+  /// Optional since Masuk dengan Google: address is asked at checkout.
   final String address;
   final String city;
   final String password;
@@ -16,8 +17,8 @@ class SignUpRequest {
     required this.name,
     required this.phoneNumber,
     required this.email,
-    required this.address,
-    required this.city,
+    this.address = '',
+    this.city = '',
     required this.password,
     required this.child,
     this.consent,
@@ -27,8 +28,8 @@ class SignUpRequest {
     "name": name,
     "phone_number": phoneNumber,
     "email_address": email,
-    "address": address,
-    "city": city,
+    if (address.isNotEmpty) "address": address,
+    if (city.isNotEmpty) "city": city,
     "password": password,
     "child": [child.toJson()],
     if (consent != null) "consent": consent!.toJson(),

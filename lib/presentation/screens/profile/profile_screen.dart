@@ -1,3 +1,7 @@
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/presentation/screens/account_security/reauth_prompt.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/utils/price_format.dart';
@@ -205,6 +209,25 @@ class ProfileScreen extends StatelessWidget {
                           value: 'Riwayat Pembayaran',
                           onTap: () => context.push('/payment-history'),
                         ),
+                        // PRD R6: sign-in methods, behind google_login.
+                        ListenableBuilder(
+                          listenable: locator<FeatureFlagsNotifier>(),
+                          builder: (context, _) {
+                            if (!locator<FeatureFlagsNotifier>()
+                                .googleLoginEnabled) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _InfoCard(
+                                icon: Iconsax.shield_tick,
+                                label: 'Keamanan akun',
+                                value: 'Cara masuk ke akun',
+                                onTap: () => context.push('/account-security'),
+                              ),
+                            );
+                          },
+                        ),
                         const SizedBox(height: 28),
 
                         // ── Logout ────────────────────────────────────────
@@ -290,8 +313,27 @@ class ProfileScreen extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
+    // PRD R7.1: while google_login is on, deleting needs a fresh sign-in.
+    String? reauthToken;
+    if (locator<FeatureFlagsNotifier>().googleLoginEnabled) {
+      final repo = locator<GoogleAuthRepository>();
+      bool hasPassword = true;
+      try {
+        final methods = await repo.loginMethods();
+        hasPassword = methods.any((m) => m.provider == LoginProvider.password);
+      } catch (_) {}
+      if (!context.mounted) return;
+      reauthToken = await promptReauth(
+        context,
+        hasPassword: hasPassword,
+        repository: repo,
+        google: locator<GoogleIdTokenProvider>(),
+      );
+      if (reauthToken == null || !context.mounted) return;
+    }
+
     try {
-      await locator<UserRepository>().deleteAccount();
+      await locator<UserRepository>().deleteAccount(reauthToken: reauthToken);
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {

@@ -4,6 +4,10 @@ import 'package:arunika_app/data/repositories/profile_loader.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/services/billing_service.dart';
+import 'package:arunika_app/core/auth/session_starter.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/presentation/screens/google/google_sign_in_cubit.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Everything is registered lazily, so wiring the container touches no
@@ -24,5 +28,18 @@ void main() {
     expect(locator<AuthNotifier>(), isA<AuthNotifier>());
     expect(locator<PremiumPackRepository>(), isA<PremiumPackRepository>());
     expect(locator.isRegistered<BillingService>(), isTrue);
+  });
+
+  test('wires Masuk dengan Google', () {
+    setupLocator();
+
+    expect(locator<GoogleIdTokenProvider>(), isA<PluginGoogleIdTokenProvider>());
+    expect(locator<GoogleAuthRepository>(), isA<GoogleAuthRepository>());
+    expect(locator<SessionStarter>(), isA<SessionStarter>());
+    final a = locator<GoogleSignInCubit>();
+    final b = locator<GoogleSignInCubit>();
+    expect(identical(a, b), isFalse, reason: 'one cubit per screen');
+    a.close();
+    b.close();
   });
 }
