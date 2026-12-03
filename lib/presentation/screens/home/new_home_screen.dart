@@ -22,6 +22,7 @@ import 'package:arunika_app/presentation/navigation/main_shell.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_tab.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
 import 'package:arunika_app/presentation/screens/home/home_growth_card.dart';
+import 'package:arunika_app/presentation/screens/home/home_nature_card.dart';
 import 'package:arunika_app/presentation/screens/home/home_continue_learning.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/home/home_banner_cubit.dart';
@@ -173,6 +174,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                   SliverToBoxAdapter(
                     child: _CategoriesSection(key: ValueKey(_refreshCounter)),
                   ),
+                  // Tanya Alam invitation (hidden unless tanya_alam).
+                  const SliverToBoxAdapter(child: HomeNatureCard()),
                   // Tumbuh kembang summary (hidden unless growth_tracking).
                   const SliverToBoxAdapter(child: HomeGrowthCard()),
                   SliverToBoxAdapter(

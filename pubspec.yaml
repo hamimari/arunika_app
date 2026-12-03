@@ -68,6 +68,14 @@ dependencies:
   # in_app_purchase interface.
   in_app_purchase_android: ^0.5.0
   url_launcher: ^6.3.2
+  # Tanya Alam: the camera, the two on-device ML Kit models that keep faces
+  # and non-nature photos from ever being uploaded, image preparation in an
+  # isolate, and the offline journal.
+  camera: ^0.11.0+2
+  google_mlkit_face_detection: ^0.13.1
+  google_mlkit_image_labeling: ^0.14.1
+  image: ^4.3.0
+  sqflite: ^2.4.1
   flutter_localizations:
     sdk: flutter
 dev_dependencies:
@@ -98,6 +106,9 @@ dev_dependencies:
   # Checks the bundled WHO LMS file matches the backend's copy.
   crypto: ^3.0.6
   fake_async: ^1.3.1
+  # The journal store is sqflite; its FFI build is what lets the repository
+  # tests run the real database on a machine rather than a device.
+  sqflite_common_ffi: ^2.3.4
   file: ^7.0.1
   patrol: ^4.10.0
 

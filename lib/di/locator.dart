@@ -20,7 +20,11 @@ import 'package:arunika_app/data/repositories/category_repository.dart';
 import 'package:arunika_app/data/repositories/dongeng_history_repository.dart';
 import 'package:arunika_app/data/repositories/fairy_tales_repository.dart';
 import 'package:arunika_app/data/repositories/growth_repository.dart';
+import 'package:arunika_app/data/api/nature_api.dart';
 import 'package:arunika_app/data/repositories/angka_repository.dart';
+import 'package:arunika_app/data/repositories/nature_repository.dart';
+import 'package:arunika_app/services/nature/device_id.dart';
+import 'package:arunika_app/services/nature/journal_store.dart';
 import 'package:arunika_app/data/repositories/huruf_repository.dart';
 import 'package:arunika_app/data/repositories/order_repository.dart';
 import 'package:arunika_app/data/repositories/premium_pack_repository.dart';
@@ -60,6 +64,15 @@ void setupLocator() {
   locator.registerLazySingleton(() => GrowthRepository(GrowthApi()));
   locator.registerLazySingleton(() => HurufRepository(HurufApi()));
   locator.registerLazySingleton(() => AngkaRepository(AngkaApi()));
+  locator.registerLazySingleton(() => NatureDeviceId());
+  locator.registerLazySingleton(
+    () => NatureRepository(
+      NatureApi(deviceId: locator<NatureDeviceId>().value),
+      // The journal store is opened when it is first needed, so a child who
+      // never opens Tanya Alam never pays for the database.
+      store: NatureJournalStore.open,
+    ),
+  );
   locator.registerLazySingleton(
     () => ProfileLoader(
       locator<UserRepository>(),

@@ -6,9 +6,10 @@ import 'package:arunika_app/data/models/response/huruf_response.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_list_screen.dart';
+import 'package:arunika_app/presentation/screens/nature/nature_entry.dart';
 import 'package:flutter/material.dart';
 
-enum BelajarDestination { hub, kartuAr, dongeng, huruf, angka }
+enum BelajarDestination { hub, kartuAr, dongeng, huruf, angka, tanyaAlam }
 
 /// The Belajar tab: a hub with Kartu AR, Dongeng, Huruf and Angka, each opening inside the
 /// tab's own navigation stack so the bottom bar stays visible. Screens they
@@ -93,6 +94,13 @@ class BelajarTabState extends State<BelajarTab> {
             ),
           );
         }
+      case BelajarDestination.tanyaAlam:
+        nav.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'tanya-alam'),
+            builder: (_) => const NatureEntryPage(),
+          ),
+        );
       case BelajarDestination.angka:
         nav.push(
           MaterialPageRoute(
