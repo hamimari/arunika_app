@@ -144,11 +144,11 @@ void main() {
       expect(find.text('Belajar Huruf'), findsOneWidget);
       expect(find.text('0 dari 3 selesai'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('Huruf A, belum dimulai, gratis'),
+        find.bySemanticsLabel('Huruf A, belum dimulai'),
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Huruf B, terkunci'), findsOneWidget);
-      expect(find.text('Gratis'), findsOneWidget);
+      expect(find.text('Gratis'), findsNothing);
       expect(find.byIcon(Icons.lock_rounded), findsNWidgets(2));
       expect(find.text('Lanjutkan belajar'), findsNothing);
     },

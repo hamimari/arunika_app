@@ -1,7 +1,10 @@
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/data/models/response/huruf_response.dart';
+import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/berburu_huruf/ui/hub_section.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
@@ -16,13 +19,30 @@ class HurufListScreen extends StatefulWidget {
   final Widget Function(HurufManifestLetter letter, HurufActivity? start)?
   detailBuilder;
 
-  const HurufListScreen({super.key, this.detailBuilder});
+  /// Whether Berburu Huruf shows; defaults to the `bh_enabled` flag.
+  final bool? berburuEnabled;
+  final BhSessionLoader berburuLoader;
+
+  const HurufListScreen({
+    super.key,
+    this.detailBuilder,
+    this.berburuEnabled,
+    this.berburuLoader = loadBhSession,
+  });
 
   @override
   State<HurufListScreen> createState() => _HurufListScreenState();
 }
 
 class _HurufListScreenState extends State<HurufListScreen> {
+  /// Letters with a Kamus Rumahku word, marked with a dot in the grid.
+  Set<String> _kamusLetters = const {};
+
+  bool get _berburu =>
+      widget.berburuEnabled ??
+      (locator.isRegistered<FeatureFlagsNotifier>() &&
+          locator<FeatureFlagsNotifier>().berburuHurufEnabled);
+
   @override
   void initState() {
     super.initState();
@@ -96,7 +116,17 @@ class _HurufListScreenState extends State<HurufListScreen> {
           return [_Message(text: AppStrings.hurufEmpty)];
         }
         final cont = state.continueLetter;
+        final childId = context.read<HurufCubit>().childId;
         return [
+          if (_berburu && childId != null)
+            BhHubSection(
+              key: const ValueKey('bh-hub'),
+              childId: childId,
+              loader: widget.berburuLoader,
+              onKamusLetters: (letters) {
+                if (mounted) setState(() => _kamusLetters = letters);
+              },
+            ),
           if (cont != null) ...[
             ContinueLetterCard(
               letter: cont,
@@ -125,7 +155,17 @@ class _HurufListScreenState extends State<HurufListScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _LetterGrid(state: state, onTap: _open),
+          _LetterGrid(state: state, onTap: _open, kamusLetters: _kamusLetters),
+          if (_kamusLetters.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Titik hijau = ada di Kamus',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textMedium,
+                ),
+              ),
+            ),
         ];
     }
   }
@@ -256,7 +296,13 @@ class _LetterGrid extends StatelessWidget {
   final HurufState state;
   final void Function(HurufManifestLetter) onTap;
 
-  const _LetterGrid({required this.state, required this.onTap});
+  final Set<String> kamusLetters;
+
+  const _LetterGrid({
+    required this.state,
+    required this.onTap,
+    this.kamusLetters = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +323,7 @@ class _LetterGrid extends StatelessWidget {
                 letter: state.letters[i],
                 index: i,
                 tileState: state.tileState(state.letters[i]),
-                showFree: !state.premium && state.letters[i].isFree,
+                inKamus: kamusLetters.contains(state.letters[i].upper),
                 onTap: () => onTap(state.letters[i]),
               ),
           ],
@@ -293,7 +339,7 @@ class LetterTile extends StatelessWidget {
   final HurufManifestLetter letter;
   final int index;
   final LetterTileState tileState;
-  final bool showFree;
+  final bool inKamus;
   final VoidCallback onTap;
 
   const LetterTile({
@@ -301,7 +347,7 @@ class LetterTile extends StatelessWidget {
     required this.letter,
     required this.index,
     required this.tileState,
-    required this.showFree,
+    this.inKamus = false,
     required this.onTap,
   });
 
@@ -317,7 +363,7 @@ class LetterTile extends StatelessWidget {
     };
     return Semantics(
       button: true,
-      label: 'Huruf ${letter.upper}, $stateLabel${showFree ? ', gratis' : ''}',
+      label: 'Huruf ${letter.upper}, $stateLabel${inKamus ? ', ada di Kamus' : ''}',
       excludeSemantics: true,
       child: Material(
         color: locked ? bg.withValues(alpha: 0.55) : bg,
@@ -376,30 +422,13 @@ class LetterTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (showFree)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 3,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.freeGreenSoft,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          AppStrings.hurufFree,
-                          style: AppTextStyles.caption.copyWith(
-                            fontSize: 9,
-                            color: AppColors.ownedGreen,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                if (inKamus)
+                  const Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: CircleAvatar(
+                      radius: 4,
+                      backgroundColor: AppColors.successGreen,
                     ),
                   ),
               ],

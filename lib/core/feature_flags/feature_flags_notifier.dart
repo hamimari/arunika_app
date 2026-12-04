@@ -20,6 +20,8 @@ class FeatureFlag {
   // Belajar Huruf: the Huruf card on Belajar and the Beranda "Lanjutkan
   // belajar" row. Off unless enabled, like growth tracking.
   static const String belajarHuruf = 'belajar_huruf';
+  // Berburu Huruf: the mission card, Kamus and report inside Belajar Huruf.
+  static const String berburuHuruf = 'bh_enabled';
   // Belajar Angka: the Angka card on Belajar and on the Beranda "Lanjutkan
   // belajar" row. Off unless enabled, like Huruf.
   static const String belajarAngka = 'belajar_angka';
@@ -59,6 +61,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
     FeatureFlag.growthTracking,
     FeatureFlag.belajarHuruf,
     FeatureFlag.belajarAngka,
+    FeatureFlag.berburuHuruf,
     FeatureFlag.cart,
     FeatureFlag.googleLogin,
   };
@@ -71,6 +74,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
       isEnabled(FeatureFlag.alternativeBilling);
   bool get growthTrackingEnabled => isEnabled(FeatureFlag.growthTracking);
   bool get belajarHurufEnabled => isEnabled(FeatureFlag.belajarHuruf);
+  bool get berburuHurufEnabled => isEnabled(FeatureFlag.berburuHuruf);
   bool get belajarAngkaEnabled => isEnabled(FeatureFlag.belajarAngka);
   bool get belajarKartuArEnabled => isEnabled(FeatureFlag.belajarKartuAr);
   bool get belajarDongengEnabled => isEnabled(FeatureFlag.belajarDongeng);

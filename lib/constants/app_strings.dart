@@ -33,7 +33,6 @@ class AppStrings {
   static const String hurufAll = 'Semua Huruf';
   static String hurufDoneCount(int done, int total) =>
       '$done dari $total selesai';
-  static const String hurufFree = 'Gratis';
   static const String hurufKenali = 'Kenali';
   static const String hurufTebalkan = 'Tebalkan';
   static String hurufLetterTitle(String upper) => 'Huruf $upper';

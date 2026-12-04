@@ -56,6 +56,18 @@ class ApiPaths {
       "/children/$childId/growth/measurements/$id/restore";
 
   // Belajar Huruf
+  static const String bhPack = "/bh/pack";
+  static String bhQuota(String childId) => "/children/$childId/bh/quota";
+  static String bhHunts(String childId) => "/children/$childId/bh/hunts";
+  static String bhChecks(String childId) => "/children/$childId/bh/checks";
+  static String bhServerCheck(String childId) =>
+      "/children/$childId/bh/checks/server";
+  static String bhCheckReport(String childId, String checkId) =>
+      "/children/$childId/bh/checks/$checkId/report";
+  static String bhKamus(String childId) => "/children/$childId/bh/kamus";
+  static String bhKamusExport(String childId) =>
+      "/children/$childId/bh/kamus/export";
+  static String bhReport(String childId) => "/children/$childId/bh/report";
   static const String hurufManifest = "/learn/huruf/manifest";
   static String hurufLetter(String id) => "/learn/huruf/letters/$id";
   static String hurufProgress(String childId) =>

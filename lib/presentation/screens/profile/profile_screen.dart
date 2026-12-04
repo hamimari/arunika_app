@@ -2,6 +2,7 @@ import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/data/repositories/google_auth_repository.dart';
 import 'package:arunika_app/presentation/screens/account_security/reauth_prompt.dart';
 import 'package:arunika_app/services/google_id_token_provider.dart';
+import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/utils/price_format.dart';
@@ -269,10 +270,7 @@ class ProfileScreen extends StatelessWidget {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () => _confirmDeleteAccount(context),
-                            icon: const Icon(
-                              Iconsax.trash,
-                              color: Colors.red,
-                            ),
+                            icon: const Icon(Iconsax.trash, color: Colors.red),
                             label: const Text(
                               'Hapus Akun',
                               style: TextStyle(
@@ -334,6 +332,9 @@ class ProfileScreen extends StatelessWidget {
 
     try {
       await locator<UserRepository>().deleteAccount(reauthToken: reauthToken);
+      if (locator.isRegistered<BhRepository>()) {
+        await locator<BhRepository>().wipe();
+      }
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {
@@ -347,7 +348,6 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 }
-
 
 // ── Edit profile bottom sheet ──────────────────────────────────────────────────
 

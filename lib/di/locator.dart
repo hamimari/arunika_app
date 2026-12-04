@@ -1,4 +1,8 @@
 import 'package:arunika_app/data/api/ar_api.dart';
+import 'package:arunika_app/features/berburu_huruf/data/bh_api.dart';
+import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
+import 'package:arunika_app/features/berburu_huruf/data/bh_storage.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:arunika_app/data/api/auth_api.dart';
 import 'package:arunika_app/data/api/banner_api.dart';
 import 'package:arunika_app/data/api/category_api.dart';
@@ -88,6 +92,9 @@ void setupLocator() {
   locator.registerLazySingleton(() => GrowthRepository(GrowthApi()));
   locator.registerLazySingleton(() => HurufRepository(HurufApi()));
   locator.registerLazySingleton(() => AngkaRepository(AngkaApi()));
+  locator.registerLazySingleton(
+    () => BhRepository(BhApi(), BhStorage(getApplicationDocumentsDirectory)),
+  );
   locator.registerLazySingleton(
     () => ProfileLoader(
       locator<UserRepository>(),
