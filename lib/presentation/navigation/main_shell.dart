@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arunika_app/features/report/bloc/learning_report_cubit.dart';
+import 'package:arunika_app/features/report/ui/tumbuh_screen.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
@@ -30,7 +33,7 @@ class MainShell extends StatefulWidget {
   kartuArBuilder;
   final Widget Function(BuildContext context, String? highlightProductId)
   dongengBuilder;
-  final Widget growthScreen;
+  final Widget tumbuhScreen;
   final Widget profileScreen;
 
   /// Called whenever the visible tab changes, with its id.
@@ -41,7 +44,7 @@ class MainShell extends StatefulWidget {
     required this.homeScreen,
     required this.kartuArBuilder,
     required this.dongengBuilder,
-    required this.growthScreen,
+    required this.tumbuhScreen,
     required this.profileScreen,
     this.onTabChanged,
   });
@@ -103,7 +106,8 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
   List<int> _visibleTabs() => [
     MainShellTab.home,
     MainShellTab.belajar,
-    if (_authNotifier.isLoggedIn && _featureFlags.growthTrackingEnabled)
+    if (_authNotifier.isLoggedIn &&
+        (_featureFlags.growthTrackingEnabled || _featureFlags.reportEnabled))
       MainShellTab.tumbuh,
     if (_authNotifier.isLoggedIn) MainShellTab.profil,
   ];
@@ -118,6 +122,21 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
     setState(() => _currentIndex = tab);
     widget.onTabChanged?.call(tab);
+  }
+
+  /// Opens Tumbuh on [segment], showing the report of [week] (null: now).
+  /// Falls back to Beranda when Tumbuh is hidden.
+  void openTumbuh({
+    TumbuhSegment segment = TumbuhSegment.learning,
+    String? week,
+  }) {
+    tumbuhSegment.value = segment;
+    context.read<LearningReportCubit?>()?.showWeek(week);
+    switchTab(
+      _visibleTabs().contains(MainShellTab.tumbuh)
+          ? MainShellTab.tumbuh
+          : MainShellTab.home,
+    );
   }
 
   /// Opens a Belajar destination (Kartu AR, optionally filtered to a category,
@@ -153,7 +172,7 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (mounted && v != _belajarCanPop) setState(() => _belajarCanPop = v);
       },
     ),
-    MainShellTab.tumbuh => widget.growthScreen,
+    MainShellTab.tumbuh => widget.tumbuhScreen,
     MainShellTab.profil => widget.profileScreen,
     _ => widget.homeScreen,
   };

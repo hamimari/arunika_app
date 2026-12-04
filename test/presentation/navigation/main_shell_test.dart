@@ -75,7 +75,7 @@ void main() {
       ),
       dongengBuilder: (_, highlight) =>
           Text('dongeng-screen ${highlight ?? 'none'}'),
-      growthScreen: const Text('growth-screen'),
+      tumbuhScreen: const Text('growth-screen'),
       profileScreen: const Text('profile-screen'),
       onTabChanged: tabChanges.add,
     ),

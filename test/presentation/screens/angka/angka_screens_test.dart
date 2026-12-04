@@ -4,6 +4,7 @@ import 'package:arunika_app/core/utils/parental_gate_session.dart';
 import 'package:arunika_app/data/api/feature_flag_api.dart';
 import 'package:arunika_app/data/repositories/angka_repository.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/report/data/report_models.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_cubit.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_report_screen.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_screen.dart';
@@ -248,42 +249,46 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a right answer shows the success pop-up with the first-try badge', (
-    tester,
-  ) async {
-    phone(tester);
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-    await openLevel(tester, 'l1');
+  testWidgets(
+    'a right answer shows the success pop-up with the first-try badge',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await openLevel(tester, 'l1');
 
-    expect(find.text('Level 1 · Soal 1 dari 10'), findsOneWidget);
-    expect(audio.played, isEmpty, reason: 'the question plays only on tap');
-    await tester.tap(find.byKey(const ValueKey('angka-question-speaker')));
-    await tester.pump();
-    expect(audio.played.single, startsWith('https://media.test/'));
-    expect(
-      tester
-          .widget<Material>(
-            find.descendant(
-              of: find.byKey(const ValueKey('angka-key-check')),
-              matching: find.byType(Material),
-            ),
-          )
-          .color,
-      isNot(const Color(0xFFC85A1A)),
-      reason: 'Periksa is disabled with an empty box',
-    );
+      expect(find.text('Level 1 · Soal 1 dari 10'), findsOneWidget);
+      expect(audio.played, isEmpty, reason: 'the question plays only on tap');
+      await tester.tap(find.byKey(const ValueKey('angka-question-speaker')));
+      await tester.pump();
+      expect(audio.played.single, startsWith('https://media.test/'));
+      expect(
+        tester
+            .widget<Material>(
+              find.descendant(
+                of: find.byKey(const ValueKey('angka-key-check')),
+                matching: find.byType(Material),
+              ),
+            )
+            .color,
+        isNot(const Color(0xFFC85A1A)),
+        reason: 'Periksa is disabled with an empty box',
+      );
 
-    await answer(tester, countOf(0));
-    expect(find.text('Hebat! Benar!'), findsOneWidget);
-    expect(find.text('Benar di percobaan pertama'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNothing);
-    await tester.tap(find.text('Soal berikutnya'));
-    await tester.pumpAndSettle();
-    expect(find.text('Level 1 · Soal 2 dari 10'), findsOneWidget);
-    final star = find.byKey(const ValueKey('angka-first-try-count'));
-    expect(find.descendant(of: star, matching: find.text('1')), findsOneWidget);
-  });
+      await answer(tester, countOf(0));
+      expect(find.text('Hebat! Benar!'), findsOneWidget);
+      expect(find.text('Benar di percobaan pertama'), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
+      await tester.tap(find.text('Soal berikutnya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Level 1 · Soal 2 dari 10'), findsOneWidget);
+      final star = find.byKey(const ValueKey('angka-first-try-count'));
+      expect(
+        find.descendant(of: star, matching: find.text('1')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('a wrong answer shows the hint; the second counts together', (
     tester,
@@ -419,44 +424,52 @@ void main() {
   testWidgets('Laporan Angka: level, accuracy tags and the weak counts', (
     tester,
   ) async {
-    api.reportBody = {
-      'age': 4,
-      'level': 5,
-      'range': {'min': 1, 'max': 5},
-      'levels_done': 2,
-      'levels_total': 4,
-      'stars': 5,
-      'stars_max': 12,
-      'days_played_week': 4,
+    final json = {
+      'header': {
+        'age': 4,
+        'level': 5,
+        'range': {'min': 1, 'max': 5},
+        'levels_done': 2,
+        'levels_total': 4,
+        'stars': 5,
+        'stars_max': 12,
+        'days_played_week': 4,
+      },
       'per_count': [
-        {'count': 1, 'attempts': 10, 'first_correct_pct': 100},
-        {'count': 2, 'attempts': 9, 'first_correct_pct': 96},
-        {'count': 3, 'attempts': 8, 'first_correct_pct': 90},
-        {'count': 4, 'attempts': 9, 'first_correct_pct': 68},
-        {'count': 5, 'attempts': 11, 'first_correct_pct': 54},
+        for (final c in [
+          [1, 100, 'strong'],
+          [2, 96, 'strong'],
+          [3, 90, 'strong'],
+          [4, 68, 'nearly'],
+          [5, 54, 'practice'],
+        ])
+          {'count': c[0], 'first_correct_pct': c[1], 'state': c[2]},
       ],
-      'per_mode': [
+      'weak_counts': [5, 4],
+      'per_method': [
         {
           'mode': 'pick3',
-          'attempts': 20,
           'pct': 88,
           'levels': [3, 4],
         },
         {
           'mode': 'pad',
-          'attempts': 8,
           'pct': 62,
           'levels': [5],
         },
       ],
-      'tracing_done': <int>[],
+      'digits': [
+        {'digit': 0, 'done': false},
+      ],
+      'tip': 'Hitung sendok bersama.',
     };
-    await cubit.load();
     phone(tester, size: const Size(400, 1400));
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: cubit,
-        child: const MaterialApp(home: AngkaReportScreen()),
+      MaterialApp(
+        home: AngkaReportScreen(
+          childName: 'hamiz',
+          load: () async => AngkaWeekReport.fromJson(json),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -478,7 +491,31 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Level 3–4'), findsOneWidget);
-    expect(find.textContaining('menghitung 5 sendok'), findsOneWidget);
+    expect(find.textContaining('Hitung sendok bersama'), findsOneWidget);
+  });
+
+  testWidgets('Laporan Angka: a free account sees the header and the lock', (
+    tester,
+  ) async {
+    phone(tester, size: const Size(400, 1400));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AngkaReportScreen(
+          load: () async => AngkaWeekReport.fromJson({
+            'header': {
+              'age': 4,
+              'level': 3,
+              'range': {'min': 1, 'max': 5},
+            },
+          }),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sekarang di Level 3 (untuk usia 4)'), findsOneWidget);
+    expect(find.text('Lihat Akses Premium'), findsOneWidget);
+    expect(find.text('Ketepatan per jumlah'), findsNothing);
+    expect(find.text('Coba di rumah\n'), findsNothing);
   });
 
   testWidgets('tapping pictures numbers them and counts aloud', (tester) async {

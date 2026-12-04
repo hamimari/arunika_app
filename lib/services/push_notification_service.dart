@@ -139,6 +139,23 @@ class PushNotificationService {
   /// purchase rules as tapping it in the app.
   Future<void> openLink(PushLink link) async {
     if (link.isNone) return;
+    if (link.type == PushLinkType.report) {
+      final shell = MainShell.shellKey.currentState;
+      if (shell == null) {
+        _pendingLink = link;
+        return;
+      }
+      shell.openTumbuh(week: link.week);
+      final id = link.notificationId;
+      if (id != null) {
+        try {
+          await _api.markRead(id);
+        } catch (e) {
+          AppLogger.warning('Not marked read', name: 'Push', error: e);
+        }
+      }
+      return;
+    }
     try {
       switch (link.type) {
         case PushLinkType.dongeng:
@@ -198,6 +215,7 @@ class PushNotificationService {
             );
           }
         case PushLinkType.none:
+        case PushLinkType.report:
           return;
       }
     } catch (e) {

@@ -15,41 +15,45 @@ import 'package:iconsax/iconsax.dart';
 
 /// The Tumbuh tab: "Tumbuh Kembang — grafik & riwayat".
 class GrowthScreen extends StatelessWidget {
-  const GrowthScreen({super.key});
+  /// Inside the Tumbuh segment, which already has the scaffold and safe area.
+  final bool embedded;
+
+  const GrowthScreen({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
+    final body = _body();
+    if (embedded) return body;
     return Scaffold(
       backgroundColor: AppColors.warmPage,
-      body: SafeArea(
-        bottom: false,
-        child: BlocBuilder<GrowthCubit, GrowthState>(
-          builder: (context, state) {
-            if (state.summary == null) {
-              if (state.status == GrowthStatus.error) {
-                return ErrorRetryView(
-                  message: 'Data tumbuh kembang belum bisa dimuat.',
-                  onRetry: () => context.read<GrowthCubit>().load(),
-                );
-              }
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.ctaRust),
-              );
-            }
-            return RefreshIndicator(
-              color: AppColors.ctaRust,
-              onRefresh: () => context.read<GrowthCubit>().load(),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                children: _content(context, state),
-              ),
-            );
-          },
-        ),
-      ),
+      body: SafeArea(bottom: false, child: body),
     );
   }
+
+  Widget _body() => BlocBuilder<GrowthCubit, GrowthState>(
+    builder: (context, state) {
+      if (state.summary == null) {
+        if (state.status == GrowthStatus.error) {
+          return ErrorRetryView(
+            message: 'Data tumbuh kembang belum bisa dimuat.',
+            onRetry: () => context.read<GrowthCubit>().load(),
+          );
+        }
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.ctaRust),
+        );
+      }
+      return RefreshIndicator(
+        color: AppColors.ctaRust,
+        onRefresh: () => context.read<GrowthCubit>().load(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          children: _content(context, state),
+        ),
+      );
+    },
+  );
 
   List<Widget> _content(BuildContext context, GrowthState state) {
     final child = state.child!;

@@ -5,10 +5,14 @@ import 'package:dio/dio.dart';
 class NotificationApi {
   final Dio dio;
 
-  NotificationApi() : dio = DioClient.dio;
+  NotificationApi({Dio? dio}) : dio = dio ?? DioClient.dio;
 
   /// Links this device's FCM token to the logged-in user (POST /notifications/token).
   Future<void> registerToken(String token) async {
     await dio.post(ApiPaths.notificationToken, data: {'token': token});
+  }
+
+  Future<void> markRead(String id) async {
+    await dio.patch(ApiPaths.notificationRead(id));
   }
 }

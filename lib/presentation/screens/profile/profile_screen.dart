@@ -1,3 +1,4 @@
+import 'package:arunika_app/features/report/data/report_cache.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/data/repositories/google_auth_repository.dart';
 import 'package:arunika_app/presentation/screens/account_security/reauth_prompt.dart';
@@ -334,6 +335,7 @@ class ProfileScreen extends StatelessWidget {
       await locator<UserRepository>().deleteAccount(reauthToken: reauthToken);
       if (locator.isRegistered<BhRepository>()) {
         await locator<BhRepository>().wipe();
+        await wipeReportData();
       }
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');

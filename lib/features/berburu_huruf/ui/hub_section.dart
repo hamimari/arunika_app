@@ -10,9 +10,9 @@ import 'package:arunika_app/features/berburu_huruf/ui/bh_session.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/bh_widgets.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/camera_view.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/kamus_screen.dart';
-import 'package:arunika_app/features/berburu_huruf/ui/laporan_screen.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/mission_screen.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/paywall_sheet.dart';
+import 'package:arunika_app/features/report/ui/huruf_report_screen.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_audio.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_widgets.dart';
 import 'package:arunika_app/presentation/screens/widgets/parental_gate_guard.dart';
@@ -183,9 +183,13 @@ class _BhHubSectionState extends State<BhHubSection> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => _push(
-                'bh-laporan',
-                ParentalGateGuard(child: LaporanScreen(session: s)),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'bh-laporan'),
+                  builder: (_) => ParentalGateGuard(
+                    child: HurufReportScreen(childName: s.childName),
+                  ),
+                ),
               ),
               child: const Text('Laporan untuk orang tua'),
             ),

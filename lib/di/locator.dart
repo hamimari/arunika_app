@@ -37,6 +37,12 @@ import 'package:arunika_app/services/google_play_billing_service.dart';
 import 'package:arunika_app/services/push_notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get_it/get_it.dart';
+import 'package:flutter/widgets.dart';
+import 'package:arunika_app/features/report/data/play_event_queue.dart';
+import 'package:arunika_app/features/report/data/play_time_tracker.dart';
+import 'package:arunika_app/features/report/data/report_api.dart';
+import 'package:arunika_app/features/report/data/report_repository.dart';
+import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:arunika_app/data/api/cart_api.dart';
 import 'package:arunika_app/data/api/google_auth_api.dart';
@@ -112,6 +118,27 @@ void setupLocator() {
     ),
   );
   locator.registerLazySingleton(() => FeatureFlagsNotifier(FeatureFlagApi()));
+  // Laporan Orang Tua.
+  locator.registerLazySingleton(() => ReportApi());
+  locator.registerLazySingleton(() {
+    final tracker = PlayTimeTracker(
+      queue: PlayEventQueue(),
+      enabled: () =>
+          locator<AuthNotifier>().isLoggedIn &&
+          locator<FeatureFlagsNotifier>().reportEnabled,
+      childId: GrowthCubit.firstChildId,
+      send: locator<ReportApi>().postPlayEvents,
+    );
+    WidgetsBinding.instance.addObserver(tracker);
+    return tracker;
+  });
+  locator.registerLazySingleton(
+    () => ReportRepository(
+      api: locator<ReportApi>(),
+      childId: GrowthCubit.firstChildId,
+      tracker: locator<PlayTimeTracker>(),
+    ),
+  );
   locator.registerLazySingleton(() => CartApi());
   locator.registerLazySingleton(
     () => CartNotifier(

@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:arunika_app/core/utils/uuid.dart';
 import 'package:arunika_app/core/logger/app_logger.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_api.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_models.dart';
@@ -30,15 +31,7 @@ BhPaywallException? _paywall(DioException e) {
 }
 
 /// A random UUID v4, so hunts and checks made offline replay idempotently.
-String bhUuid([Random? random]) {
-  final r = random ?? Random.secure();
-  final b = List<int>.generate(16, (_) => r.nextInt(256));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
-  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
-      '${h.substring(16, 20)}-${h.substring(20)}';
-}
+String bhUuid([Random? random]) => uuidV4(random);
 
 /// The Asia/Jakarta calendar day, which is the quota's day.
 String bhJakartaDay(DateTime now) => now

@@ -1,3 +1,5 @@
+import 'package:arunika_app/features/report/bloc/learning_report_cubit.dart';
+import 'package:arunika_app/features/report/ui/home_week_card.dart';
 import 'package:arunika_app/presentation/screens/google/linked_notice_dialog.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -151,6 +153,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                     growth.load(),
                   if (ctx.read<HurufCubit?>() case final huruf?)
                     huruf.load(force: true),
+                  if (ctx.read<LearningReportCubit?>() case final report?)
+                    report.load(),
                 ]);
               },
               child: CustomScrollView(
@@ -178,6 +182,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                   SliverToBoxAdapter(
                     child: _CategoriesSection(key: ValueKey(_refreshCounter)),
                   ),
+                  // This week's learning (hidden unless report_v1).
+                  const SliverToBoxAdapter(child: HomeWeekCard()),
                   // Tumbuh kembang summary (hidden unless growth_tracking).
                   const SliverToBoxAdapter(child: HomeGrowthCard()),
                   SliverToBoxAdapter(

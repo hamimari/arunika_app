@@ -47,6 +47,14 @@ class ApiPaths {
   static const String entitlements = "/entitlements";
   static const String featureFlags = "/app/feature-flags";
   static const String notificationToken = "/notifications/token";
+  static const String notificationPreferences = "/notifications/preferences";
+  static String notificationRead(String id) => "/notifications/$id/read";
+  static String report(String childId) => "/children/$childId/report";
+  static String reportHuruf(String childId) =>
+      "/children/$childId/report/huruf";
+  static String reportAngka(String childId) =>
+      "/children/$childId/report/angka";
+  static String playEvents(String childId) => "/children/$childId/play-events";
   static String childGrowth(String childId) => "/children/$childId/growth";
   static String growthMeasurements(String childId) =>
       "/children/$childId/growth/measurements";

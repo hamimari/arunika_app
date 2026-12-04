@@ -224,8 +224,6 @@ class AppStrings {
   static String angkaReportModeNote(String child) =>
       'Wajar kalau ketepatan turun saat mulai mengetik angka: $child sekarang juga harus mengenali bentuk angkanya.';
   static const String angkaReportTipTitle = 'Coba di rumah';
-  static String angkaReportTip(String child, int n) =>
-      'Saat makan, ajak $child menghitung $n sendok sambil menyentuhnya satu per satu.';
   static const String angkaReportEmpty =
       'Belum ada jawaban dalam 14 hari terakhir. Ajak si kecil bermain Hitung Benda, yuk!';
   static const String angkaReportError = 'Laporan belum bisa dimuat.';
@@ -303,4 +301,70 @@ class AppStrings {
   // General
   static const String locked = 'Terkunci';
   static const String unlocked = 'Terbuka';
+
+  // ── Laporan Orang Tua ──────────────────────────────────────────────────────
+  static const String reportTumbuh = 'Tumbuh';
+  static const String reportSegmentGrowth = 'Pertumbuhan';
+  static const String reportSegmentLearning = 'Belajar';
+  static const String reportPrevWeek = 'Minggu sebelumnya';
+  static const String reportNextWeek = 'Minggu berikutnya';
+  static const String reportThisWeek = 'Minggu ini';
+  static const String reportLastWeek = 'Minggu lalu';
+  static String reportUpdated(String when) => 'Diperbarui $when';
+  static const String reportOffline = 'offline';
+  static const String reportPlayTime = 'waktu main';
+  static const String reportMinutesUnit = ' mnt';
+  static const String reportActiveDaysOfSeven = 'hari aktif dari 7';
+  static const String reportDevices = 'perangkat';
+  static const String reportFavourite = 'Paling suka: ';
+  static const String reportPlayedOn = 'Dimainkan di';
+  static const String reportMinutesAfterUpdate =
+      'Waktu main dihitung setelah aplikasi diperbarui.';
+  static String reportMinutesSince(String date) =>
+      'Waktu main mulai dihitung $date.';
+  static const String reportNoActivity =
+      'Belum ada kegiatan belajar minggu ini.';
+  static const String reportSection = 'PERKEMBANGAN BELAJAR';
+  static const String reportHuruf = 'Huruf';
+  static const String reportAngka = 'Angka';
+  static String reportStrongLetters(int n) => '$n dari 26 huruf lancar';
+  static const String reportNotPlayed = 'Belum dimainkan minggu ini';
+  static const String reportTipLocked = 'Saran tersedia di Akses Premium';
+  static const String reportBannerBold =
+      'Detail per huruf dan angka, serta saran mingguan';
+  static const String reportInPremium = ' ada di Akses Premium.';
+  static const String reportSummaryTitle = 'Ringkasan setiap Minggu 19.00';
+  static const String reportSummaryBody =
+      'Notifikasi singkat berisi waktu main dan benda yang ditemukan.';
+  static const String reportSummaryOn = 'Ringkasan mingguan dinyalakan.';
+  static const String reportSummaryOff = 'Ringkasan mingguan dimatikan.';
+  static const String reportSummaryFailed =
+      'Pengaturan belum tersimpan. Coba lagi.';
+  static String reportNeverPlayed(String child) =>
+      'Laporan muncul setelah $child bermain Huruf atau Angka.';
+  static const String reportOpenBelajar = 'Buka Belajar';
+  static const String reportLoadError = 'Laporan belum bisa dimuat.';
+  static const String reportNeedsInternet =
+      'Laporan butuh internet. Coba lagi nanti.';
+  static String reportHurufTitle(String child) => 'Laporan huruf $child';
+  static String reportForParents(String week) => 'Untuk Ayah Bunda · $week';
+  static const String reportFound = 'benda ditemukan';
+  static const String reportLettersRecognised = 'huruf awal dikenali';
+  static const String reportWordsBuilt = 'kata disusun sendiri';
+  static const String reportHurufLockBold =
+      'Penguasaan huruf, tujuan PAUD, dan saran minggu depan';
+  static const String reportSeePremium = 'Lihat Akses Premium';
+  static const String reportMastery = 'Penguasaan huruf';
+  static const String reportMasteryHint = 'ketuk huruf untuk detail';
+  static const String reportStrong = 'Lancar';
+  static const String reportNearly = 'Sedang belajar';
+  static const String reportPractice = 'Belum';
+  static const String reportGoals = 'Sesuai tujuan PAUD';
+  static const String reportNextTip = 'Saran minggu depan';
+  static const String reportAngkaLockBold =
+      'Ketepatan per jumlah, cara menjawab, dan saran';
+  static const String reportDaysPast = 'main minggu itu';
+  static const String reportHomeLink = 'Lihat perkembangan';
+  static const String reportHomeDays = 'hari aktif';
+  static const String reportHomeMinutes = 'menit main';
 }
