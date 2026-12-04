@@ -90,3 +90,12 @@ Rollback: turn `bh_enabled` off; tables are additive (except the dropped `is_fre
 ## Open Questions
 - Which server vision model wins the spike on accuracy per rupiah (the `anthropic` driver is a candidate, not the decision).
 - Bundle the word pack in the binary vs download — implemented as download after the first hunt.
+
+## Implementation notes
+
+- Android excludes `com.google.firebase:firebase-iid` (pulled by ML Kit's unused remote-model library) and removes the camera plugin's microphone and storage permissions.
+- iOS deployment target is raised to 15.5 for ML Kit. No iOS build has been run.
+- Queued offline work is sent the next time Berburu Huruf talks to the server (hub open, hunt start, check, Kamus), not by a connectivity listener.
+- The in-hunt paywall sheet explains the benefits and sends the parent to `/premium` for plans and purchase; it does not list prices itself.
+- Screens follow the designs' content and flow with simpler visuals; "Ejaan" has no setting (spelling is always by syllable). The Mutu page's confusion rows offer only "Tinjau".
+- Not run on a physical device: camera capture, ML Kit labels and face detection are covered by fakes only.

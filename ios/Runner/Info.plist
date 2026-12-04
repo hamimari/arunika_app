@@ -68,5 +68,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera dipakai untuk memindai kartu dan memfoto benda di Berburu Huruf. Foto disimpan di HP ini.</string>
 </dict>
 </plist>

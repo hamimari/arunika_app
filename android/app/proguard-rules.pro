@@ -60,3 +60,8 @@
 -keepattributes Signature
 -keepattributes *Annotation*
 -keepattributes EnclosingMethod
+
+# ── ML Kit: firebase-iid is excluded (remote models are never used) ──────────
+-dontwarn com.google.firebase.iid.**
+# The labeller and face detector are loaded reflectively.
+-keep class com.google.mlkit.** { *; }

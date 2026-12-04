@@ -95,3 +95,9 @@ flutter {
 dependencies {
     androidTestUtil("androidx.test:orchestrator:1.5.1")
 }
+
+// ML Kit image labelling pulls linkfirebase (Firebase-hosted models, unused),
+// whose old firebase-iid duplicates classes of firebase-messaging.
+configurations.all {
+    exclude(group = "com.google.firebase", module = "firebase-iid")
+}

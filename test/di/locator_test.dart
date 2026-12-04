@@ -3,6 +3,7 @@ import 'package:arunika_app/data/repositories/premium_pack_repository.dart';
 import 'package:arunika_app/data/repositories/profile_loader.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/services/billing_service.dart';
 import 'package:arunika_app/core/auth/session_starter.dart';
 import 'package:arunika_app/data/repositories/google_auth_repository.dart';
@@ -25,6 +26,7 @@ void main() {
     expect(identical(profiles, locator<ProfileLoader>()), isTrue,
         reason: 'a lazy singleton, shared by every screen');
     expect(locator<UserRepository>(), isA<UserRepository>());
+    expect(locator<BhRepository>(), isA<BhRepository>());
     expect(locator<AuthNotifier>(), isA<AuthNotifier>());
     expect(locator<PremiumPackRepository>(), isA<PremiumPackRepository>());
     expect(locator.isRegistered<BillingService>(), isTrue);
