@@ -6,6 +6,7 @@ import 'package:arunika_app/data/models/response/huruf_response.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_list_screen.dart';
+import 'package:arunika_app/features/report/ui/play_time_scope.dart';
 import 'package:flutter/material.dart';
 
 enum BelajarDestination { hub, kartuAr, dongeng, huruf, angka }
@@ -65,30 +66,40 @@ class BelajarTabState extends State<BelajarTab> {
         nav.push(
           MaterialPageRoute(
             settings: const RouteSettings(name: 'kartu-ar'),
-            builder: (ctx) => widget.kartuArBuilder(ctx, categoryId),
+            builder: (ctx) => PlayTimeScope(
+              feature: 'kartu_ar',
+              child: widget.kartuArBuilder(ctx, categoryId),
+            ),
           ),
         );
       case BelajarDestination.dongeng:
         nav.push(
           MaterialPageRoute(
             settings: const RouteSettings(name: 'dongeng'),
-            builder: (ctx) => widget.dongengBuilder(ctx, highlightProductId),
+            builder: (ctx) => PlayTimeScope(
+              feature: 'dongeng',
+              child: widget.dongengBuilder(ctx, highlightProductId),
+            ),
           ),
         );
       case BelajarDestination.huruf:
         nav.push(
           MaterialPageRoute(
             settings: const RouteSettings(name: 'huruf'),
-            builder: (_) => const HurufListScreen(),
+            builder: (_) =>
+                const PlayTimeScope(feature: 'huruf', child: HurufListScreen()),
           ),
         );
         if (hurufLetter != null) {
           nav.push(
             MaterialPageRoute(
               settings: RouteSettings(name: 'huruf-${hurufLetter.upper}'),
-              builder: (_) => HurufDetailScreen(
-                letter: hurufLetter,
-                initialActivity: hurufStart,
+              builder: (_) => PlayTimeScope(
+                feature: 'huruf',
+                child: HurufDetailScreen(
+                  letter: hurufLetter,
+                  initialActivity: hurufStart,
+                ),
               ),
             ),
           );
@@ -97,14 +108,18 @@ class BelajarTabState extends State<BelajarTab> {
         nav.push(
           MaterialPageRoute(
             settings: const RouteSettings(name: 'angka'),
-            builder: (_) => const AngkaScreen(),
+            builder: (_) =>
+                const PlayTimeScope(feature: 'angka', child: AngkaScreen()),
           ),
         );
         if (angkaLevel != null) {
           nav.push(
             MaterialPageRoute(
               settings: RouteSettings(name: 'angka-level-${angkaLevel.id}'),
-              builder: (_) => AngkaQuestionScreen(level: angkaLevel),
+              builder: (_) => PlayTimeScope(
+                feature: 'angka',
+                child: AngkaQuestionScreen(level: angkaLevel),
+              ),
             ),
           );
         }

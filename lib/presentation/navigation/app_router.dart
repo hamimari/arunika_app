@@ -18,7 +18,10 @@ import 'package:arunika_app/presentation/navigation/signup_navigator.dart';
 import 'package:arunika_app/presentation/screens/animal_detail/animal_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/arscanner/ar_scan_shell.dart';
 import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
-import 'package:arunika_app/presentation/screens/growth/growth_screen.dart';
+import 'package:arunika_app/features/report/bloc/learning_report_cubit.dart';
+import 'package:arunika_app/features/report/data/report_repository.dart';
+import 'package:arunika_app/features/report/ui/play_time_scope.dart';
+import 'package:arunika_app/features/report/ui/tumbuh_screen.dart';
 import 'package:arunika_app/presentation/screens/consent/consent_screen.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_screen.dart';
@@ -101,6 +104,15 @@ class AppRouter {
                   trigger: Listenable.merge([authNotifier, flags]),
                 ),
               ),
+              // Shared by Tumbuh › Belajar and the Beranda "Minggu ini".
+              BlocProvider(
+                lazy: false,
+                create: (_) => LearningReportCubit(
+                  repository: locator<ReportRepository>(),
+                  enabled: () => authNotifier.isLoggedIn && flags.reportEnabled,
+                  trigger: Listenable.merge([authNotifier, flags]),
+                ),
+              ),
               // Shared by Belajar Huruf and the Beranda "Lanjutkan belajar".
               BlocProvider(
                 create: (_) => HurufCubit(
@@ -127,12 +139,15 @@ class AppRouter {
                 kartuArBuilder: (_, categoryId) =>
                     CollectionScreen(initialCategoryId: categoryId),
                 dongengBuilder: (_, highlightProductId) => BlocProvider(
-                  create: (_) => DongengListBloc(
-                    repository: locator<FairyTalesRepository>(),
-                  )..add(LoadDongengList(highlightProductId: highlightProductId)),
+                  create: (_) =>
+                      DongengListBloc(
+                        repository: locator<FairyTalesRepository>(),
+                      )..add(
+                        LoadDongengList(highlightProductId: highlightProductId),
+                      ),
                   child: const NewDongengListScreen(),
                 ),
-                growthScreen: const GrowthScreen(),
+                tumbuhScreen: const TumbuhScreen(),
                 profileScreen: BlocProvider(
                   create: (_) =>
                       ProfileBloc(repository: locator<UserRepository>())
@@ -144,6 +159,7 @@ class AppRouter {
                 onTabChanged: (tab) {
                   if (tab == MainShellTab.tumbuh) {
                     context.read<GrowthCubit>().load();
+                    context.read<LearningReportCubit>().load();
                   }
                 },
               ),
@@ -235,9 +251,12 @@ class AppRouter {
         path: '/dongeng-player',
         builder: (context, state) {
           final dongeng = state.extra as DongengResponse;
-          return BlocProvider(
-            create: (_) => DongengDetailBloc(dongeng: dongeng),
-            child: DongengDetailScreen(dongeng: dongeng),
+          return PlayTimeScope(
+            feature: 'dongeng',
+            child: BlocProvider(
+              create: (_) => DongengDetailBloc(dongeng: dongeng),
+              child: DongengDetailScreen(dongeng: dongeng),
+            ),
           );
         },
       ),

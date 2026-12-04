@@ -1,3 +1,4 @@
+import 'package:arunika_app/features/report/ui/play_time_scope.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_models.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/features/berburu_huruf/recognition/bh_recognizer.dart';
@@ -42,5 +43,5 @@ class BhSession {
 
 Route<T> bhRoute<T>(String name, Widget screen) => MaterialPageRoute<T>(
   settings: RouteSettings(name: name),
-  builder: (_) => screen,
+  builder: (_) => PlayTimeScope(feature: 'berburu_huruf', child: screen),
 );

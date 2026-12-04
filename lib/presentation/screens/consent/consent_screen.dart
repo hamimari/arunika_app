@@ -1,3 +1,4 @@
+import 'package:arunika_app/features/report/data/report_cache.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/auth/consent_gate.dart';
@@ -74,6 +75,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
       await locator<UserRepository>().deleteAccount();
       if (locator.isRegistered<BhRepository>()) {
         await locator<BhRepository>().wipe();
+        await wipeReportData();
       }
       await locator<AuthNotifier>().logout();
       if (mounted) context.go('/landing');

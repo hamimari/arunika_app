@@ -2,7 +2,7 @@ import 'package:arunika_app/features/berburu_huruf/data/bh_models.dart';
 import 'package:arunika_app/features/berburu_huruf/recognition/bh_recognizer.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/bh_session.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/hub_section.dart';
-import 'package:arunika_app/features/berburu_huruf/ui/laporan_screen.dart';
+import 'package:arunika_app/features/berburu_huruf/ui/huruf_settings_section.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/mission_screen.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/paywall_sheet.dart';
 import 'package:arunika_app/features/berburu_huruf/ui/susun_screen.dart';
@@ -138,50 +138,48 @@ void main() {
     expect(built, isTrue);
   });
 
-  testWidgets('a free report shows totals and invites premium', (tester) async {
-    await pump(tester, LaporanScreen(session: fakeSession()));
-    expect(find.text('benda ditemukan'), findsOneWidget);
-    expect(find.text('Lihat Akses Premium'), findsOneWidget);
-    expect(find.text('Sesuai tujuan PAUD'), findsNothing);
-  });
-
-  testWidgets('a premium report shows goals and exports the Kamus', (
+  testWidgets('settings: Premium exports the Kamus and saves English', (
     tester,
   ) async {
-    final api = FakeBhApi()
-      ..reportBody = {
-        'full': true,
-        'letters': [
-          {
-            'letter': 'B',
-            'mastery': 'lancar',
-            'found': 2,
-            'words': ['bola'],
-          },
-        ],
-        'goals': [
-          {'key': 'suku_kata', 'status': 'done', 'progress': 1},
-        ],
-        'suggestion': {
-          'letter': 'B',
-          'confused_with': 'D',
-          'words': ['buku'],
-        },
-      };
+    final session = fakeSession(quota: const BhQuota(premium: true));
     List<int>? shared;
     await pump(
       tester,
-      LaporanScreen(
-        session: fakeSession(api: api, quota: const BhQuota(premium: true)),
-        sharePdf: (pdf) async => shared = pdf,
+      Scaffold(
+        body: HurufSettingsSection(
+          repository: session.repository,
+          childId: session.childId,
+          childName: session.childName,
+          premium: true,
+          sharePdf: (pdf) async => shared = pdf,
+        ),
       ),
     );
-    expect(find.text('Mengenal suku kata'), findsOneWidget);
-    expect(find.textContaining('tertukar dengan D'), findsOneWidget);
     await tap(tester, find.text('Ekspor Kamus Rumahku (PDF)'));
     expect(shared, isNotNull);
     await tap(tester, find.byType(Switch));
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+  });
+
+  testWidgets('settings: free goes to Premium instead of changing', (
+    tester,
+  ) async {
+    final session = fakeSession();
+    var opened = 0;
+    await pump(
+      tester,
+      Scaffold(
+        body: HurufSettingsSection(
+          repository: session.repository,
+          childId: session.childId,
+          childName: session.childName,
+          premium: false,
+          openPremium: (_) => opened++,
+        ),
+      ),
+    );
+    await tap(tester, find.byType(Switch));
+    expect(opened, 1);
   });
 
   testWidgets('the paywall sheet names the child', (tester) async {

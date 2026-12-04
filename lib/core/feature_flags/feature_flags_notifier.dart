@@ -32,6 +32,9 @@ class FeatureFlag {
   // Keranjang Belanja: the cart buttons, header badge and cart screen.
   // Off unless enabled, so builds never show a cart the backend refuses.
   static const String cart = 'cart';
+  // Laporan Orang Tua: Tumbuh › Belajar, Beranda "Minggu ini", play-time
+  // tracking. Off unless enabled.
+  static const String reportV1 = 'report_v1';
   // Masuk dengan Google: the Google buttons and Keamanan akun. Off unless
   // enabled; the backend refuses Google sign-in while it is off.
   static const String googleLogin = 'google_login';
@@ -64,6 +67,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
     FeatureFlag.berburuHuruf,
     FeatureFlag.cart,
     FeatureFlag.googleLogin,
+    FeatureFlag.reportV1,
   };
 
   bool isEnabled(String key) => _flags[key] ?? !failClosed.contains(key);
@@ -79,6 +83,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get belajarKartuArEnabled => isEnabled(FeatureFlag.belajarKartuAr);
   bool get belajarDongengEnabled => isEnabled(FeatureFlag.belajarDongeng);
   bool get cartEnabled => isEnabled(FeatureFlag.cart);
+  bool get reportEnabled => isEnabled(FeatureFlag.reportV1);
   bool get googleLoginEnabled => isEnabled(FeatureFlag.googleLogin);
 
   Future<void> loadCached() async {

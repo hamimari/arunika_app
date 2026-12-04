@@ -3,6 +3,9 @@ import 'package:arunika_app/data/repositories/premium_pack_repository.dart';
 import 'package:arunika_app/data/repositories/profile_loader.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/report/data/play_time_tracker.dart';
+import 'package:arunika_app/features/report/data/report_api.dart';
+import 'package:arunika_app/features/report/data/report_repository.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/services/billing_service.dart';
 import 'package:arunika_app/core/auth/session_starter.dart';
@@ -30,6 +33,15 @@ void main() {
     expect(locator<AuthNotifier>(), isA<AuthNotifier>());
     expect(locator<PremiumPackRepository>(), isA<PremiumPackRepository>());
     expect(locator.isRegistered<BillingService>(), isTrue);
+  });
+
+  test('wires Laporan Orang Tua', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    setupLocator();
+
+    final repository = locator<ReportRepository>();
+    expect(repository.tracker, same(locator<PlayTimeTracker>()));
+    expect(repository.api, same(locator<ReportApi>()));
   });
 
   test('wires Masuk dengan Google', () {
