@@ -5877,3 +5877,151 @@ paths:
         "200": { description: OK }
         "401": { description: Unauthorized }
         "404": { description: Not found }
+  /momen/devices:
+    get:
+      tags: [momen]
+      summary: 'List devices'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [momen]
+      summary: 'Register device'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/devices/{id}:
+    delete:
+      tags: [momen]
+      summary: 'Remove device'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/devices/{id}/approve:
+    post:
+      tags: [momen]
+      summary: 'Approve device'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/devices/{id}/reject:
+    post:
+      tags: [momen]
+      summary: 'Reject device'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/devices/me/drive-account:
+    put:
+      tags: [momen]
+      summary: 'Store encrypted Drive account'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/keys:
+    get:
+      tags: [momen]
+      summary: 'Wrapped keys'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [momen]
+      summary: 'Put wrapped keys'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/recovery:
+    get:
+      tags: [momen]
+      summary: 'Recovery copy'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [momen]
+      summary: 'Put recovery copy'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/records:
+    get:
+      tags: [momen]
+      summary: 'Pull records'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/records/{id}:
+    put:
+      tags: [momen]
+      summary: 'Upsert record'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [momen]
+      summary: 'Delete record'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/letters/{id}/lock:
+    put:
+      tags: [momen]
+      summary: 'Lock letter'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/letters/{id}/key:
+    get:
+      tags: [momen]
+      summary: 'Letter key'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/drive-link:
+    get:
+      tags: [momen]
+      summary: 'Drive link'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [momen]
+      summary: 'Put Drive link'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/heartbeat:
+    post:
+      tags: [momen]
+      summary: 'Heartbeat'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/content:
+    get:
+      tags: [momen]
+      summary: 'Content'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /momen/events:
+    post:
+      tags: [momen]
+      summary: 'Events'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+  /children/{childId}/momen/settings:
+    get:
+      tags: [momen]
+      summary: 'Settings'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [momen]
+      summary: 'Put settings'
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: OK }

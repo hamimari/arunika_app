@@ -94,6 +94,8 @@ flutter {
 
 dependencies {
     androidTestUtil("androidx.test:orchestrator:1.5.1")
+    // Theme.AppCompat for the local_auth biometric prompt (NormalTheme).
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }
 
 // ML Kit image labelling pulls linkfirebase (Firebase-hosted models, unused),

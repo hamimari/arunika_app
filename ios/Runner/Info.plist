@@ -70,5 +70,13 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Kamera dipakai untuk memindai kartu dan memfoto benda di Berburu Huruf. Foto disimpan di HP ini.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mikrofon dipakai untuk merekam suara di Momen Tumbuh. Rekaman disimpan di HP ini.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Galeri dipakai untuk memilih foto momen. Foto tidak dikirim ke server arunika.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Izin ini dipakai untuk menyimpan kartu Momen ke galeri.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID dipakai untuk membuka momen yang dikunci.</string>
 </dict>
 </plist>
