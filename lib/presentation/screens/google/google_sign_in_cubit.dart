@@ -81,6 +81,7 @@ class GoogleSignInCubit extends Cubit<GoogleSignInState> {
       switch (outcome) {
         case GoogleSignedIn(:final session):
           await startSession(session);
+          if (isClosed) return; // the session start may have navigated away
           emit(const GoogleSignInState(status: GoogleSignInStatus.signedIn));
         case GoogleNeedsProfile():
           emit(
@@ -122,6 +123,7 @@ class GoogleSignInCubit extends Cubit<GoogleSignInState> {
         password,
       );
       await startSession(session);
+      if (isClosed) return;
       emit(const GoogleSignInState(status: GoogleSignInStatus.signedIn));
     } on AuthApiException catch (e) {
       if (e.code == 'TICKET_INVALID' || e.code == 'TICKET_USED') {

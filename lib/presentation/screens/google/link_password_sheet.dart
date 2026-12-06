@@ -25,7 +25,12 @@ class _LinkPasswordSheetState extends State<LinkPasswordSheet> {
     return BlocConsumer<GoogleSignInCubit, GoogleSignInState>(
       listenWhen: (p, c) => p.status != c.status,
       listener: (context, state) {
-        if (state.status != GoogleSignInStatus.needsPassword) {
+        // Pop only while this sheet is still the top route. After "Batal"
+        // popped it, the exit animation keeps it mounted and the section's
+        // dismiss() fires this listener again; a second pop would remove the
+        // screen underneath (black screen).
+        if (state.status != GoogleSignInStatus.needsPassword &&
+            (ModalRoute.of(context)?.isCurrent ?? false)) {
           Navigator.of(context).pop();
         }
       },

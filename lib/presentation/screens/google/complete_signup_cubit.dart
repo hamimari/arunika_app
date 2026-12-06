@@ -148,8 +148,11 @@ class CompleteSignupCubit extends Cubit<CompleteSignupState> {
         ),
       );
       await startSession(session);
+      // Starting the session navigates away and may already have closed us.
+      if (isClosed) return;
       emit(state.copyWith(isSubmitting: false, isSuccess: true));
     } on AuthApiException catch (e) {
+      if (isClosed) return;
       switch (e.code) {
         case 'TICKET_INVALID':
         case 'TICKET_USED':
@@ -181,6 +184,7 @@ class CompleteSignupCubit extends Cubit<CompleteSignupState> {
           );
       }
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isSubmitting: false,
