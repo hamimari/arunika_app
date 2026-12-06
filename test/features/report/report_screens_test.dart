@@ -128,6 +128,7 @@ void main() {
           flags: notifier,
           growth: const Text('growth only'),
           embeddedGrowth: const Text('growth tab'),
+          momen: const Text('momen tab'),
           learning: const Text('learning tab'),
         ),
       );
@@ -147,6 +148,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await show({'report_v1': false, 'growth_tracking': true});
     expect(find.text('growth only'), findsOneWidget);
+
+    // Momen adds its segment between Pertumbuhan and Belajar.
+    await tester.pumpWidget(const SizedBox());
+    tumbuhSegment.value = TumbuhSegment.learning;
+    await show({
+      'report_v1': true,
+      'growth_tracking': true,
+      'momen_enabled': true,
+    });
+    await tester.tap(find.text('Momen'));
+    await tester.pumpAndSettle();
+    expect(find.text('momen tab'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Pertumbuhan')).dx <
+          tester.getTopLeft(find.text('Momen')).dx,
+      isTrue,
+    );
+    expect(
+      tester.getTopLeft(find.text('Momen')).dx <
+          tester.getTopLeft(find.text('Belajar')).dx,
+      isTrue,
+    );
+    tumbuhSegment.value = TumbuhSegment.learning;
   });
 
   testWidgets('Beranda card shows the week and opens Tumbuh', (tester) async {

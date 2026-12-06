@@ -6,7 +6,9 @@ import 'package:iconsax/iconsax.dart';
 /// can't delete an account. Resolves the pushed dialog with `true` if
 /// confirmed, `false`/`null` if canceled or dismissed.
 class DeleteAccountDialog extends StatefulWidget {
-  const DeleteAccountDialog({super.key});
+  /// Extra paragraph (e.g. the Momen Drive-folder note).
+  final String? extraNote;
+  const DeleteAccountDialog({super.key, this.extraNote});
 
   @override
   State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
@@ -43,8 +45,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Semua data akun dan anak akan dihapus permanen dan tidak dapat dikembalikan.\n\n'
+              '${widget.extraNote == null ? '' : '${widget.extraNote}\n\n'}'
               'Ketik "$_confirmWord" untuk melanjutkan.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54),

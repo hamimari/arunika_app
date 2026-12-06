@@ -306,6 +306,7 @@ class AppStrings {
   static const String reportTumbuh = 'Tumbuh';
   static const String reportSegmentGrowth = 'Pertumbuhan';
   static const String reportSegmentLearning = 'Belajar';
+  static const String reportSegmentMomen = 'Momen';
   static const String reportPrevWeek = 'Minggu sebelumnya';
   static const String reportNextWeek = 'Minggu berikutnya';
   static const String reportThisWeek = 'Minggu ini';
@@ -367,4 +368,10 @@ class AppStrings {
   static const String reportHomeLink = 'Lihat perkembangan';
   static const String reportHomeDays = 'hari aktif';
   static const String reportHomeMinutes = 'menit main';
+
+  // Momen Tumbuh (the screens' copy lives in features/momen/ui)
+  static const String momenSegment = 'Momen';
+  static const String momenStorageRow = 'Penyimpanan Momen';
+  static const String momenDeleteDriveNote =
+      'Folder "arunika · Momen keluarga" tetap ada di Google Drive Anda dan tidak dihapus oleh arunika.';
 }

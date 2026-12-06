@@ -1,3 +1,8 @@
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/momen/bloc/quick_save_prompt_cubit.dart';
+import 'package:arunika_app/features/momen/ui/moment_detail_screen.dart' show measurementSummary;
+import 'package:arunika_app/features/momen/ui/quick_save_sheet.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/growth/growth_format.dart';
@@ -140,6 +145,11 @@ Future<void> openMeasurementForm(
       ),
     ),
   );
+  if (result == MeasurementFormResult.saved &&
+      existing == null &&
+      context.mounted) {
+    await offerMomenPhoto(context, cubit.lastCreated);
+  }
   if (result == MeasurementFormResult.deleteRequested &&
       existing != null &&
       context.mounted) {
@@ -197,3 +207,27 @@ Future<void> deleteMeasurementWithUndo(
 /// "94,8 cm".
 String valueWithUnit(double? v, String unit) =>
     v == null ? '–' : '${formatDecimal(v)} $unit';
+
+/// After a new measurement: "Mau tambah foto?" when Momen is on and set up.
+Future<void> offerMomenPhoto(BuildContext context, GrowthMeasurement? m) async {
+  if (m == null ||
+      !locator.isRegistered<FeatureFlagsNotifier>() ||
+      !locator<FeatureFlagsNotifier>().momenEnabled) {
+    return;
+  }
+  final prompt = context.read<QuickSavePromptCubit?>();
+  final childName = context.read<GrowthCubit>().state.child?.name ?? '';
+  if (prompt == null) return;
+  final event = QuickSaveEvent.measurementSaved(
+    m.id,
+    m.measuredOn,
+    measurementSummary(m),
+  );
+  if (!await prompt.offer(event) || !context.mounted) return;
+  await showQuickSaveSheet(
+    context,
+    event: event,
+    childName: childName,
+    prompt: prompt,
+  );
+}

@@ -11,6 +11,10 @@ import 'package:arunika_app/data/models/response/subscription_info.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/screens/widgets/active_subscription_view.dart';
+import 'package:arunika_app/constants/app_strings.dart';
+import 'package:arunika_app/features/momen/data/momen_wipe.dart';
+import 'package:arunika_app/features/momen/drive/drive_auth.dart';
+import 'package:arunika_app/features/momen/ui/momen_storage_screen.dart';
 import 'package:arunika_app/presentation/screens/widgets/delete_account_dialog.dart';
 import 'package:arunika_app/presentation/screens/profile/child_form.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_bloc.dart';
@@ -211,6 +215,28 @@ class ProfileScreen extends StatelessWidget {
                           value: 'Riwayat Pembayaran',
                           onTap: () => context.push('/payment-history'),
                         ),
+                        // Momen Tumbuh: where photos live and the backups.
+                        ListenableBuilder(
+                          listenable: locator<FeatureFlagsNotifier>(),
+                          builder: (context, _) {
+                            if (!locator<FeatureFlagsNotifier>().momenEnabled) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _InfoCard(
+                                icon: Iconsax.gallery,
+                                label: AppStrings.momenStorageRow,
+                                value: 'Foto, cadangan, dan unduhan',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const MomenStorageScreen(),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                         // PRD R6: sign-in methods, behind google_login.
                         ListenableBuilder(
                           listenable: locator<FeatureFlagsNotifier>(),
@@ -306,9 +332,15 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final driveNote =
+        locator<FeatureFlagsNotifier>().momenEnabled &&
+            await locator<DriveAuth>().isConnected()
+        ? AppStrings.momenDeleteDriveNote
+        : null;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => const DeleteAccountDialog(),
+      builder: (_) => DeleteAccountDialog(extraNote: driveNote),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -337,6 +369,7 @@ class ProfileScreen extends StatelessWidget {
         await locator<BhRepository>().wipe();
         await wipeReportData();
       }
+      await wipeMomenData();
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {

@@ -1,6 +1,7 @@
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/momen/ui/momen_timeline_view.dart';
 import 'package:arunika_app/features/report/bloc/learning_report_cubit.dart';
 import 'package:arunika_app/features/report/ui/belajar_report_view.dart';
 import 'package:arunika_app/features/report/ui/report_colors.dart';
@@ -9,7 +10,7 @@ import 'package:arunika_app/presentation/screens/growth/growth_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum TumbuhSegment { growth, learning }
+enum TumbuhSegment { growth, momen, learning }
 
 /// The open segment, kept while the app runs; push links and Beranda set it.
 final tumbuhSegment = ValueNotifier(TumbuhSegment.learning);
@@ -19,6 +20,7 @@ class TumbuhScreen extends StatelessWidget {
   final FeatureFlagsNotifier? flags;
   final Widget growth;
   final Widget embeddedGrowth;
+  final Widget momen;
   final Widget learning;
 
   const TumbuhScreen({
@@ -26,6 +28,7 @@ class TumbuhScreen extends StatelessWidget {
     this.flags,
     this.growth = const GrowthScreen(),
     this.embeddedGrowth = const GrowthScreen(embedded: true),
+    this.momen = const MomenTimelineView(),
     this.learning = const BelajarReportView(),
   });
 
@@ -35,9 +38,18 @@ class TumbuhScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([f, tumbuhSegment]),
       builder: (context, _) {
-        if (!f.reportEnabled) return growth;
-        final both = f.growthTrackingEnabled;
-        final segment = both ? tumbuhSegment.value : TumbuhSegment.learning;
+        if (!f.reportEnabled && !f.momenEnabled) return growth;
+        final available = [
+          if (f.reportEnabled && f.growthTrackingEnabled) TumbuhSegment.growth,
+          if (f.momenEnabled) TumbuhSegment.momen,
+          if (f.reportEnabled) TumbuhSegment.learning,
+        ];
+        final both = available.length > 1;
+        final segment = available.contains(tumbuhSegment.value)
+            ? tumbuhSegment.value
+            : available.contains(TumbuhSegment.learning)
+            ? TumbuhSegment.learning
+            : available.first;
         return Scaffold(
           backgroundColor: ReportColors.page,
           body: SafeArea(
@@ -51,15 +63,17 @@ class TumbuhScreen extends StatelessWidget {
                       const _Header(),
                       if (both) ...[
                         const SizedBox(height: 12),
-                        _Segments(selected: segment),
+                        _Segments(selected: segment, available: available),
                       ],
                     ],
                   ),
                 ),
                 Expanded(
-                  child: segment == TumbuhSegment.growth
-                      ? embeddedGrowth
-                      : learning,
+                  child: switch (segment) {
+                    TumbuhSegment.growth => embeddedGrowth,
+                    TumbuhSegment.momen => momen,
+                    TumbuhSegment.learning => learning,
+                  },
                 ),
               ],
             ),
@@ -116,8 +130,9 @@ class _Header extends StatelessWidget {
 
 class _Segments extends StatelessWidget {
   final TumbuhSegment selected;
+  final List<TumbuhSegment> available;
 
-  const _Segments({required this.selected});
+  const _Segments({required this.selected, required this.available});
 
   @override
   Widget build(BuildContext context) {
@@ -164,8 +179,12 @@ class _Segments extends StatelessWidget {
       ),
       child: Row(
         children: [
-          segment(TumbuhSegment.growth, AppStrings.reportSegmentGrowth),
-          segment(TumbuhSegment.learning, AppStrings.reportSegmentLearning),
+          for (final v in available)
+            segment(v, switch (v) {
+              TumbuhSegment.growth => AppStrings.reportSegmentGrowth,
+              TumbuhSegment.momen => AppStrings.reportSegmentMomen,
+              TumbuhSegment.learning => AppStrings.reportSegmentLearning,
+            }),
         ],
       ),
     );

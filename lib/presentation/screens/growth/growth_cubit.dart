@@ -189,13 +189,16 @@ class GrowthCubit extends Cubit<GrowthState> {
     }
   }
 
+  /// The measurement the last [create] saved (Momen offers a photo for it).
+  GrowthMeasurement? lastCreated;
+
   /// Throws [GrowthSaveException]; the form shows the matching message.
   Future<void> create(
     MeasurementInput input, {
     required String clientId,
     bool confirmOutlier = false,
   }) async {
-    await repository.create(
+    lastCreated = await repository.create(
       _requireChild(),
       input,
       clientId: clientId,
