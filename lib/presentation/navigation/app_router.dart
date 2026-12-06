@@ -1,3 +1,14 @@
+import 'package:arunika_app/features/momen/bloc/momen_setup_cubit.dart';
+import 'package:arunika_app/features/momen/bloc/moment_timeline_cubit.dart';
+import 'package:arunika_app/features/momen/bloc/quick_save_prompt_cubit.dart';
+import 'package:arunika_app/features/momen/crypto/momen_crypto.dart';
+import 'package:arunika_app/features/momen/crypto/momen_keyring.dart';
+import 'package:arunika_app/features/momen/data/momen_api.dart';
+import 'package:arunika_app/features/momen/data/momen_content.dart';
+import 'package:arunika_app/features/momen/data/momen_event_queue.dart';
+import 'package:arunika_app/features/momen/data/momen_repository.dart';
+import 'package:arunika_app/features/momen/drive/drive_backup.dart';
+import 'package:arunika_app/features/momen/sync/momen_sync.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/auth/consent_gate.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
@@ -111,6 +122,36 @@ class AppRouter {
                   repository: locator<ReportRepository>(),
                   enabled: () => authNotifier.isLoggedIn && flags.reportEnabled,
                   trigger: Listenable.merge([authNotifier, flags]),
+                ),
+              ),
+              // Momen Tumbuh: timeline, quick-save prompts and device setup.
+              BlocProvider(
+                create: (_) => MomenSetupCubit(
+                  api: locator<MomenApi>(),
+                  keyring: locator<MomenKeyring>(),
+                  crypto: locator<MomenCrypto>(),
+                  repo: locator<MomenRepository>(),
+                  sync: locator<MomenSyncController>(),
+                  drive: locator<DriveBackup>(),
+                ),
+              ),
+              BlocProvider(
+                create: (ctx) => MomentTimelineCubit(
+                  repo: locator<MomenRepository>(),
+                  content: locator<MomenContentRepository>(),
+                  sync: locator<MomenSyncController>(),
+                  enabled: () => authNotifier.isLoggedIn && flags.momenEnabled,
+                  drive: locator<DriveBackup>(),
+                ),
+              ),
+              BlocProvider(
+                create: (ctx) => QuickSavePromptCubit(
+                  repo: locator<MomenRepository>(),
+                  enabled: () => authNotifier.isLoggedIn && flags.momenEnabled,
+                  ready: () =>
+                      ctx.read<MomenSetupCubit>().state.step ==
+                      MomenSetupStep.ready,
+                  events: locator<MomenEventQueue>(),
                 ),
               ),
               // Shared by Belajar Huruf and the Beranda "Lanjutkan belajar".

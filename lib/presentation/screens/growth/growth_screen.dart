@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/momen/data/momen_repository.dart';
+import 'package:arunika_app/features/momen/ui/moment_detail_screen.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/growth/growth_engine.dart';
@@ -266,13 +272,49 @@ class _ChartCard extends StatefulWidget {
 
 class _ChartCardState extends State<_ChartCard> {
   Indicator _indicator = Indicator.heightForAge;
+  Set<String> _photoIds = const {};
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (locator.isRegistered<FeatureFlagsNotifier>() &&
+        locator<FeatureFlagsNotifier>().momenEnabled &&
+        locator.isRegistered<MomenRepository>()) {
+      final repo = locator<MomenRepository>();
+      _loadPhotos(repo);
+      _sub = repo.changes.listen((_) => _loadPhotos(repo));
+    }
+  }
+
+  Future<void> _loadPhotos(MomenRepository repo) async {
+    try {
+      final ids = await repo.measurementIdsWithMoments(
+        widget.state.child!.id,
+      );
+      if (mounted) setState(() => _photoIds = ids);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openPhoto(String measurementId) async {
+    final m = await locator<MomenRepository>().momentForMeasurement(
+      measurementId,
+    );
+    if (m != null && mounted) await openMomentDetail(context, m);
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
     final child = state.child!;
     final height = _indicator == Indicator.heightForAge;
-    final points = chartPoints(state.measurements, _indicator);
+    final points = chartPoints(state.measurements, _indicator, photoIds: _photoIds);
     final window = chartWindowDays(points.map((p) => p.ageDays).toList());
     final latest = height ? state.latestHeight : state.latestWeight;
     final category = latest?.category;
@@ -314,6 +356,7 @@ class _ChartCardState extends State<_ChartCard> {
             points: points,
             window: window,
             semanticLabel: sentence,
+            onPhotoPointTap: _photoIds.isEmpty ? null : _openPhoto,
           ),
           const SizedBox(height: 12),
           _Legend(childName: child.name, height: height),

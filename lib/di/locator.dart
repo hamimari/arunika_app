@@ -51,6 +51,20 @@ import 'package:arunika_app/core/auth/session_starter.dart';
 import 'package:arunika_app/presentation/screens/google/google_sign_in_cubit.dart';
 import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/core/cart/cart_notifier.dart';
+import 'package:arunika_app/core/storage/LocalProfileStorage.dart';
+import 'package:arunika_app/features/momen/bloc/momen_setup_cubit.dart';
+import 'package:arunika_app/features/momen/crypto/momen_crypto.dart';
+import 'package:arunika_app/features/momen/crypto/momen_keyring.dart';
+import 'package:arunika_app/features/momen/data/momen_api.dart';
+import 'package:arunika_app/features/momen/data/momen_content.dart';
+import 'package:arunika_app/features/momen/data/momen_db.dart';
+import 'package:arunika_app/features/momen/data/momen_event_queue.dart';
+import 'package:arunika_app/features/momen/data/momen_export.dart';
+import 'package:arunika_app/features/momen/data/momen_media_store.dart';
+import 'package:arunika_app/features/momen/data/momen_repository.dart';
+import 'package:arunika_app/features/momen/drive/drive_auth.dart';
+import 'package:arunika_app/features/momen/drive/drive_backup.dart';
+import 'package:arunika_app/features/momen/sync/momen_sync.dart';
 
 final locator = GetIt.instance;
 
@@ -139,6 +153,75 @@ void setupLocator() {
       tracker: locator<PlayTimeTracker>(),
     ),
   );
+  // Momen Tumbuh.
+  locator.registerLazySingleton(() => MomenDb());
+  locator.registerLazySingleton(() => MomenCrypto());
+  locator.registerLazySingleton(() => MomenKeyring(locator<MomenCrypto>()));
+  locator.registerLazySingleton(
+    () => MomenApi(deviceId: locator<MomenKeyring>().deviceId),
+  );
+  locator.registerLazySingleton(() => MomenMediaStore());
+  locator.registerLazySingleton(
+    () => MomenRepository(
+      locator<MomenDb>(),
+      deleteFiles: locator<MomenMediaStore>().deleteMoment,
+    ),
+  );
+  locator.registerLazySingleton(() => DriveAuth());
+  locator.registerLazySingleton(
+    () => DriveBackup(
+      auth: locator<DriveAuth>(),
+      api: locator<MomenApi>(),
+      repo: locator<MomenRepository>(),
+      media: locator<MomenMediaStore>(),
+      keyring: locator<MomenKeyring>(),
+      crypto: locator<MomenCrypto>(),
+      childName: (childId) async {
+        final profile = await LocalProfileStorage.get();
+        for (final c in profile?.children ?? const []) {
+          if (c.id == childId) return c.name;
+        }
+        return 'Anak';
+      },
+    ),
+  );
+  locator.registerLazySingleton(
+    () => MomenContentRepository(locator<MomenApi>()),
+  );
+  locator.registerLazySingleton(() => MomenEventQueue());
+  locator.registerLazySingleton(() => PendingDevices());
+  locator.registerLazySingleton(
+    () => MomenExport(
+      repo: locator<MomenRepository>(),
+      store: locator<MomenMediaStore>(),
+    ),
+  );
+  locator.registerLazySingleton(() {
+    final sync = MomenSyncController(
+      api: locator<MomenApi>(),
+      repo: locator<MomenRepository>(),
+      keyring: locator<MomenKeyring>(),
+      crypto: locator<MomenCrypto>(),
+      drive: locator<DriveBackup>(),
+      enabled: () =>
+          locator<AuthNotifier>().isLoggedIn &&
+          locator<FeatureFlagsNotifier>().momenEnabled,
+      onPendingDevices: (list) => locator<PendingDevices>().value = list,
+      onRunDone: () async {
+        await locator<MomenEventQueue>().flush(locator<MomenApi>());
+        await locator<MomenContentRepository>().refresh();
+      },
+    );
+    // Logging out stops the run; the local moments and keys stay for the
+    // same account logging back in.
+    locator<AuthNotifier>().addListener(() {
+      if (!locator<AuthNotifier>().isLoggedIn) {
+        sync.stop();
+        locator<MomenRepository>().setKv(MomenSyncController.cursorKey, null);
+      }
+    });
+    return sync;
+  });
   locator.registerLazySingleton(() => CartApi());
   locator.registerLazySingleton(
     () => CartNotifier(

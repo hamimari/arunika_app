@@ -1,3 +1,7 @@
+import 'package:arunika_app/constants/app_strings.dart';
+import 'package:arunika_app/features/momen/data/momen_wipe.dart';
+import 'package:arunika_app/features/momen/drive/drive_auth.dart';
+import 'package:arunika_app/features/momen/ui/momen_storage_screen.dart';
 import 'package:arunika_app/features/report/data/report_cache.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
@@ -158,6 +162,19 @@ class ProfileScreen extends StatelessWidget {
       listenable: locator<FeatureFlagsNotifier>(),
       builder: (context, _) => ProfileRows(
         rows: [
+          // Momen Tumbuh: where photos live and the backups.
+          if (locator<FeatureFlagsNotifier>().momenEnabled)
+            ProfileRow(
+              icon: Iconsax.gallery,
+              tint: RowTint.peach,
+              title: AppStrings.momenStorageRow,
+              subtitle: 'Foto, cadangan, dan unduhan',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MomenStorageScreen(),
+                ),
+              ),
+            ),
           // PRD R6: sign-in methods, behind google_login.
           if (locator<FeatureFlagsNotifier>().googleLoginEnabled)
             ProfileRow(
@@ -226,9 +243,15 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final driveNote =
+        locator<FeatureFlagsNotifier>().momenEnabled &&
+            await locator<DriveAuth>().isConnected()
+        ? AppStrings.momenDeleteDriveNote
+        : null;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => const DeleteAccountDialog(),
+      builder: (_) => DeleteAccountDialog(extraNote: driveNote),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -257,6 +280,7 @@ class ProfileScreen extends StatelessWidget {
         await locator<BhRepository>().wipe();
         await wipeReportData();
       }
+      await wipeMomenData();
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {

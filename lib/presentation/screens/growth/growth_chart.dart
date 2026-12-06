@@ -12,7 +12,16 @@ import 'package:flutter/material.dart';
 class ChartPoint {
   final int ageDays;
   final double value;
-  const ChartPoint(this.ageDays, this.value);
+
+  /// The measurement behind the point, and whether a Momen photo is attached.
+  final String? measurementId;
+  final bool hasPhoto;
+  const ChartPoint(
+    this.ageDays,
+    this.value, {
+    this.measurementId,
+    this.hasPhoto = false,
+  });
 }
 
 /// Zone cut-offs (SD lines) per indicator, bottom to top, and the colour of
@@ -48,8 +57,9 @@ const _weightZones = _Zones(
 /// Points for [indicator], oldest first, skipping values past five years.
 List<ChartPoint> chartPoints(
   List<GrowthMeasurement> measurements,
-  Indicator indicator,
-) {
+  Indicator indicator, {
+  Set<String> photoIds = const {},
+}) {
   final out = <ChartPoint>[];
   for (final m in measurements.reversed) {
     if (m.ageDays < 0 || m.ageDays > maxAgeDays) continue;
@@ -58,7 +68,16 @@ List<ChartPoint> chartPoints(
               ? null
               : adjustHeight(m.heightCm!, m.position, m.ageDays))
         : m.weightKg;
-    if (v != null) out.add(ChartPoint(m.ageDays, v));
+    if (v != null) {
+      out.add(
+        ChartPoint(
+          m.ageDays,
+          v,
+          measurementId: m.id,
+          hasPhoto: photoIds.contains(m.id),
+        ),
+      );
+    }
   }
   return out;
 }
@@ -79,6 +98,9 @@ class GrowthChart extends StatelessWidget {
   final (int, int) window;
   final String semanticLabel;
 
+  /// Called with the measurement id when a point that has a photo is tapped.
+  final ValueChanged<String>? onPhotoPointTap;
+
   const GrowthChart({
     super.key,
     required this.standard,
@@ -87,6 +109,7 @@ class GrowthChart extends StatelessWidget {
     required this.points,
     required this.window,
     required this.semanticLabel,
+    this.onPhotoPointTap,
   });
 
   @override
@@ -97,7 +120,29 @@ class GrowthChart extends StatelessWidget {
       excludeSemantics: true,
       child: AspectRatio(
         aspectRatio: 1.15,
-        child: CustomPaint(
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: onPhotoPointTap == null
+                ? null
+                : (d) {
+                    // Plot spans x from 30 to width - 6 (see the painter).
+                    final (lo, hi) = window;
+                    final plotW = box.maxWidth - 36;
+                    String? hit;
+                    var best = 24.0;
+                    for (final p in points) {
+                      if (!p.hasPhoto || p.measurementId == null) continue;
+                      final px = 30 + (p.ageDays - lo) / (hi - lo) * plotW;
+                      final dist = (px - d.localPosition.dx).abs();
+                      if (dist < best) {
+                        best = dist;
+                        hit = p.measurementId;
+                      }
+                    }
+                    if (hit != null) onPhotoPointTap!(hit);
+                  },
+            child: CustomPaint(
           painter: GrowthChartPainter(
             standard: standard,
             indicator: indicator,
@@ -113,6 +158,8 @@ class GrowthChart extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: Colors.white,
             ),
+          ),
+        ),
           ),
         ),
       ),
@@ -239,6 +286,7 @@ class GrowthChartPainter extends CustomPainter {
       );
       for (final p in points.take(points.length - 1)) {
         final c = Offset(x(p.ageDays), y(p.value));
+        if (p.hasPhoto) _photoRing(canvas, c, 8.5);
         canvas.drawCircle(c, 4.5, Paint()..color = Colors.white);
         canvas.drawCircle(
           c,
@@ -256,6 +304,7 @@ class GrowthChartPainter extends CustomPainter {
     if (points.isNotEmpty) {
       final last = points.last;
       final c = Offset(x(last.ageDays), y(last.value));
+      if (last.hasPhoto) _photoRing(canvas, c, 10.5);
       canvas.drawCircle(c, 7, Paint()..color = Colors.white);
       canvas.drawCircle(c, 5.5, Paint()..color = _lineColor);
       _drawBubble(canvas, c, formatDecimal(last.value), plot);
@@ -345,6 +394,16 @@ class GrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Ring that marks a point with a Momen photo.
+  void _photoRing(Canvas canvas, Offset c, double r) => canvas.drawCircle(
+    c,
+    r,
+    Paint()
+      ..color = const Color(0xFF8E4FB3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2,
+  );
+
   @override
   bool shouldRepaint(GrowthChartPainter old) =>
       old.indicator != indicator ||
@@ -355,7 +414,9 @@ class GrowthChartPainter extends CustomPainter {
 
   static bool _samePoints(List<ChartPoint> a, List<ChartPoint> b) {
     for (var i = 0; i < a.length; i++) {
-      if (a[i].ageDays != b[i].ageDays || a[i].value != b[i].value) {
+      if (a[i].ageDays != b[i].ageDays ||
+          a[i].value != b[i].value ||
+          a[i].hasPhoto != b[i].hasPhoto) {
         return false;
       }
     }

@@ -156,6 +156,30 @@ class PushNotificationService {
       }
       return;
     }
+    if (link.type == PushLinkType.momen) {
+      final shell = MainShell.shellKey.currentState;
+      if (shell == null) {
+        _pendingLink = link;
+        return;
+      }
+      shell.openMomen(
+        target: switch (link.target) {
+          'monthly' => MomenTarget.monthly,
+          'letters' => MomenTarget.letters,
+          'storage' => MomenTarget.storage,
+          _ => MomenTarget.timeline,
+        },
+      );
+      final id = link.notificationId;
+      if (id != null) {
+        try {
+          await _api.markRead(id);
+        } catch (e) {
+          AppLogger.warning('Not marked read', name: 'Push', error: e);
+        }
+      }
+      return;
+    }
     try {
       switch (link.type) {
         case PushLinkType.dongeng:
@@ -216,6 +240,7 @@ class PushNotificationService {
           }
         case PushLinkType.none:
         case PushLinkType.report:
+        case PushLinkType.momen:
           return;
       }
     } catch (e) {

@@ -2,6 +2,7 @@ import 'package:arunika_app/services/push_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  momenLinkTests();
   test('parses a dongeng link', () {
     final link = PushLink.fromData({'link_type': 'dongeng', 'link_id': 'd-1'});
     expect(link.type, PushLinkType.dongeng);
@@ -30,5 +31,21 @@ void main() {
       isTrue,
     );
     expect(PushLink.fromData({}).isNone, isTrue);
+  });
+}
+
+void momenLinkTests() {
+  test('parses a momen link with its target', () {
+    final link = PushLink.fromData({
+      'link_type': 'momen',
+      'link_id': 'c-1',
+      'target': 'letters',
+    });
+    expect(link.type, PushLinkType.momen);
+    expect(link.target, 'letters');
+    expect(
+      PushLink.fromData({'link_type': 'momen', 'link_id': 'c-1'}).target,
+      'timeline',
+    );
   });
 }

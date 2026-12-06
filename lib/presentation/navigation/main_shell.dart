@@ -1,3 +1,7 @@
+import 'package:arunika_app/features/momen/ui/letters_screen.dart';
+import 'package:arunika_app/features/momen/ui/momen_nav.dart';
+import 'package:arunika_app/features/momen/ui/momen_storage_screen.dart';
+import 'package:arunika_app/features/momen/ui/monthly_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -15,6 +19,9 @@ import 'package:arunika_app/data/models/response/huruf_response.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_tab.dart';
 import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/services/push_notification_service.dart';
+
+/// Where a Momen push link lands.
+enum MomenTarget { timeline, monthly, letters, storage }
 
 // Tab ids — used by other screens to switch tabs programmatically. These are
 // stable identifiers, not positions: tabs can be hidden (logged out, or a
@@ -108,7 +115,9 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     MainShellTab.home,
     MainShellTab.belajar,
     if (_authNotifier.isLoggedIn &&
-        (_featureFlags.growthTrackingEnabled || _featureFlags.reportEnabled))
+        (_featureFlags.growthTrackingEnabled ||
+            _featureFlags.reportEnabled ||
+            _featureFlags.momenEnabled))
       MainShellTab.tumbuh,
     if (_authNotifier.isLoggedIn) MainShellTab.profil,
   ];
@@ -138,6 +147,27 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ? MainShellTab.tumbuh
           : MainShellTab.home,
     );
+  }
+
+  /// Opens Tumbuh on Momen, and a Momen screen on top when [target] is not the
+  /// timeline. Falls back to Beranda when Momen is off.
+  void openMomen({MomenTarget target = MomenTarget.timeline}) {
+    if (!_featureFlags.momenEnabled) {
+      switchTab(MainShellTab.home);
+      return;
+    }
+    tumbuhSegment.value = TumbuhSegment.momen;
+    switchTab(MainShellTab.tumbuh);
+    if (target == MomenTarget.timeline) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final page = switch (target) {
+        MomenTarget.monthly => const MomenMonthlyEntry(),
+        MomenTarget.letters => const LettersScreen(),
+        _ => const MomenStorageScreen(),
+      };
+      pushMomen(context, page);
+    });
   }
 
   /// Opens a Belajar destination (Kartu AR, optionally filtered to a category,
