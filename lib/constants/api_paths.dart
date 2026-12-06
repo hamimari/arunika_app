@@ -97,4 +97,23 @@ class ApiPaths {
       "/children/$childId/angka/tracing/$digit/complete";
   static String angkaReport(String childId) =>
       "/children/$childId/angka/report";
+
+  // Momen Tumbuh
+  static const String momenDevices = "/momen/devices";
+  static String momenDevice(String id) => "/momen/devices/$id";
+  static String momenDeviceApprove(String id) => "/momen/devices/$id/approve";
+  static String momenDeviceReject(String id) => "/momen/devices/$id/reject";
+  static const String momenDriveAccount = "/momen/devices/me/drive-account";
+  static const String momenKeys = "/momen/keys";
+  static const String momenRecovery = "/momen/recovery";
+  static const String momenRecords = "/momen/records";
+  static String momenRecord(String id) => "/momen/records/$id";
+  static String momenLetterLock(String id) => "/momen/letters/$id/lock";
+  static String momenLetterKey(String id) => "/momen/letters/$id/key";
+  static const String momenDriveLink = "/momen/drive-link";
+  static const String momenHeartbeat = "/momen/heartbeat";
+  static const String momenContent = "/momen/content";
+  static const String momenEvents = "/momen/events";
+  static String momenSettings(String childId) =>
+      "/children/$childId/momen/settings";
 }

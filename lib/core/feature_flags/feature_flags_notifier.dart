@@ -38,6 +38,8 @@ class FeatureFlag {
   // Masuk dengan Google: the Google buttons and Keamanan akun. Off unless
   // enabled; the backend refuses Google sign-in while it is off.
   static const String googleLogin = 'google_login';
+  // Momen Tumbuh: the Momen segment in Tumbuh. Off unless enabled.
+  static const String momen = 'momen_enabled';
 }
 
 /// Holds the backoffice-controlled feature switches.
@@ -68,6 +70,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
     FeatureFlag.cart,
     FeatureFlag.googleLogin,
     FeatureFlag.reportV1,
+    FeatureFlag.momen,
   };
 
   bool isEnabled(String key) => _flags[key] ?? !failClosed.contains(key);
@@ -85,6 +88,7 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get cartEnabled => isEnabled(FeatureFlag.cart);
   bool get reportEnabled => isEnabled(FeatureFlag.reportV1);
   bool get googleLoginEnabled => isEnabled(FeatureFlag.googleLogin);
+  bool get momenEnabled => isEnabled(FeatureFlag.momen);
 
   Future<void> loadCached() async {
     try {

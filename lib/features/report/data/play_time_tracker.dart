@@ -1,21 +1,13 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:arunika_app/core/logger/app_logger.dart';
+import 'package:arunika_app/core/utils/install_id.dart';
 import 'package:arunika_app/core/utils/uuid.dart';
 import 'package:arunika_app/features/report/data/play_event_queue.dart';
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// This install's random id, so the report can say "HP ini".
-Future<String> reportDeviceId() async {
-  final prefs = await SharedPreferences.getInstance();
-  var id = prefs.getString('report_device_id');
-  if (id == null) {
-    id = uuidV4();
-    await prefs.setString('report_device_id', id);
-  }
-  return id;
-}
+Future<String> reportDeviceId() => installId();
 
 String _deviceKind() {
   final views = PlatformDispatcher.instance.views;
