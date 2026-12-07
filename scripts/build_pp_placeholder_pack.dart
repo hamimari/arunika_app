@@ -194,7 +194,7 @@ final _templates = [
       items: [
         _item('i1', 'kasur', 1, 1, room: 'r1'),
         _item('i2', 'kasur', 8, 1, room: 'r2'),
-        _item('i3', 'sofa', 5, 13, room: 'r5'),
+        _item('i3', 'sofa', 3, 13, room: 'r5'),
         _item('i4', 'kompor', 12, 8, room: 'r4'),
       ],
     ),
@@ -205,15 +205,14 @@ final _templates = [
       'halaman_v2',
       items: [
         _item('i1', 'pohon', 2, 3),
-        _item('i2', 'bangku', 9, 5),
+        _item('i2', 'bangku', 10, 6),
         _item('i3', 'bunga', 4, 10),
-        _item('i4', 'ayunan', 10, 12),
+        _item('i4', 'ayunan', 10, 13),
       ],
       paths: [
         _path('p1', 'jalan_setapak', [
+          [7, 0],
           [7, 17],
-          [6, 10],
-          [8, 3],
         ]),
       ],
     ),
@@ -227,10 +226,10 @@ final _templates = [
         'dalam',
         'denah_sekolah_v1',
         rooms: [
-          _room('r1', 'Kelas', 'kelas', [0, 0, 7, 7]),
-          _room('r2', 'Perpustakaan', 'perpustakaan', [7, 0, 7, 7]),
-          _room('r3', 'Toilet', 'toilet', [0, 7, 4, 5]),
-          _room('r4', 'Kantin', 'kantin', [9, 7, 5, 6]),
+          _room('r1', 'Kelas', 'kelas', [0, 0, 7, 8]),
+          _room('r2', 'Perpustakaan', 'perpustakaan', [7, 0, 7, 8]),
+          _room('r3', 'Toilet', 'toilet', [0, 8, 4, 4]),
+          _room('r4', 'Kantin', 'kantin', [4, 8, 10, 4]),
         ],
       ),
       _layer(
@@ -238,8 +237,8 @@ final _templates = [
         'halaman_v2',
         items: [
           _item('i1', 'sekolah', 3, 4, links: 'door_front'),
-          _item('i2', 'ayunan', 9, 11),
-          _item('i3', 'perosotan', 4, 13),
+          _item('i2', 'ayunan', 10, 10),
+          _item('i3', 'perosotan', 8, 13),
         ],
       ),
     ],
@@ -288,9 +287,8 @@ void main() {
   }
 
   final archive = Archive();
-  void add(String name, List<int> bytes) => archive.addFile(
-    ArchiveFile.bytes(name, bytes)..lastModTime = 315532800,
-  );
+  void add(String name, List<int> bytes) =>
+      archive.addFile(ArchiveFile.bytes(name, bytes)..lastModTime = 315532800);
   add(
     'manifest.json',
     utf8.encode(
@@ -307,10 +305,7 @@ void main() {
   for (final e in files.entries) {
     add(e.key, e.value);
   }
-  final zip = ZipEncoder().encodeBytes(
-    archive,
-    modified: DateTime.utc(2026),
-  );
+  final zip = ZipEncoder().encodeBytes(archive, modified: DateTime.utc(2026));
   File(_target).writeAsBytesSync(zip);
   stdout.writeln('$_target: ${zip.length} bytes, ${files.length} svg files');
 }
