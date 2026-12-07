@@ -105,10 +105,7 @@ void main() {
     await tapAndSettle(tester, find.text('Tolak'));
     await tapAndSettle(tester, find.text('Kirim'));
     expect(find.text('Terkirim ke Keluarga Nadia.'), findsOneWidget);
-    await tapAndSettle(
-      tester,
-      find.byTooltip('Hapus teman Keluarga Nadia'),
-    );
+    await tapAndSettle(tester, find.byTooltip('Hapus teman Keluarga Nadia'));
     await tapAndSettle(tester, find.text('Cabut'));
     expect(
       backend.server.lines,

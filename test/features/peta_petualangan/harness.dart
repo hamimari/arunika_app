@@ -61,13 +61,7 @@ class PpHarness {
   /// A map the server already has.
   Future<MapDoc> addMap([String template = 'rumah_halaman']) async {
     final doc = templateDoc(template, name: 'Rumah Hamiz');
-    await maps.saveSynced(
-      doc.mapId,
-      doc: doc,
-      base: doc,
-      rev: 1,
-      dirty: false,
-    );
+    await maps.saveSynced(doc.mapId, doc: doc, base: doc, rev: 1, dirty: false);
     return doc;
   }
 }
@@ -157,11 +151,7 @@ Future<PpHarness> ppHarness(
         ),
       )
       ..registerSingleton(
-        ShareStore(
-          db: db,
-          secrets: h.secrets,
-          mediaRoot: () async => h.media,
-        ),
+        ShareStore(db: db, secrets: h.secrets, mediaRoot: () async => h.media),
       )
       ..registerSingleton<PpTts>(h.tts)
       ..registerFactory<PpAudio>(() => h.audio)

@@ -24,15 +24,29 @@ void main() {
 
   test('alternative billing fails closed while unknown', () async {
     final notifier = FeatureFlagsNotifier(api);
-    expect(notifier.alternativeBillingEnabled, isFalse, reason: 'never fetched');
+    expect(
+      notifier.alternativeBillingEnabled,
+      isFalse,
+      reason: 'never fetched',
+    );
 
     when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
     await notifier.refresh();
-    expect(notifier.alternativeBillingEnabled, isFalse, reason: 'missing from the backend');
+    expect(
+      notifier.alternativeBillingEnabled,
+      isFalse,
+      reason: 'missing from the backend',
+    );
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'alternative_billing': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'alternative_billing': true});
     await notifier.refresh();
-    expect(notifier.alternativeBillingEnabled, isTrue, reason: 'explicitly enabled');
+    expect(
+      notifier.alternativeBillingEnabled,
+      isTrue,
+      reason: 'explicitly enabled',
+    );
   });
 
   test('growth tracking fails closed while unknown', () async {
@@ -41,11 +55,21 @@ void main() {
 
     when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
     await notifier.refresh();
-    expect(notifier.growthTrackingEnabled, isFalse, reason: 'old backend without the flag');
+    expect(
+      notifier.growthTrackingEnabled,
+      isFalse,
+      reason: 'old backend without the flag',
+    );
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'growth_tracking': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'growth_tracking': true});
     await notifier.refresh();
-    expect(notifier.growthTrackingEnabled, isTrue, reason: 'explicitly enabled');
+    expect(
+      notifier.growthTrackingEnabled,
+      isTrue,
+      reason: 'explicitly enabled',
+    );
   });
 
   test('pp flags fail closed', () async {
@@ -76,9 +100,15 @@ void main() {
 
     when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
     await notifier.refresh();
-    expect(notifier.momenEnabled, isFalse, reason: 'old backend without the flag');
+    expect(
+      notifier.momenEnabled,
+      isFalse,
+      reason: 'old backend without the flag',
+    );
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'momen_enabled': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'momen_enabled': true});
     await notifier.refresh();
     expect(notifier.momenEnabled, isTrue, reason: 'explicitly enabled');
   });
@@ -89,9 +119,15 @@ void main() {
 
     when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
     await notifier.refresh();
-    expect(notifier.belajarHurufEnabled, isFalse, reason: 'old backend without the flag');
+    expect(
+      notifier.belajarHurufEnabled,
+      isFalse,
+      reason: 'old backend without the flag',
+    );
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_huruf': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'belajar_huruf': true});
     await notifier.refresh();
     expect(notifier.belajarHurufEnabled, isTrue, reason: 'explicitly enabled');
   });
@@ -100,11 +136,19 @@ void main() {
     final notifier = FeatureFlagsNotifier(api);
     expect(notifier.belajarAngkaEnabled, isFalse, reason: 'never fetched');
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_huruf': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'belajar_huruf': true});
     await notifier.refresh();
-    expect(notifier.belajarAngkaEnabled, isFalse, reason: 'old backend without the flag');
+    expect(
+      notifier.belajarAngkaEnabled,
+      isFalse,
+      reason: 'old backend without the flag',
+    );
 
-    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_angka': true});
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'belajar_angka': true});
     await notifier.refresh();
     expect(notifier.belajarAngkaEnabled, isTrue, reason: 'explicitly enabled');
   });

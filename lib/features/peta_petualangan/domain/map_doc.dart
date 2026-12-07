@@ -125,7 +125,6 @@ class MapDoc {
   );
 
   /// This document with [layer] replaced (same id).
-  MapDoc withLayer(MapLayer layer) => copyWith(
-    layers: [for (final l in layers) l.id == layer.id ? layer : l],
-  );
+  MapDoc withLayer(MapLayer layer) =>
+      copyWith(layers: [for (final l in layers) l.id == layer.id ? layer : l]);
 }

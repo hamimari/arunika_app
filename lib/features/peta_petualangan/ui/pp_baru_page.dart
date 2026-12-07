@@ -154,7 +154,10 @@ class _PpBaruPageState extends State<PpBaruPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text('Di mana kita bermain?', style: ppText(16, weight: FontWeight.w700)),
+          Text(
+            'Di mana kita bermain?',
+            style: ppText(16, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 12),
           for (final t in _templates) _card(t),
           const SizedBox(height: 12),
@@ -235,7 +238,10 @@ class _PpBaruPageState extends State<PpBaruPage> {
                         spacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(t.name, style: ppText(14, weight: FontWeight.w700)),
+                          Text(
+                            t.name,
+                            style: ppText(14, weight: FontWeight.w700),
+                          ),
                           if (t.id == 'rumah_halaman') _badge('Disarankan'),
                         ],
                       ),
@@ -259,8 +265,7 @@ class _PpBaruPageState extends State<PpBaruPage> {
                     ],
                   ),
                 ),
-                if (locked)
-                  const Icon(Icons.lock_rounded, color: PpColors.ink),
+                if (locked) const Icon(Icons.lock_rounded, color: PpColors.ink),
               ],
             ),
           ),

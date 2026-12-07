@@ -26,10 +26,7 @@ void main() {
       gatePassed: gatePassed,
     );
     await tester.runAsync(h.addMap);
-    await pumpPp(
-      tester,
-      PpBuatHuntPage(mapId: mapId, huntId: existing?.id),
-    );
+    await pumpPp(tester, PpBuatHuntPage(mapId: mapId, huntId: existing?.id));
     return (h, backend);
   }
 
@@ -107,7 +104,9 @@ void main() {
     await finishPp(tester);
   });
 
-  testWidgets('a pin near the stove is refused with the reason', (tester) async {
+  testWidgets('a pin near the stove is refused with the reason', (
+    tester,
+  ) async {
     await open(tester);
     await tapMapCell(tester, 12, 2);
     expect(
@@ -149,10 +148,9 @@ void main() {
   testWidgets('a conflicting edit asks which copy to keep', (tester) async {
     final (_, backend) = await open(tester);
     await tapMapCell(tester, 2, 14);
-    final server = Hunt.fromJson(backend.hunt!).copyWith(
-      title: 'Dari HP lain',
-      rev: 8,
-    );
+    final server = Hunt.fromJson(
+      backend.hunt!,
+    ).copyWith(title: 'Dari HP lain', rev: 8);
     backend.override = (c) => c.method == 'PUT'
         ? Reply.error(409, 'REV_CONFLICT', {'server': server.toJson()})
         : null;
@@ -166,7 +164,9 @@ void main() {
     await finishPp(tester);
   });
 
-  testWidgets('a locked idea leads to Premium, behind the gate', (tester) async {
+  testWidgets('a locked idea leads to Premium, behind the gate', (
+    tester,
+  ) async {
     final backend = HuntServer()
       ..ideas.add({
         'id': uuid(802),

@@ -26,11 +26,8 @@ class PpSharingButton extends StatelessWidget {
           ? PpOutlineButton(
               label: label,
               icon: Icons.group_rounded,
-              onPressed: () => ppPush(
-                context,
-                'pp-bagikan',
-                PpBagikanPage(huntId: huntId),
-              ),
+              onPressed: () =>
+                  ppPush(context, 'pp-bagikan', PpBagikanPage(huntId: huntId)),
             )
           : const SizedBox.shrink(),
     );
@@ -162,10 +159,8 @@ class _Bagikan extends StatelessWidget {
                     label: 'Buat kode baru',
                     onPressed: state.busy
                         ? null
-                        : () => cubit.newCode(
-                            state.active!.id,
-                            askGate(context),
-                          ),
+                        : () =>
+                              cubit.newCode(state.active!.id, askGate(context)),
                   )
                 else if (!state.pendingReview)
                   PpButton(
@@ -217,9 +212,7 @@ class _Bagikan extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                share.status == 'active'
-                    ? 'Aktif'
-                    : PpStrings.pendingReview,
+                share.status == 'active' ? 'Aktif' : PpStrings.pendingReview,
                 style: ppText(13, weight: FontWeight.w700),
               ),
               for (final member in share.members)

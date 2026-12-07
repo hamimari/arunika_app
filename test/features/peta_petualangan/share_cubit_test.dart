@@ -106,10 +106,7 @@ void main() {
     final c = await open();
     await c.send(c.state.links.single, ask);
     expect(c.state.pendingReview, isTrue);
-    expect(
-      backend.server.lines.where((l) => l.endsWith('/invites')),
-      isEmpty,
-    );
+    expect(backend.server.lines.where((l) => l.endsWith('/invites')), isEmpty);
   });
 
   test('pre-check reasons', () async {

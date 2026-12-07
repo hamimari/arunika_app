@@ -24,9 +24,8 @@ void main() {
   String layer(WidgetTester tester) =>
       tester.widget<MapCanvas>(find.byType(MapCanvas).last).layerId;
 
-  Matrix4 tilt(WidgetTester tester) => tester
-      .widget<Transform>(find.byKey(const ValueKey('pp-tilt')))
-      .transform;
+  Matrix4 tilt(WidgetTester tester) =>
+      tester.widget<Transform>(find.byKey(const ValueKey('pp-tilt'))).transform;
 
   testWidgets('layer label and auto switch', (tester) async {
     await open(tester);

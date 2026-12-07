@@ -43,10 +43,8 @@ List<Point<int>> pathPoints(List<Point<double>> raw, int cols, int rows) {
   }
   return _dedupe(
     simple.map(
-      (p) => Point(
-        p.x.floor().clamp(0, cols - 1),
-        p.y.floor().clamp(0, rows - 1),
-      ),
+      (p) =>
+          Point(p.x.floor().clamp(0, cols - 1), p.y.floor().clamp(0, rows - 1)),
     ),
   );
 }
@@ -74,9 +72,7 @@ List<Point<int>> snapEnds(List<Point<int>> pts, List<Point<int>> ends) {
 /// A colouring stroke in quarter cells, at most 60 points.
 List<Point<int>> strokePoints(List<Point<double>> raw, int cols, int rows) {
   final step = max(1, (raw.length / 60).ceil());
-  final picked = [
-    for (var i = 0; i < raw.length; i += step) raw[i],
-  ];
+  final picked = [for (var i = 0; i < raw.length; i += step) raw[i]];
   if (picked.length < 60 && picked.last != raw.last) picked.add(raw.last);
   return _dedupe(
     picked.map(

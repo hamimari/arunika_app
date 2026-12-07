@@ -13,10 +13,7 @@ void main() {
 
   test('creates the five tables of version 1', () async {
     final database = await db.database;
-    final rows = await database.query(
-      'sqlite_master',
-      where: "type = 'table'",
-    );
+    final rows = await database.query('sqlite_master', where: "type = 'table'");
     expect(
       rows.map((r) => r['name']),
       containsAll(['maps', 'hunts', 'play_state', 'media', 'kv']),

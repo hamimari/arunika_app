@@ -28,12 +28,8 @@ class _Auth extends AuthNotifier {
   bool get isLoggedIn => true;
 }
 
-PushLink _link(String target, [String id = '']) => PushLink(
-  PushLinkType.pp,
-  id,
-  target: target,
-  notificationId: 'n-1',
-);
+PushLink _link(String target, [String id = '']) =>
+    PushLink(PushLinkType.pp, id, target: target, notificationId: 'n-1');
 
 void main() {
   late _Messaging messaging;
@@ -66,9 +62,7 @@ void main() {
     messaging = _Messaging();
     notifications = _Notifications();
     when(() => messaging.subscribeToTopic(any())).thenAnswer((_) async {});
-    when(
-      () => messaging.unsubscribeFromTopic(any()),
-    ).thenAnswer((_) async {});
+    when(() => messaging.unsubscribeFromTopic(any())).thenAnswer((_) async {});
     when(() => notifications.markRead(any())).thenAnswer((_) async {});
     final auth = _Auth();
     final push = PushNotificationService(
@@ -108,7 +102,9 @@ void main() {
     await settle(tester, 30);
   }
 
-  testWidgets('a join request opens that share behind the gate', (tester) async {
+  testWidgets('a join request opens that share behind the gate', (
+    tester,
+  ) async {
     final (h, push) = await setUpApp(tester);
     await open(tester, push, _link('share', shareId));
     expect(find.byType(ServerParentGateScreen), findsOneWidget);

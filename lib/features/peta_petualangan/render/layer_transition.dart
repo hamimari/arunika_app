@@ -55,10 +55,7 @@ class _LayerTransitionState extends State<LayerTransition>
     ),
     child: AnimatedSwitcher(
       duration: LayerTransition.duration,
-      child: KeyedSubtree(
-        key: ValueKey(widget.layerId),
-        child: widget.child,
-      ),
+      child: KeyedSubtree(key: ValueKey(widget.layerId), child: widget.child),
     ),
   );
 }

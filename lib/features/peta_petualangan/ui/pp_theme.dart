@@ -80,8 +80,11 @@ class PpButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: ppText(15, weight: FontWeight.w700, color: Colors.white)
-                  .copyWith(color: onPressed == null ? Colors.black45 : null),
+              style: ppText(
+                15,
+                weight: FontWeight.w700,
+                color: Colors.white,
+              ).copyWith(color: onPressed == null ? Colors.black45 : null),
             ),
           ),
         ],
@@ -122,7 +125,11 @@ class PpOutlineButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: ppText(14, weight: FontWeight.w600, color: PpColors.primary),
+              style: ppText(
+                14,
+                weight: FontWeight.w600,
+                color: PpColors.primary,
+              ),
             ),
           ),
         ],

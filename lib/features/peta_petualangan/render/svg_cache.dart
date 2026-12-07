@@ -40,8 +40,7 @@ class SvgCache extends ChangeNotifier {
       final max = pack.baseKinds.containsKey(id)
           ? SvgAllowList.baseMaxBytes
           : SvgAllowList.componentMaxBytes;
-      if (bytes != null &&
-          SvgAllowList.check(bytes, maxBytes: max) == null) {
+      if (bytes != null && SvgAllowList.check(bytes, maxBytes: max) == null) {
         info = await loader(bytes);
       }
     } catch (e) {

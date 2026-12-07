@@ -184,8 +184,7 @@ class HuntRepository {
   Future<File> _file(String huntId, String name) async =>
       File(p.join((await mediaRoot()).path, checkId(huntId), name));
 
-  static String _voiceName(Clue c) =>
-      '${checkId(c.id)}.v${c.voiceVersion}.aac';
+  static String _voiceName(Clue c) => '${checkId(c.id)}.v${c.voiceVersion}.aac';
 
   static String _riddleName(Clue c) => '${checkId(c.id)}.riddle';
 
@@ -212,10 +211,7 @@ class HuntRepository {
           wanted.add(_voiceName(clue));
           final file = await _file(hunt.id, _voiceName(clue));
           if (!await file.exists()) {
-            await _write(
-              file,
-              await api.download(await api.voiceUrl(clue.id)),
-            );
+            await _write(file, await api.download(await api.voiceUrl(clue.id)));
           }
         }
         final audio = clue.riddleAudioUrl;

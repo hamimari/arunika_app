@@ -25,8 +25,7 @@ class PpDb {
 
   DatabaseFactory get _use => _factory ?? databaseFactory;
 
-  Future<String> _file() async =>
-      _path != null
+  Future<String> _file() async => _path != null
       ? await _path()
       : p.join(await getDatabasesPath(), fileName);
 

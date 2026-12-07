@@ -1,5 +1,4 @@
 import 'package:arunika_app/features/peta_petualangan/ui/pp_main_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +23,12 @@ void main() {
       }
 
       visit(
-        tester.binding.renderViews.first.owner!.semanticsOwner!
+        tester
+            .binding
+            .renderViews
+            .first
+            .owner!
+            .semanticsOwner!
             .rootSemanticsNode!,
       );
       return out.toString();

@@ -59,7 +59,10 @@ MapDoc _add(MapDoc doc, String id, String c, int x, int y) {
   final layer = doc.layers.first;
   return doc.withLayer(
     layer.copyWith(
-      items: [...layer.items, MapItem(id: id, c: c, x: x, y: y)],
+      items: [
+        ...layer.items,
+        MapItem(id: id, c: c, x: x, y: y),
+      ],
     ),
   );
 }
@@ -122,7 +125,10 @@ void main() {
     sync.edited(_add(doc, 'a', 'bunga', 1, 1));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     sync.edited(_add(doc, 'b', 'bunga', 2, 2));
-    expect(_items((await store.get(mapId))!.doc.toJson()), isNot(contains('b')));
+    expect(
+      _items((await store.get(mapId))!.doc.toJson()),
+      isNot(contains('b')),
+    );
 
     // On the phone within a second, not yet sent.
     await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -163,7 +169,13 @@ void main() {
         puts++;
         backend.edit(
           mapId,
-          _add(MapDoc.fromJson(backend.docs[mapId]!), 'o$puts', 'bunga', puts, 1),
+          _add(
+            MapDoc.fromJson(backend.docs[mapId]!),
+            'o$puts',
+            'bunga',
+            puts,
+            1,
+          ),
         );
       }
       return backend.handle(call);

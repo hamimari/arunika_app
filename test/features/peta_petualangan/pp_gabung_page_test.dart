@@ -3,7 +3,6 @@ import 'package:arunika_app/features/peta_petualangan/ui/pp_main_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fakes.dart';
 import 'harness.dart';
 import 'received_server.dart';
 

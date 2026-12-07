@@ -87,9 +87,8 @@ class HuntEditorState {
 
   List<Clue> get clues => hunt?.clues ?? const [];
 
-  Clue? get selectedClue => selected == null || selected! >= clues.length
-      ? null
-      : clues[selected!];
+  Clue? get selectedClue =>
+      selected == null || selected! >= clues.length ? null : clues[selected!];
 
   bool get canMakeReady =>
       !busy && hunt != null && hunt!.checklist.complete && !checklistLocked;
@@ -580,9 +579,7 @@ class HuntEditorCubit extends Cubit<HuntEditorState> {
           doc: map.doc,
           offline: false,
           message: () => null,
-          problems: [
-            for (final p in result.problems) HuntProblem.fromJson(p),
-          ],
+          problems: [for (final p in result.problems) HuntProblem.fromJson(p)],
         ),
       );
       return true;

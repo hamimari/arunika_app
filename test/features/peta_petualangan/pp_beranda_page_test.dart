@@ -53,7 +53,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.widgetWithText(FilledButton, 'Gambar peta baru'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Gambar peta baru'),
+      findsOneWidget,
+    );
     expect(find.text('SIAP DIMAINKAN'), findsNothing);
     expect(find.text('Belum ada. Yuk mulai berburu!'), findsOneWidget);
     await tapAndSettle(tester, find.text('Gambar peta baru'));
@@ -102,7 +105,9 @@ void main() {
     await finishPp(tester);
   });
 
-  testWidgets('sharing on shows the code entry and invitations', (tester) async {
+  testWidgets('sharing on shows the code entry and invitations', (
+    tester,
+  ) async {
     final backend = ReceivedServer()..status = 'invited';
     await open(tester, offline: false, server: backend.server);
     expect(find.text('Main bareng teman'), findsOneWidget);

@@ -39,10 +39,8 @@ class ClueFilter {
       ClueFilter.fromJson(await (bundle ?? rootBundle).loadString(assetPath));
 
   /// Lowercase, everything outside `[a-z0-9]` becomes a space, runs collapsed.
-  static String normalise(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp('[^a-z0-9]+'), ' ')
-      .trim();
+  static String normalise(String s) =>
+      s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
 
   /// Sorted unique reasons found in [text].
   List<String> check(String text) {
@@ -85,7 +83,8 @@ class ClueFilter {
   );
   static final _postcode = RegExp(r'(^| )[1-9][0-9]{4}( |$)');
 
-  static bool _address(String n) => _street.hasMatch(n) || _postcode.hasMatch(n);
+  static bool _address(String n) =>
+      _street.hasMatch(n) || _postcode.hasMatch(n);
 
   /// Collapses every run of the same letter to one letter.
   static String _collapse(String s) =>
@@ -97,9 +96,9 @@ class ClueFilter {
         .toLowerCase()
         .replaceAll('@', 'a')
         .replaceAll(r'$', 's');
-    final mapped = normalise(lowered)
-        .replaceAllMapped(RegExp('[0-9]'), (m) => digits[m[0]] ?? ' ')
-        .trim();
+    final mapped = normalise(
+      lowered,
+    ).replaceAllMapped(RegExp('[0-9]'), (m) => digits[m[0]] ?? ' ').trim();
     final words = <String>[];
     final single = <String>[];
     void flush() {

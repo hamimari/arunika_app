@@ -136,8 +136,7 @@ class ShareStore {
   static String voiceName(String clueId) => 'voice_${checkId(clueId)}';
   static String riddleName(String clueId) => 'riddle_${checkId(clueId)}';
 
-  Future<Uint8List?> file(String shareId, String name) =>
-      _open(shareId, name);
+  Future<Uint8List?> file(String shareId, String name) => _open(shareId, name);
 
   Future<List<String>> ids() async => [
     for (final row in await (await db.database).query(
@@ -163,11 +162,7 @@ class ShareStore {
     }
     final bytes = await _open(shareId, _snapshotName);
     if (bytes == null) return null;
-    return ReceivedHunt(
-      shareId,
-      until,
-      asJson(jsonDecode(utf8.decode(bytes))),
-    );
+    return ReceivedHunt(shareId, until, asJson(jsonDecode(utf8.decode(bytes))));
   }
 
   Future<List<ReceivedHunt>> all() async {

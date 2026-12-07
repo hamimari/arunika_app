@@ -15,10 +15,7 @@ void main() {
       size: const Size(420, 2600),
     );
     await tester.runAsync(h.addMap);
-    await pumpPp(
-      tester,
-      const PpBuatHuntPage(mapId: mapId, roleSwap: true),
-    );
+    await pumpPp(tester, const PpBuatHuntPage(mapId: mapId, roleSwap: true));
     final create = backend.server.calls.firstWhere((c) => c.method == 'POST');
     expect(create.json['created_by'], 'child');
 

@@ -47,7 +47,9 @@ void main() {
   late HuntRepository hunts;
 
   List<String> files() => root.existsSync()
-      ? (root.listSync(recursive: true).whereType<File>()
+      ? (root
+            .listSync(recursive: true)
+            .whereType<File>()
             .map((f) => f.uri.pathSegments.last)
             .toList()
           ..sort())

@@ -154,10 +154,10 @@ void main() {
     await pin(c, 'dalam', 2, 14);
     await c.save(ask);
     final sent = backend.server.calls.lastWhere((k) => k.method == 'PUT');
-    expect([for (final k in sent.json['clues'] as List) (k as Map)['kind']], [
-      'riddle',
-      'riddle',
-    ]);
+    expect(
+      [for (final k in sent.json['clues'] as List) (k as Map)['kind']],
+      ['riddle', 'riddle'],
+    );
   });
 
   test('refuses pin near kompor with reason', () async {
@@ -184,10 +184,10 @@ void main() {
     expect(c.state.clues.single.x, 2);
     expect(c.state.moving, 0);
     await c.tapCell(3, 14);
-    expect((c.state.clues.single.x, c.state.clues.single.text), (
-      3,
-      'Di tempat duduk',
-    ));
+    expect(
+      (c.state.clues.single.x, c.state.clues.single.text),
+      (3, 'Di tempat duduk'),
+    );
     expect(c.state.moving, isNull);
   });
 
@@ -210,9 +210,7 @@ void main() {
     await pin(c, 'luar', 2, 15);
     c.setText('Cari yang harum');
     await c.listen(c.state.clues[1]);
-    expect(tts.spoken, [
-      'Sekarang keluar lewat pintu depan! Cari yang harum',
-    ]);
+    expect(tts.spoken, ['Sekarang keluar lewat pintu depan! Cari yang harum']);
     expect(audio.played, isEmpty);
     c.setText('x' * 250);
     expect(c.state.selectedClue!.text, hasLength(200));
@@ -267,9 +265,8 @@ void main() {
     await c.startRecording(ask);
     expect(c.state.message, 'Izinkan mikrofon untuk merekam.');
     recorder.allowed = true;
-    backend.override = (k) => k.path.endsWith('/voice')
-        ? Reply.error(422, 'VOICE_INVALID')
-        : null;
+    backend.override = (k) =>
+        k.path.endsWith('/voice') ? Reply.error(422, 'VOICE_INVALID') : null;
     await c.startRecording(ask);
     await c.stopRecording();
     expect(c.state.message, 'Rekaman belum bisa dipakai. Coba rekam lagi.');
@@ -394,11 +391,7 @@ void main() {
   });
 
   test('an existing hunt is fetched', () async {
-    backend.hunt = const Hunt(
-      id: huntId,
-      mapId: mapId,
-      title: 'Lama',
-    ).toJson();
+    backend.hunt = const Hunt(id: huntId, mapId: mapId, title: 'Lama').toJson();
     final c = await open(huntId: huntId);
     expect(c.state.hunt!.title, 'Lama');
   });

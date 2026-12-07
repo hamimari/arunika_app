@@ -90,8 +90,7 @@ class _GambarState extends State<_Gambar> {
     final cubit = context.read<MapEditorCubit>();
     final doc = state.doc!;
     final layer = state.layer!;
-    final placingPath =
-        state.pack!.components[state.component]?.isPath == true;
+    final placingPath = state.pack!.components[state.component]?.isPath == true;
     return Scaffold(
       backgroundColor: PpColors.page,
       appBar: ppAppBar(
@@ -125,7 +124,10 @@ class _GambarState extends State<_Gambar> {
               ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 child: LayerTransition(
                   layerId: state.layerId,
                   origin: _doorAlignment(doc, state.layerId),
@@ -153,8 +155,8 @@ class _GambarState extends State<_Gambar> {
                             );
                             if (name != null) cubit.renameRoom(room.id, name);
                           },
-                    onEnter: doc.layer('dalam') != null &&
-                            state.layerId == 'luar'
+                    onEnter:
+                        doc.layer('dalam') != null && state.layerId == 'luar'
                         ? (_) => cubit.enter()
                         : null,
                   ),

@@ -166,17 +166,18 @@ class HubCubit extends Cubit<HubState> {
     try {
       await gate.run(
         ask,
-        (token) =>
-            api.accept(share.shareId, 'Keluarga ${state.family.nickname}', token),
+        (token) => api.accept(
+          share.shareId,
+          'Keluarga ${state.family.nickname}',
+          token,
+        ),
       );
       await shares.download(api, share.shareId);
       await refresh();
     } on GateCancelled {
       // Nothing to do.
     } on PpApiError catch (e) {
-      await _local(
-        message: e.offline ? PpStrings.offline : PpStrings.generic,
-      );
+      await _local(message: e.offline ? PpStrings.offline : PpStrings.generic);
     }
   }
 
@@ -198,9 +199,7 @@ class HubCubit extends Cubit<HubState> {
     } on GateCancelled {
       // Nothing to do.
     } on PpApiError catch (e) {
-      await _local(
-        message: e.offline ? PpStrings.offline : PpStrings.generic,
-      );
+      await _local(message: e.offline ? PpStrings.offline : PpStrings.generic);
     }
   }
 }

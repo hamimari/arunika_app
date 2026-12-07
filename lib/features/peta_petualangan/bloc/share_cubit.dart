@@ -167,8 +167,7 @@ class ShareCubit extends Cubit<ShareState> {
     }
   }
 
-  void setShowNickname(bool value) =>
-      emit(state.copyWith(showNickname: value));
+  void setShowNickname(bool value) => emit(state.copyWith(showNickname: value));
 
   void _failed(PpApiError e) {
     AppLogger.warning('Share: ${e.code}', name: 'PpShare');
@@ -231,24 +230,23 @@ class ShareCubit extends Cubit<ShareState> {
         _showCode(shareId, code, expires);
       });
 
-  Future<void> send(PpFamilyLink link, AskGate ask) => _gated(ask, (
-    token,
-  ) async {
-    var share = state.active;
-    if (share == null) {
-      share = await api.createShare(
-        huntId,
-        showNickname: state.showNickname,
-        nickname: state.showNickname ? state.family.nickname : null,
-        gate: token,
-      );
-      _showCode(share.id, share.code, share.codeExpiresAt);
-      // Held for review: nothing to send yet.
-      if (share.status != 'active') return;
-    }
-    await api.invite(share.id, link.id, token);
-    emit(state.copyWith(message: () => 'Terkirim ke ${link.label}.'));
-  });
+  Future<void> send(PpFamilyLink link, AskGate ask) =>
+      _gated(ask, (token) async {
+        var share = state.active;
+        if (share == null) {
+          share = await api.createShare(
+            huntId,
+            showNickname: state.showNickname,
+            nickname: state.showNickname ? state.family.nickname : null,
+            gate: token,
+          );
+          _showCode(share.id, share.code, share.codeExpiresAt);
+          // Held for review: nothing to send yet.
+          if (share.status != 'active') return;
+        }
+        await api.invite(share.id, link.id, token);
+        emit(state.copyWith(message: () => 'Terkirim ke ${link.label}.'));
+      });
 
   Future<void> decide(
     String shareId,
@@ -257,12 +255,8 @@ class ShareCubit extends Cubit<ShareState> {
     required AskGate ask,
   }) => _gated(
     ask,
-    (token) => api.decideMember(
-      shareId,
-      memberId,
-      approve: approve,
-      gate: token,
-    ),
+    (token) =>
+        api.decideMember(shareId, memberId, approve: approve, gate: token),
   );
 
   Future<void> revoke(String shareId, AskGate ask) =>

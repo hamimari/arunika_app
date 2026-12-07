@@ -17,7 +17,8 @@ void main() {
 
   SvgCache cache() => SvgCache(pack, loader: (_) => throw StateError('grey'));
 
-  Widget canvas(String layer, {
+  Widget canvas(
+    String layer, {
     List<MapPin> pins = const [],
     List<Point<int>> found = const [],
     Point<int>? avatar,

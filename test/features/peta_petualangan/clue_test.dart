@@ -41,9 +41,6 @@ void main() {
     );
     expect(clue.body, 'Tulisanku');
     expect(clue.copyWith(clearText: true).body, 'Dari pustaka');
-    expect(
-      clue.copyWith(clearText: true, clearRiddle: true).body,
-      isEmpty,
-    );
+    expect(clue.copyWith(clearText: true, clearRiddle: true).body, isEmpty);
   });
 }

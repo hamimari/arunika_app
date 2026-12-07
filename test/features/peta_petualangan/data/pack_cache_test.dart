@@ -149,10 +149,12 @@ void main() {
     expect(pack.version, 0);
     expect(pack.components, hasLength(32));
     expect(pack.baseKinds, hasLength(3));
-    expect(
-      pack.templates.map((t) => t.id),
-      ['rumah_halaman', 'dalam_rumah', 'halaman', 'sekolah'],
-    );
+    expect(pack.templates.map((t) => t.id), [
+      'rumah_halaman',
+      'dalam_rumah',
+      'halaman',
+      'sekolah',
+    ]);
     expect(pack.template('sekolah')!.premium, isTrue);
     expect(
       pack.components.values.where((c) => c.unsafe).map((c) => c.id).toSet(),
@@ -258,10 +260,21 @@ void main() {
     }
 
     test('zip_slip', () async {
-      await refused(_zip(extra: {'../evil.svg': [1]}), 'bad_name');
+      await refused(
+        _zip(
+          extra: {
+            '../evil.svg': [1],
+          },
+        ),
+        'bad_name',
+      );
       await refused(
         _rename(
-          _zip(extra: {'svg/aaaaaaaa.svg': [1]}),
+          _zip(
+            extra: {
+              'svg/aaaaaaaa.svg': [1],
+            },
+          ),
           'svg/aaaaaaaa.svg',
           'svg/../../ev.svg',
         ),
@@ -272,7 +285,11 @@ void main() {
     test('absolute_path', () async {
       await refused(
         _rename(
-          _zip(extra: {'svg/aaaa.svg': [1]}),
+          _zip(
+            extra: {
+              'svg/aaaa.svg': [1],
+            },
+          ),
           'svg/aaaa.svg',
           '/etc/pwn.svg',
         ),
@@ -283,7 +300,11 @@ void main() {
     test('backslash', () async {
       await refused(
         _rename(
-          _zip(extra: {'svg/aaaa.svg': [1]}),
+          _zip(
+            extra: {
+              'svg/aaaa.svg': [1],
+            },
+          ),
           'svg/aaaa.svg',
           r'svg\aaaa.svg',
         ),
@@ -300,7 +321,11 @@ void main() {
 
     test('too_many_entries', () async {
       await refused(
-        _zip(extra: {for (var i = 0; i < 200; i++) 'svg/x$i.svg': [1]}),
+        _zip(
+          extra: {
+            for (var i = 0; i < 200; i++) 'svg/x$i.svg': [1],
+          },
+        ),
         'too_many_entries',
       );
     });
@@ -429,10 +454,7 @@ void main() {
         _rename(_zip(), 'manifest.json', 'svg/maaaa.svg'),
         'no_manifest',
       );
-      await refused(
-        _zip(edit: (m) => {...m, 'pack': 'other'}),
-        'bad_manifest',
-      );
+      await refused(_zip(edit: (m) => {...m, 'pack': 'other'}), 'bad_manifest');
       await refused(
         _zip(
           edit: (m) {
