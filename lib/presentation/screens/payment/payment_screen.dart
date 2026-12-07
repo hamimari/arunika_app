@@ -369,7 +369,7 @@ class _OptionList extends StatelessWidget {
         if (options.packagesLoading)
           for (var i = 0; i < 3; i++)
             Container(
-              key: const Key('payment-packages-loading'),
+              key: Key('payment-packages-loading-$i'),
               margin: const EdgeInsets.only(bottom: 12),
               height: 84,
               decoration: BoxDecoration(
@@ -815,6 +815,9 @@ class _MidtransSnapWebViewState extends State<_MidtransSnapWebView> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(onNavigationRequest: _onNavigationRequest),
+      )
       ..addJavaScriptChannel(
         'Flutter',
         onMessageReceived: (msg) {
@@ -831,6 +834,17 @@ class _MidtransSnapWebViewState extends State<_MidtransSnapWebView> {
         },
       )
       ..loadHtmlString(_buildHtml());
+  }
+
+  // Block cleartext http and local/script schemes. https is allowed for any
+  // host because Snap redirects to issuer/bank 3DS and e-wallet pages whose
+  // domains are not enumerable. Other schemes (gojek://, bank deep links,
+  // about:, data:, blob:) keep existing behavior.
+  NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    final scheme = Uri.tryParse(request.url)?.scheme.toLowerCase() ?? '';
+    const blocked = {'http', 'file', 'javascript', 'content', 'ftp'};
+    if (blocked.contains(scheme)) return NavigationDecision.prevent;
+    return NavigationDecision.navigate;
   }
 
   String _buildHtml() {

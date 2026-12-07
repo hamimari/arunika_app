@@ -23,7 +23,8 @@ class FakeBilling implements BillingService {
   /// Optional hook so a test can assert on what was requested, or delay.
   final Future<void> Function(String id, String playProductId)? onPurchase;
 
-  final List<({String id, String playProductId, bool isPackage})> purchases = [];
+  final List<({String id, String playProductId, bool isPackage})> purchases =
+      [];
   int syncCallCount = 0;
   bool disposed = false;
 
@@ -31,21 +32,27 @@ class FakeBilling implements BillingService {
   factory FakeBilling.succeeds() => FakeBilling();
   factory FakeBilling.cancels() =>
       FakeBilling(outcome: PlayPurchaseOutcome.canceled);
-  factory FakeBilling.fails() => FakeBilling(outcome: PlayPurchaseOutcome.error);
+  factory FakeBilling.fails() =>
+      FakeBilling(outcome: PlayPurchaseOutcome.error);
   factory FakeBilling.failsVerification() =>
       FakeBilling(outcome: PlayPurchaseOutcome.verificationFailed);
-  factory FakeBilling.divertsToAlternativeBilling({String token = 'ext-token'}) =>
-      FakeBilling(
-        outcome: PlayPurchaseOutcome.userChoseAlternativeBilling,
-        externalTransactionToken: token,
-      );
+  factory FakeBilling.divertsToAlternativeBilling({
+    String token = 'ext-token',
+  }) => FakeBilling(
+    outcome: PlayPurchaseOutcome.userChoseAlternativeBilling,
+    externalTransactionToken: token,
+  );
 
   @override
   Future<PlayPurchaseResult> purchase({
     required String packageId,
     required String playProductId,
   }) async {
-    purchases.add((id: packageId, playProductId: playProductId, isPackage: true));
+    purchases.add((
+      id: packageId,
+      playProductId: playProductId,
+      isPackage: true,
+    ));
     await onPurchase?.call(packageId, playProductId);
     return _result();
   }
@@ -55,7 +62,11 @@ class FakeBilling implements BillingService {
     required String productId,
     required String playProductId,
   }) async {
-    purchases.add((id: productId, playProductId: playProductId, isPackage: false));
+    purchases.add((
+      id: productId,
+      playProductId: playProductId,
+      isPackage: false,
+    ));
     await onPurchase?.call(productId, playProductId);
     return _result();
   }
@@ -67,6 +78,20 @@ class FakeBilling implements BillingService {
         ? externalTransactionToken
         : null,
   );
+
+  /// What the next cart purchase resolves to.
+  CartPurchaseOutcome cartOutcome = CartPurchaseOutcome.granted;
+  final List<({String orderId, String playProductId})> cartPurchases = [];
+
+  @override
+  Future<CartPurchaseOutcome> purchaseCart({
+    required String orderId,
+    required String playProductId,
+  }) async {
+    cartPurchases.add((orderId: orderId, playProductId: playProductId));
+    await onPurchase?.call(orderId, playProductId);
+    return cartOutcome;
+  }
 
   @override
   Future<void> syncPendingPurchases() async => syncCallCount++;

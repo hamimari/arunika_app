@@ -1,4 +1,5 @@
 import 'package:arunika_app/constants/app_colors.dart';
+import 'package:arunika_app/presentation/screens/widgets/header_icon_button.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
@@ -20,6 +21,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:arunika_app/core/media/media_cache.dart';
+import 'package:arunika_app/core/cart/cart_notifier.dart';
+import 'package:arunika_app/data/models/cart.dart';
+import 'package:arunika_app/presentation/screens/cart/cart_widgets.dart';
 
 CategoryOption _fromDongengCategory(DongengCategory c) => CategoryOption(
   id: c.id,
@@ -38,9 +42,20 @@ class NewDongengListScreen extends StatefulWidget {
 class _NewDongengListScreenState extends State<NewDongengListScreen> {
   bool _isSearching = false;
   final _searchController = TextEditingController();
+  final _cart = locator<CartNotifier>();
+
+  @override
+  void initState() {
+    super.initState();
+    // A paid cart order unlocks stories; reload so they show as owned.
+    _cart.grants.addListener(_reload);
+  }
+
+  void _reload() => context.read<DongengListBloc>().add(LoadDongengList());
 
   @override
   void dispose() {
+    _cart.grants.removeListener(_reload);
     _searchController.dispose();
     super.dispose();
   }
@@ -155,6 +170,16 @@ class _NewDongengListScreenState extends State<NewDongengListScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        // Opened from the Belajar hub: back returns to it.
+        if (Navigator.of(context).canPop()) ...[
+          HeaderIconButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            semanticLabel: 'Kembali',
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,6 +218,7 @@ class _NewDongengListScreenState extends State<NewDongengListScreen> {
             ),
           ),
         ),
+        const CartHeaderButton(),
       ],
     );
   }
@@ -427,6 +453,7 @@ class _NewDongengListScreenState extends State<NewDongengListScreen> {
         contentType: PurchasedContentType.dongeng,
         subtitle: 'Akses ke dongeng ${story.title}',
         playProductId: story.playProductId,
+        playPriceGrossIdr: story.playPriceGrossIdr,
         strikePriceIdr: story.strikePriceIdr,
         discountPercent: story.discountPercent,
         promoEndsAt: story.promoEndsAt,
@@ -436,6 +463,17 @@ class _NewDongengListScreenState extends State<NewDongengListScreen> {
 }
 
 // ── Shared bits ────────────────────────────────────────────────────────────────
+
+/// A locked, paid story as a cart item.
+CartItem cartItemOf(DongengResponse d) => CartItem(
+  productId: d.productId!,
+  type: CartItemType.dongeng,
+  contentId: d.id,
+  title: d.title,
+  imageUrl: d.imageUrl,
+  priceIdr: d.priceIdr!,
+  strikePriceIdr: d.strikePriceIdr,
+);
 
 String _meta(DongengResponse d) =>
     '${d.ageStart.toInt()}–${d.ageEnd.toInt()} tahun · ${d.duration}';
@@ -683,9 +721,20 @@ class _FeaturedCard extends StatelessWidget {
                     isLoading: isLoading,
                     onPressed: onTap,
                   ),
+                  if (locked &&
+                      dongeng.productId != null &&
+                      dongeng.priceIdr != null) ...[
+                    const SizedBox(width: 8),
+                    CartToggleButton(item: cartItemOf(dongeng), size: 42),
+                  ],
                 ],
               ),
             ),
+            if (locked && dongeng.productId != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: InCartLink(productId: dongeng.productId!),
+              ),
           ],
         ),
       ),
@@ -811,8 +860,17 @@ class _StoryRow extends StatelessWidget {
                     isLoading: isLoading,
                     onPressed: onTap,
                   ),
+                  if (dongeng.productId != null) ...[
+                    const SizedBox(width: 8),
+                    CartToggleButton(item: cartItemOf(dongeng), size: 42),
+                  ],
                 ],
               ),
+              if (dongeng.productId != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: InCartLink(productId: dongeng.productId!),
+                ),
             ],
           ],
         ),

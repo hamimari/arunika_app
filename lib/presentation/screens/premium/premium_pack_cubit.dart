@@ -38,7 +38,7 @@ class PremiumPackCubit extends Cubit<PremiumPackState> {
       emit(PremiumPackLoaded(packs));
     } catch (e) {
       if (isClosed) return;
-      emit(PremiumPackError('Gagal memuat paket. Coba lagi.'));
+      emit(PremiumPackError('Paket belum bisa dimuat.'));
     }
   }
 }

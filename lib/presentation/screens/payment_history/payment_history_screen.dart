@@ -5,6 +5,7 @@ import 'package:arunika_app/data/models/response/payment_history_item.dart';
 import 'package:arunika_app/data/repositories/order_repository.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/screens/payment_history/payment_history_cubit.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,6 +57,9 @@ class _PaymentHistoryBody extends StatelessWidget {
             child: CircularProgressIndicator(color: AppColors.primaryOrange),
           );
         }
+        if (state.items.isEmpty && state.error != null) {
+          return ErrorRetryView(message: state.error!, onRetry: cubit.load);
+        }
         if (state.items.isEmpty) {
           return RefreshIndicator(
             color: AppColors.primaryOrange,
@@ -65,20 +69,12 @@ class _PaymentHistoryBody extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: constraints.maxHeight,
-                  child: state.error != null
-                      ? _MessageView(
-                          icon: Iconsax.wifi_square,
-                          title: 'Oops!',
-                          message: state.error!,
-                          actionLabel: 'Coba Lagi',
-                          onAction: cubit.load,
-                        )
-                      : const _MessageView(
-                          icon: Iconsax.receipt_2,
-                          title: 'Belum ada pembayaran',
-                          message:
-                              'Pembelian kartu AR, dongeng, dan paket kamu akan muncul di sini.',
-                        ),
+                  child: const _MessageView(
+                    icon: Iconsax.receipt_2,
+                    title: 'Belum ada pembayaran',
+                    message:
+                        'Pembelian kartu AR, dongeng, dan paket kamu akan muncul di sini.',
+                  ),
                 ),
               ),
             ),
@@ -430,15 +426,11 @@ class _MessageView extends StatelessWidget {
   final IconData icon;
   final String title;
   final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   const _MessageView({
     required this.icon,
     required this.title,
     required this.message,
-    this.actionLabel,
-    this.onAction,
   });
 
   @override
@@ -469,10 +461,6 @@ class _MessageView extends StatelessWidget {
             style: AppTextStyles.body.copyWith(color: AppColors.textMedium),
             textAlign: TextAlign.center,
           ),
-          if (actionLabel != null) ...[
-            const SizedBox(height: 20),
-            ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
-          ],
         ],
       ),
     );

@@ -13,6 +13,7 @@ import 'package:arunika_app/data/static/premium_packs.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/screens/premium/premium_pack_cubit.dart';
 import 'package:arunika_app/presentation/screens/widgets/active_subscription_view.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:arunika_app/presentation/screens/widgets/price_tag.dart';
 import 'package:go_router/go_router.dart';
 
@@ -204,7 +205,7 @@ class _PackTabView extends StatelessWidget {
           return const _LoadingSkeleton();
         }
         if (state is PremiumPackError) {
-          return _ErrorRetry(
+          return ErrorRetryView(
             message: state.message,
             onRetry: () => context.read<PremiumPackCubit>().loadPacks(),
           );
@@ -272,51 +273,6 @@ class _LoadingSkeleton extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.pageBackground,
           borderRadius: BorderRadius.circular(20),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorRetry extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const _ErrorRetry({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 48,
-              color: AppColors.primaryOrange,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.mediumBrown),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: onRetry,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryOrange,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Coba Lagi',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
         ),
       ),
     );

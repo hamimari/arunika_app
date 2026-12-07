@@ -3,6 +3,7 @@ import 'package:arunika_app/presentation/screens/dongeng/dongeng_list_bloc.dart'
 import 'package:arunika_app/presentation/screens/dongeng/dongeng_list_event.dart';
 import 'package:arunika_app/presentation/screens/dongeng/dongeng_list_state.dart';
 import 'package:arunika_app/presentation/screens/widgets/bottom_nav.dart';
+import 'package:arunika_app/presentation/screens/widgets/error_retry_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,29 +69,9 @@ class DongengListScreen extends StatelessWidget {
     }
 
     if (state is DongengListError) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 64, color: Colors.orange),
-              const SizedBox(height: 16),
-              Text(
-                state.message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-                onPressed: () =>
-                    context.read<DongengListBloc>().add(LoadDongengList()),
-                child: const Text('Coba Lagi'),
-              ),
-            ],
-          ),
-        ),
+      return ErrorRetryView(
+        message: state.message,
+        onRetry: () => context.read<DongengListBloc>().add(LoadDongengList()),
       );
     }
 

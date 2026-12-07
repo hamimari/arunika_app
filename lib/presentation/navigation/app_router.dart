@@ -2,17 +2,23 @@ import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/auth/consent_gate.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/core/storage/SecureStorageToken.dart';
-import 'package:arunika_app/core/utils/dongeng_tab_controller.dart';
 import 'package:arunika_app/data/models/purchasable_item.dart';
 import 'package:arunika_app/data/models/response/dongeng_response.dart';
 import 'package:arunika_app/data/repositories/auth_repository.dart';
 import 'package:arunika_app/data/repositories/fairy_tales_repository.dart';
+import 'package:arunika_app/data/repositories/growth_repository.dart';
+import 'package:arunika_app/data/repositories/angka_repository.dart';
+import 'package:arunika_app/data/repositories/huruf_repository.dart';
+import 'package:arunika_app/presentation/screens/angka/angka_cubit.dart';
+import 'package:arunika_app/presentation/screens/huruf/huruf_cubit.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/navigation/main_shell.dart';
 import 'package:arunika_app/presentation/navigation/signup_navigator.dart';
 import 'package:arunika_app/presentation/screens/animal_detail/animal_detail_screen.dart';
 import 'package:arunika_app/presentation/screens/arscanner/ar_scan_shell.dart';
+import 'package:arunika_app/presentation/screens/growth/growth_cubit.dart';
+import 'package:arunika_app/presentation/screens/growth/growth_screen.dart';
 import 'package:arunika_app/presentation/screens/consent/consent_screen.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_screen.dart';
@@ -40,8 +46,18 @@ import 'package:arunika_app/presentation/screens/signup/privacy_policy_screen.da
 import 'package:arunika_app/presentation/screens/unlock_success/unlock_success_screen.dart';
 import 'package:arunika_app/presentation/screens/vocab/collection_screen.dart';
 import 'package:arunika_app/presentation/screens/widgets/parental_gate_guard.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:arunika_app/core/auth/session_starter.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/presentation/screens/account_security/account_security_screen.dart';
+import 'package:arunika_app/presentation/screens/account_security/login_methods_cubit.dart';
+import 'package:arunika_app/presentation/screens/google/complete_profile_screen.dart';
+import 'package:arunika_app/presentation/screens/google/complete_signup_cubit.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
+import 'package:arunika_app/presentation/screens/cart/cart_result_screen.dart';
+import 'package:arunika_app/presentation/screens/cart/cart_screen.dart';
 
 final authNotifier = locator<AuthNotifier>();
 
@@ -67,33 +83,70 @@ class AppRouter {
       // ── Re-consent (UU PDP) ────────────────────────────────────────────────
       GoRoute(path: '/consent', builder: (_, __) => const ConsentScreen()),
 
-      // ── Main Shell (5 tabs) ────────────────────────────────────────────────
+      // ── Main Shell (Beranda · Belajar · Tumbuh · Profil) ──────────────────
       GoRoute(
         path: '/shell',
         // Sends a user whose consent is missing or outdated to /consent.
         redirect: (context, state) => ConsentGate.redirect(),
         builder: (context, state) {
-          return MainShell(
-            key: MainShell.shellKey,
-            homeScreen: const NewHomeScreen(),
-            scanScreen: const ArScanShell(),
-            collectionScreen: const CollectionScreen(),
-            dongengScreen: BlocProvider(
-              create: (_) {
-                final highlightProductId =
-                    DongengTabController.pendingHighlightProductId;
-                DongengTabController.pendingHighlightProductId = null;
-                return DongengListBloc(
-                  repository: locator<FairyTalesRepository>(),
-                )..add(LoadDongengList(highlightProductId: highlightProductId));
-              },
-              child: const NewDongengListScreen(),
-            ),
-            parentScreen: BlocProvider(
-              create: (_) =>
-                  ProfileBloc(repository: locator<UserRepository>())
-                    ..add(ProfileInitial()),
-              child: const ProfileScreen(),
+          final flags = locator<FeatureFlagsNotifier>();
+          return MultiBlocProvider(
+            providers: [
+              // Shared by the Tumbuh tab and the Beranda growth card.
+              BlocProvider(
+                create: (_) => GrowthCubit(
+                  repository: locator<GrowthRepository>(),
+                  enabled: () =>
+                      authNotifier.isLoggedIn && flags.growthTrackingEnabled,
+                  trigger: Listenable.merge([authNotifier, flags]),
+                ),
+              ),
+              // Shared by Belajar Huruf and the Beranda "Lanjutkan belajar".
+              BlocProvider(
+                create: (_) => HurufCubit(
+                  repository: locator<HurufRepository>(),
+                  enabled: () =>
+                      authNotifier.isLoggedIn && flags.belajarHurufEnabled,
+                  trigger: Listenable.merge([authNotifier, flags]),
+                ),
+              ),
+              // Shared by Belajar Angka and the Beranda "Lanjutkan belajar".
+              BlocProvider(
+                create: (_) => AngkaCubit(
+                  repository: locator<AngkaRepository>(),
+                  enabled: () =>
+                      authNotifier.isLoggedIn && flags.belajarAngkaEnabled,
+                  trigger: Listenable.merge([authNotifier, flags]),
+                ),
+              ),
+            ],
+            child: Builder(
+              builder: (context) => MainShell(
+                key: MainShell.shellKey,
+                homeScreen: const NewHomeScreen(),
+                kartuArBuilder: (_, categoryId) =>
+                    CollectionScreen(initialCategoryId: categoryId),
+                dongengBuilder: (_, highlightProductId) => BlocProvider(
+                  create: (_) => DongengListBloc(
+                    repository: locator<FairyTalesRepository>(),
+                  )..add(LoadDongengList(highlightProductId: highlightProductId)),
+                  child: const NewDongengListScreen(),
+                ),
+                growthScreen: const GrowthScreen(),
+                profileScreen: BlocProvider(
+                  create: (_) =>
+                      ProfileBloc(repository: locator<UserRepository>())
+                        ..add(ProfileInitial()),
+                  child: const ProfileScreen(),
+                ),
+                // Profile edits can change growth categories; refresh when
+                // the parent comes back to Tumbuh.
+                onTabChanged: (tab) {
+                  if (tab == MainShellTab.tumbuh) {
+                    context.read<GrowthCubit>().load();
+                  }
+                },
+              ),
             ),
           );
         },
@@ -139,6 +192,33 @@ class AppRouter {
           create: (_) =>
               ForgotPasswordBloc(repository: locator<AuthRepository>()),
           child: const ForgotPasswordScreen(),
+        ),
+      ),
+      // ── Masuk dengan Google ────────────────────────────────────────────────
+      // Lengkapi profil for a new Google user; `extra` is the
+      // GoogleNeedsProfile from POST /auth/google. Without it (e.g. a
+      // restored route) there is no ticket, so go back to sign-in.
+      GoRoute(
+        path: '/complete-profile',
+        redirect: (context, state) =>
+            state.extra is GoogleNeedsProfile ? null : '/signin',
+        builder: (context, state) => BlocProvider(
+          create: (_) => CompleteSignupCubit(
+            profile: state.extra! as GoogleNeedsProfile,
+            repository: locator<GoogleAuthRepository>(),
+            startSession: locator<SessionStarter>().start,
+          ),
+          child: const CompleteProfileScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/account-security',
+        builder: (context, state) => BlocProvider(
+          create: (_) => LoginMethodsCubit(
+            repository: locator<GoogleAuthRepository>(),
+            google: locator<GoogleIdTokenProvider>(),
+          )..load(),
+          child: const AccountSecurityScreen(),
         ),
       ),
       GoRoute(
@@ -220,6 +300,16 @@ class AppRouter {
           final item = state.extra as PurchasableItem;
           return ParentalGateGuard(child: PaymentScreen(item: item));
         },
+      ),
+
+      // ── Keranjang Belanja ──────────────────────────────────────────────────
+      // Browsing the cart needs no gate; "Bayar" shows the parental gate
+      // every time (see CartCheckout).
+      GoRoute(path: '/cart', builder: (_, __) => const CartScreen()),
+      GoRoute(
+        path: '/cart/result',
+        builder: (_, state) =>
+            CartResultScreen(args: state.extra as CartResultArgs),
       ),
 
       // ── Payment history ────────────────────────────────────────────────────

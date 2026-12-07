@@ -1,3 +1,7 @@
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/data/repositories/google_auth_repository.dart';
+import 'package:arunika_app/presentation/screens/account_security/reauth_prompt.dart';
+import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/utils/price_format.dart';
@@ -18,6 +22,10 @@ import 'package:arunika_app/core/media/media_cache.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  /// Set to true to open the edit sheet as soon as the profile is loaded —
+  /// used by Tumbuh's "Lengkapi profil anak". Consumed once.
+  static final ValueNotifier<bool> editRequested = ValueNotifier(false);
 
   void _openEditModal(BuildContext context) {
     final profileBloc = context.read<ProfileBloc>();
@@ -68,6 +76,7 @@ class ProfileScreen extends StatelessWidget {
 
             return Column(
               children: [
+                _EditRequestListener(onOpen: () => _openEditModal(context)),
                 // ── Header — matches home page gradient style ──────────────
                 Container(
                   width: double.infinity,
@@ -200,6 +209,25 @@ class ProfileScreen extends StatelessWidget {
                           value: 'Riwayat Pembayaran',
                           onTap: () => context.push('/payment-history'),
                         ),
+                        // PRD R6: sign-in methods, behind google_login.
+                        ListenableBuilder(
+                          listenable: locator<FeatureFlagsNotifier>(),
+                          builder: (context, _) {
+                            if (!locator<FeatureFlagsNotifier>()
+                                .googleLoginEnabled) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: _InfoCard(
+                                icon: Iconsax.shield_tick,
+                                label: 'Keamanan akun',
+                                value: 'Cara masuk ke akun',
+                                onTap: () => context.push('/account-security'),
+                              ),
+                            );
+                          },
+                        ),
                         const SizedBox(height: 28),
 
                         // ── Logout ────────────────────────────────────────
@@ -285,8 +313,27 @@ class ProfileScreen extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
+    // PRD R7.1: while google_login is on, deleting needs a fresh sign-in.
+    String? reauthToken;
+    if (locator<FeatureFlagsNotifier>().googleLoginEnabled) {
+      final repo = locator<GoogleAuthRepository>();
+      bool hasPassword = true;
+      try {
+        final methods = await repo.loginMethods();
+        hasPassword = methods.any((m) => m.provider == LoginProvider.password);
+      } catch (_) {}
+      if (!context.mounted) return;
+      reauthToken = await promptReauth(
+        context,
+        hasPassword: hasPassword,
+        repository: repo,
+        google: locator<GoogleIdTokenProvider>(),
+      );
+      if (reauthToken == null || !context.mounted) return;
+    }
+
     try {
-      await locator<UserRepository>().deleteAccount();
+      await locator<UserRepository>().deleteAccount(reauthToken: reauthToken);
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {
@@ -602,4 +649,49 @@ int calculateAge(String dobString) {
     age--;
   }
   return age;
+}
+
+/// Opens the edit sheet when [ProfileScreen.editRequested] is set, waiting
+/// for the profile to load first. Renders nothing.
+class _EditRequestListener extends StatefulWidget {
+  final VoidCallback onOpen;
+
+  const _EditRequestListener({required this.onOpen});
+
+  @override
+  State<_EditRequestListener> createState() => _EditRequestListenerState();
+}
+
+class _EditRequestListenerState extends State<_EditRequestListener> {
+  @override
+  void initState() {
+    super.initState();
+    ProfileScreen.editRequested.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(_EditRequestListener oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Rebuilt when the profile state changes, e.g. once it has loaded.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void dispose() {
+    ProfileScreen.editRequested.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (!mounted || !ProfileScreen.editRequested.value) return;
+    if (context.read<ProfileBloc>().state.user?.children.isNotEmpty != true) {
+      return;
+    }
+    ProfileScreen.editRequested.value = false;
+    widget.onOpen();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

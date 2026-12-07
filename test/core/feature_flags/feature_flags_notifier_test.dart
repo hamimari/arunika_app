@@ -35,6 +35,45 @@ void main() {
     expect(notifier.alternativeBillingEnabled, isTrue, reason: 'explicitly enabled');
   });
 
+  test('growth tracking fails closed while unknown', () async {
+    final notifier = FeatureFlagsNotifier(api);
+    expect(notifier.growthTrackingEnabled, isFalse, reason: 'never fetched');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
+    await notifier.refresh();
+    expect(notifier.growthTrackingEnabled, isFalse, reason: 'old backend without the flag');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'growth_tracking': true});
+    await notifier.refresh();
+    expect(notifier.growthTrackingEnabled, isTrue, reason: 'explicitly enabled');
+  });
+
+  test('belajar huruf fails closed while unknown', () async {
+    final notifier = FeatureFlagsNotifier(api);
+    expect(notifier.belajarHurufEnabled, isFalse, reason: 'never fetched');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
+    await notifier.refresh();
+    expect(notifier.belajarHurufEnabled, isFalse, reason: 'old backend without the flag');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_huruf': true});
+    await notifier.refresh();
+    expect(notifier.belajarHurufEnabled, isTrue, reason: 'explicitly enabled');
+  });
+
+  test('belajar angka fails closed while unknown', () async {
+    final notifier = FeatureFlagsNotifier(api);
+    expect(notifier.belajarAngkaEnabled, isFalse, reason: 'never fetched');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_huruf': true});
+    await notifier.refresh();
+    expect(notifier.belajarAngkaEnabled, isFalse, reason: 'old backend without the flag');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'belajar_angka': true});
+    await notifier.refresh();
+    expect(notifier.belajarAngkaEnabled, isTrue, reason: 'explicitly enabled');
+  });
+
   test('refresh applies backend flags, notifies, and caches them', () async {
     when(
       () => api.fetchFlags(),

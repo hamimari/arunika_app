@@ -1,5 +1,6 @@
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
+import 'package:arunika_app/presentation/screens/google/google_sign_in_section.dart';
 import 'package:arunika_app/presentation/screens/signup/signup_bloc.dart';
 import 'package:arunika_app/presentation/screens/signup/signup_event.dart';
 import 'package:arunika_app/presentation/screens/signup/signup_state.dart';
@@ -155,6 +156,11 @@ class SignupScreen extends StatelessWidget {
                             ),
                             child: Column(
                               children: [
+                                // R1.4: Google at the top of Daftar.
+                                const GoogleSignInSection(
+                                  label: 'Daftar dengan Google',
+                                  dividerText: 'atau daftar dengan email',
+                                ),
                                 BlocBuilder<SignupBloc, SignupState>(
                                   buildWhen: (p, c) =>
                                       p.nameError != c.nameError,
@@ -200,40 +206,6 @@ class SignupScreen extends StatelessWidget {
                                           .read<SignupBloc>()
                                           .add(EmailChanged(value)),
                                       error: state.emailError,
-                                    );
-                                  },
-                                ),
-
-                                const SizedBox(height: 12),
-
-                                BlocBuilder<SignupBloc, SignupState>(
-                                  buildWhen: (p, c) =>
-                                      p.cityError != c.cityError,
-                                  builder: (context, state) {
-                                    return AppTextField(
-                                      label: 'Kota Tinggal',
-                                      hint: 'Jakarta',
-                                      onChanged: (value) => context
-                                          .read<SignupBloc>()
-                                          .add(CityChanged(value)),
-                                      error: state.cityError,
-                                    );
-                                  },
-                                ),
-
-                                const SizedBox(height: 12),
-
-                                BlocBuilder<SignupBloc, SignupState>(
-                                  buildWhen: (p, c) =>
-                                      p.addressError != c.addressError,
-                                  builder: (context, state) {
-                                    return AppTextField(
-                                      label: 'Alamat Lengkap',
-                                      hint: 'Jl. Mawar No. 123, Jakarta',
-                                      onChanged: (value) => context
-                                          .read<SignupBloc>()
-                                          .add(AddressChanged(value)),
-                                      error: state.addressError,
                                     );
                                   },
                                 ),
