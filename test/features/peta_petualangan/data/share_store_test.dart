@@ -151,7 +151,7 @@ void main() {
   });
 
   for (final status in [410, 404]) {
-    test('purge on $status', () async {
+    test('purge on $status ($status purge)', () async {
       final shares = store();
       await shares.save(shareId, until, snapshotJson());
       final server = FakeServer((_) => Reply.error(status, 'SHARE_ENDED'));
