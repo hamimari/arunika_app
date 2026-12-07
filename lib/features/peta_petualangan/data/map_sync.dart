@@ -29,10 +29,52 @@ class MapSync with WidgetsBindingObserver {
   final PpApi api;
   final bool Function() enabled;
 
+  /// The signed-in account, claimed before anything is sent or received.
+  final Future<String?> Function()? account;
+
+  static const saveDelay = Duration(milliseconds: 500);
+  static const syncDelay = Duration(seconds: 2);
+
+  Timer? _saveTimer;
+  Timer? _syncTimer;
+  MapDoc? _unsaved;
+  Future<void> _saving = Future.value();
+
   /// Called after a merge so an open editor can show the merged drawing.
   final _changes = StreamController<String>.broadcast();
 
-  MapSync({required this.store, required this.api, required this.enabled});
+  MapSync({
+    required this.store,
+    required this.api,
+    required this.enabled,
+    this.account,
+  });
+
+  /// Autosave of an edit (R2.8): written to the phone within a second, sent
+  /// two seconds after the last edit.
+  void edited(MapDoc doc) {
+    if (_unsaved != null && _unsaved!.mapId != doc.mapId) {
+      unawaited(flush());
+    }
+    _unsaved = doc;
+    // Not restarted by later edits, so non-stop drawing is still saved.
+    _saveTimer ??= Timer(saveDelay, () => unawaited(flush()));
+    _syncTimer?.cancel();
+    _syncTimer = Timer(syncDelay, () async {
+      await flush();
+      await syncMap(doc.mapId);
+    });
+  }
+
+  /// Writes the waiting edit now.
+  Future<void> flush() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final doc = _unsaved;
+    _unsaved = null;
+    if (doc == null) return _saving;
+    return _saving = _saving.then((_) => store.saveLocal(doc));
+  }
 
   Stream<String> get changes => _changes.stream;
 
@@ -57,8 +99,16 @@ class MapSync with WidgetsBindingObserver {
 
   Future<SyncOutcome> syncAll() => _serial(_syncAll);
 
+  Future<bool> _claim() async {
+    if (account == null) return true;
+    final id = await account!();
+    if (id == null) return false;
+    await store.claim(id);
+    return true;
+  }
+
   Future<SyncOutcome> _syncAll() async {
-    if (!enabled()) return SyncOutcome.pending;
+    if (!enabled() || !await _claim()) return SyncOutcome.pending;
     try {
       final remote = await api.maps();
       for (final id in remote.deleted) {
@@ -134,7 +184,7 @@ class MapSync with WidgetsBindingObserver {
   /// Sends one dirty map: create when new, else save with the base revision,
   /// merging and retrying once on a conflict.
   Future<SyncOutcome> _push(String id) async {
-    if (!enabled()) return SyncOutcome.pending;
+    if (!enabled() || !await _claim()) return SyncOutcome.pending;
     var map = await store.get(id);
     if (map == null || !map.dirty) return SyncOutcome.synced;
     try {
@@ -203,5 +253,9 @@ class MapSync with WidgetsBindingObserver {
     );
   }
 
-  void dispose() => _changes.close();
+  void dispose() {
+    _saveTimer?.cancel();
+    _syncTimer?.cancel();
+    _changes.close();
+  }
 }

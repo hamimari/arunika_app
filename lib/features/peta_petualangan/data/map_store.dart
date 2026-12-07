@@ -45,7 +45,10 @@ class MapStore {
   final PpDb db;
   final DateTime Function() clock;
 
-  MapStore(this.db, {this.clock = DateTime.now});
+  /// Removes files of the previous account when [claim] wipes the database.
+  final Future<void> Function()? onOwnerChange;
+
+  MapStore(this.db, {this.clock = DateTime.now, this.onOwnerChange});
 
   LocalMap _read(Map<String, Object?> row) => LocalMap(
     id: row['id'] as String,
@@ -146,7 +149,10 @@ class MapStore {
     final owner = await db.kv(_ownerKey);
     if (owner == accountId) return false;
     final wiped = owner != null;
-    if (wiped) await db.clear();
+    if (wiped) {
+      await db.clear();
+      await onOwnerChange?.call();
+    }
     await db.setKv(_ownerKey, accountId);
     return wiped;
   }

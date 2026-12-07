@@ -230,13 +230,21 @@ class ShareStore {
   /// Fetches the snapshot of an approved share with its audio. Answers false
   /// and deletes the local copy when the share is gone (404/410).
   Future<bool> download(PpApi api, String shareId) async {
+    final Json data;
     try {
-      final data = await api.snapshot(shareId);
+      data = await api.snapshot(shareId);
+    } on PpApiError catch (e) {
+      if (e.status == 404 || e.status == 410) await purge(shareId);
+      return false;
+    }
+    try {
       final until = DateTime.parse(data['access_until'] as String);
       final snapshot = asJson(data['snapshot']);
       final files = <String, Uint8List>{};
-      // Signed URLs expire and are not kept.
-      for (final clue in asJsonList(snapshot['clues'])) {
+      final clues = <Json>[];
+      for (final raw in asJsonList(snapshot['clues'])) {
+        // Signed URLs expire and are not kept.
+        final clue = Json.of(raw);
         final id = clue['id'] as String;
         final voice = clue.remove('voice_url') as String?;
         clue.remove('voice_expires_at');
@@ -245,19 +253,13 @@ class ShareStore {
         if (riddle != null) {
           files[riddleName(id)] = await api.download(riddle);
         }
+        clues.add(clue);
       }
-      snapshot['clues'] = asJsonList(snapshot['clues'])
-          .map(
-            (c) => c
-              ..remove('voice_url')
-              ..remove('voice_expires_at')
-              ..remove('riddle_audio_url'),
-          )
-          .toList();
-      await save(shareId, until, snapshot, files);
+      await save(shareId, until, {...snapshot, 'clues': clues}, files);
       return true;
     } on PpApiError catch (e) {
-      if (e.status == 404 || e.status == 410) await purge(shareId);
+      // A missing audio file says nothing about the share itself.
+      AppLogger.warning('Received audio missing: ${e.code}', name: 'PpShare');
       return false;
     } on FormatException {
       return false;
