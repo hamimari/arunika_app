@@ -67,7 +67,7 @@ abstract class PpRecorder {
   /// False when the microphone is not allowed.
   Future<bool> start();
 
-  /// The recording, deleted from disk once read.
+  /// The recording as ADTS AAC, held in memory only.
   Future<Uint8List?> stop();
   Future<void> cancel();
   Future<void> dispose();

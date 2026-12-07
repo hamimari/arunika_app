@@ -48,6 +48,28 @@ void main() {
     expect(notifier.growthTrackingEnabled, isTrue, reason: 'explicitly enabled');
   });
 
+  test('pp flags fail closed', () async {
+    final notifier = FeatureFlagsNotifier(api);
+    expect(notifier.petaPetualanganEnabled, isFalse, reason: 'never fetched');
+    expect(notifier.ppSharingEnabled, isFalse, reason: 'never fetched');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'qr_scan': true});
+    await notifier.refresh();
+    expect(notifier.petaPetualanganEnabled, isFalse, reason: 'old backend');
+    expect(notifier.ppSharingEnabled, isFalse, reason: 'old backend');
+
+    when(() => api.fetchFlags()).thenAnswer((_) async => {'pp_sharing': true});
+    await notifier.refresh();
+    expect(notifier.ppSharingEnabled, isFalse, reason: 'feature itself is off');
+
+    when(
+      () => api.fetchFlags(),
+    ).thenAnswer((_) async => {'peta_petualangan': true, 'pp_sharing': true});
+    await notifier.refresh();
+    expect(notifier.petaPetualanganEnabled, isTrue);
+    expect(notifier.ppSharingEnabled, isTrue);
+  });
+
   test('momen fails closed while unknown', () async {
     final notifier = FeatureFlagsNotifier(api);
     expect(notifier.momenEnabled, isFalse, reason: 'never fetched');
