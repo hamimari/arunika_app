@@ -134,7 +134,6 @@ class ApiPaths {
   static String ppHuntPlays(String id) => "/pp/hunts/$id/plays";
   static String ppHuntShares(String id) => "/pp/hunts/$id/shares";
   static String ppClueVoice(String id) => "/pp/clues/$id/voice";
-  static String ppMedia(String token) => "/pp/media/$token";
   static String ppPlayProgress(String id) => "/pp/plays/$id/progress";
   static String ppPlayFinish(String id) => "/pp/plays/$id/finish";
   static const String ppTrophies = "/pp/trophies";
