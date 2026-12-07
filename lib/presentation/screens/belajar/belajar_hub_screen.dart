@@ -222,26 +222,27 @@ class _PetaCard extends StatefulWidget {
 class _PetaCardState extends State<_PetaCard> {
   int _ready = 0;
   HuntRepository? _hunts;
+  FeatureFlagsNotifier? _flags;
 
   @override
   void initState() {
     super.initState();
     if (!locator.isRegistered<HuntRepository>()) return;
     _hunts = locator<HuntRepository>()..changes.addListener(_count);
-    locator<FeatureFlagsNotifier>().addListener(_count);
+    _flags = locator<FeatureFlagsNotifier>()..addListener(_count);
     _count();
   }
 
   @override
   void dispose() {
     _hunts?.changes.removeListener(_count);
-    if (_hunts != null) locator<FeatureFlagsNotifier>().removeListener(_count);
+    _flags?.removeListener(_count);
     super.dispose();
   }
 
   Future<void> _count() async {
     // Nothing is read while the feature is off.
-    if (!locator<FeatureFlagsNotifier>().petaPetualanganEnabled) return;
+    if (!_flags!.petaPetualanganEnabled) return;
     try {
       final all = await _hunts!.list();
       final ready = all.where((h) => h.hunt.isReady).length;
