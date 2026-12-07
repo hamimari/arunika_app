@@ -1,0 +1,148 @@
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/core/parent_gate/parent_gate_api.dart';
+import 'package:arunika_app/core/parent_gate/server_parent_gate.dart';
+import 'package:get_it/get_it.dart';
+
+import 'bloc/hub_cubit.dart';
+import 'bloc/hunt_editor_cubit.dart';
+import 'bloc/join_cubit.dart';
+import 'bloc/map_editor_cubit.dart';
+import 'bloc/play_cubit.dart';
+import 'bloc/share_cubit.dart';
+import 'data/hunt_repository.dart';
+import 'data/map_store.dart';
+import 'data/map_sync.dart';
+import 'data/pack_cache.dart';
+import 'data/play_queue.dart';
+import 'data/pp_api.dart';
+import 'data/pp_db.dart';
+import 'data/pp_family.dart';
+import 'data/pp_files.dart';
+import 'data/pp_media_io.dart';
+import 'data/share_store.dart';
+import 'data/trophy_sink.dart';
+import 'pp_args.dart';
+
+export 'pp_args.dart';
+
+/// Everything Peta Petualangan needs, called from `setupLocator`.
+void registerPp(GetIt locator) {
+  locator
+    ..registerLazySingleton(() => ServerParentGate(ParentGateApi()))
+    ..registerLazySingleton(PpDb.new)
+    ..registerLazySingleton(PpApi.new)
+    ..registerLazySingleton(
+      () => MapStore(
+        locator(),
+        // Another account's recordings do not stay behind.
+        onOwnerChange: () async {
+          final dir = await ppMediaRoot();
+          if (await dir.exists()) await dir.delete(recursive: true);
+        },
+      ),
+    )
+    ..registerLazySingleton(PpFamilySource.new)
+    ..registerLazySingleton(
+      () => MapSync(
+        store: locator(),
+        api: locator(),
+        enabled: () => locator<FeatureFlagsNotifier>().petaPetualanganEnabled,
+        account: () async =>
+            (await locator<PpFamilySource>().load()).accountId,
+      ),
+    )
+    ..registerLazySingleton(() => PackCache(api: locator(), db: locator()))
+    ..registerLazySingleton(
+      () => HuntRepository(api: locator(), db: locator(), gate: locator()),
+    )
+    ..registerLazySingleton(() => ShareStore(db: locator()))
+    ..registerLazySingleton<TrophySink>(() => LocalTrophySink(locator()))
+    ..registerLazySingleton(
+      () => PlayQueue(db: locator(), api: locator(), trophies: locator()),
+    )
+    ..registerLazySingleton<PpTts>(DevicePpTts.new)
+    ..registerFactory<PpAudio>(JustPpAudio.new)
+    ..registerFactory<PpRecorder>(DevicePpRecorder.new)
+    ..registerFactory(
+      () => HubCubit(
+        store: locator(),
+        sync: locator(),
+        hunts: locator(),
+        shares: locator(),
+        trophies: locator(),
+        plays: locator(),
+        packs: locator(),
+        api: locator(),
+        families: locator(),
+        sharingEnabled: () => locator<FeatureFlagsNotifier>().ppSharingEnabled,
+      ),
+    )
+    ..registerFactoryParam<MapEditorCubit, String, void>(
+      (mapId, _) => MapEditorCubit(
+        mapId: mapId,
+        store: locator(),
+        sync: locator(),
+        packs: locator(),
+        families: locator(),
+        tts: locator(),
+      ),
+    )
+    ..registerFactoryParam<HuntEditorCubit, HuntEditorArgs, void>(
+      (args, _) => HuntEditorCubit(
+        mapId: args.mapId,
+        huntId: args.huntId,
+        roleSwap: args.roleSwap,
+        store: locator(),
+        sync: locator(),
+        hunts: locator(),
+        packs: locator(),
+        api: locator(),
+        families: locator(),
+        gate: locator(),
+        recorder: locator(),
+        audio: locator(),
+        tts: locator(),
+      ),
+    )
+    ..registerFactoryParam<PlayCubit, PlayArgs, void>(
+      (args, _) => PlayCubit(
+        source: (family) => args.shareId != null
+            ? loadReceivedHunt(
+                args.shareId!,
+                shares: locator(),
+                packs: locator(),
+                childId: family.childId,
+              )
+            : loadOwnHunt(
+                args.huntId!,
+                hunts: locator(),
+                maps: locator(),
+                packs: locator(),
+                childId: family.childId,
+              ),
+        db: locator(),
+        plays: locator(),
+        trophies: locator(),
+        families: locator(),
+        audio: locator(),
+        tts: locator(),
+      ),
+    )
+    ..registerFactoryParam<ShareCubit, String, void>(
+      (huntId, _) => ShareCubit(
+        huntId: huntId,
+        api: locator(),
+        hunts: locator(),
+        families: locator(),
+        gate: locator(),
+      ),
+    )
+    ..registerFactory(
+      () => JoinCubit(
+        api: locator(),
+        shares: locator(),
+        families: locator(),
+        gate: locator(),
+      ),
+    );
+}

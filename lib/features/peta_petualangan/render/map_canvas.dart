@@ -40,6 +40,8 @@ class MapCanvas extends StatefulWidget {
   final void Function(List<Offset> cells)? onDrawn;
   final void Function(int x, int y)? onTapCell;
   final void Function(MapItem item, int x, int y)? onMoveItem;
+  final VoidCallback? onMoveStart;
+  final VoidCallback? onMoveEnd;
   final void Function(MapRoom room)? onTapRoom;
   final void Function(MapItem item)? onEnter;
 
@@ -58,6 +60,8 @@ class MapCanvas extends StatefulWidget {
     this.onDrawn,
     this.onTapCell,
     this.onMoveItem,
+    this.onMoveStart,
+    this.onMoveEnd,
     this.onTapRoom,
     this.onEnter,
   });
@@ -217,6 +221,7 @@ class _MapCanvasState extends State<MapCanvas> {
                 });
               } else {
                 _dragging = _itemAt(d.localPosition, cell);
+                if (_dragging != null) widget.onMoveStart?.call();
               }
             },
       onPanUpdate: !drawing && !canMove
@@ -232,6 +237,7 @@ class _MapCanvasState extends State<MapCanvas> {
       onPanEnd: !drawing && !canMove
           ? null
           : (_) {
+              if (_dragging != null) widget.onMoveEnd?.call();
               _dragging = null;
               if (drawing && _stroke.length > 1) {
                 widget.onDrawn!(List.of(_stroke));
