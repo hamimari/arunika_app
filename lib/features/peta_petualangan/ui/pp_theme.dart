@@ -159,7 +159,8 @@ class PpCard extends StatelessWidget {
         ),
       ],
     ),
-    child: child,
+    // List tiles inside paint their ink on this, above the card's colour.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
