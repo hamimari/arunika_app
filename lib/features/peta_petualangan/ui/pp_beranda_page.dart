@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/hub_cubit.dart';
 import '../data/map_store.dart';
+import '../domain/hunt.dart';
 import 'pp_baru_page.dart';
 import 'pp_buat_hunt_page.dart';
 import 'pp_gabung_page.dart';
@@ -114,6 +115,10 @@ class _Beranda extends StatelessWidget {
               'dibuat $by · $where',
               style: ppText(12, color: PpColors.ink),
             ),
+            Text(
+              _split(hunt),
+              style: ppText(12, color: AppColors.textMedium),
+            ),
             const SizedBox(height: 12),
             PpButton(
               label: 'Mulai berburu',
@@ -142,6 +147,17 @@ class _Beranda extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Clue split and a rough two minutes per find.
+  String _split(Hunt hunt) {
+    final inside = hunt.clues.where((c) => c.layer == 'dalam').length;
+    final outside = hunt.clues.length - inside;
+    return [
+      if (inside > 0) '$inside titik di dalam',
+      if (outside > 0) '$outside titik di halaman',
+      'sekitar ${hunt.clues.length * 2} menit',
+    ].join(' · ');
   }
 
   Widget _unfinished(BuildContext context, HubHunt h) {

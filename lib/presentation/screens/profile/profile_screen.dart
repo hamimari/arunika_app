@@ -1,3 +1,4 @@
+import 'package:arunika_app/features/peta_petualangan/data/pp_wipe.dart';
 import 'package:arunika_app/features/report/data/report_cache.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/data/repositories/google_auth_repository.dart';
@@ -370,6 +371,7 @@ class ProfileScreen extends StatelessWidget {
         await wipeReportData();
       }
       await wipeMomenData();
+      await wipePpData();
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {

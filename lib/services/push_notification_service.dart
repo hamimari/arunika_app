@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:arunika_app/core/auth/auth_notifier.dart';
+import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/core/logger/app_logger.dart';
 import 'package:arunika_app/core/utils/auth_guard.dart';
 import 'package:arunika_app/data/api/notification_api.dart';
@@ -8,6 +9,11 @@ import 'package:arunika_app/data/models/purchasable_item.dart';
 import 'package:arunika_app/data/repositories/ar_repository.dart';
 import 'package:arunika_app/data/repositories/fairy_tales_repository.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/peta_petualangan/data/hunt_repository.dart';
+import 'package:arunika_app/features/peta_petualangan/data/pack_cache.dart';
+import 'package:arunika_app/features/peta_petualangan/data/pp_api.dart';
+import 'package:arunika_app/features/peta_petualangan/ui/pp_bagikan_page.dart';
+import 'package:arunika_app/features/peta_petualangan/ui/pp_buat_hunt_page.dart';
 import 'package:arunika_app/presentation/navigation/app_router.dart';
 import 'package:arunika_app/presentation/navigation/main_shell.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_tab.dart';
@@ -29,6 +35,9 @@ class PushNotificationService {
   /// Must match `services.PromoTopic` in the backend.
   static const String promoTopic = 'arunika_promo';
 
+  /// Silent "a new component pack is out" messages.
+  static const String ppPackTopic = 'pp_pack';
+
   final FirebaseMessaging _messaging;
   final NotificationApi _api;
   final AuthNotifier _auth;
@@ -40,7 +49,31 @@ class PushNotificationService {
   /// main shell exists to navigate from.
   PushLink? _pendingLink;
 
-  PushNotificationService(this._messaging, this._api, this._auth);
+  /// Null when Peta Petualangan is not wired (older tests).
+  final FeatureFlagsNotifier? _flags;
+  bool? _ppSubscribed;
+
+  PushNotificationService(
+    this._messaging,
+    this._api,
+    this._auth, [
+    this._flags,
+  ]);
+
+  /// Follows the pack topic only while the feature is on.
+  Future<void> syncPpTopic() async {
+    final on = _flags?.petaPetualanganEnabled ?? false;
+    if (_flags == null || on == _ppSubscribed) return;
+    _ppSubscribed = on;
+    try {
+      await (on
+          ? _messaging.subscribeToTopic(ppPackTopic)
+          : _messaging.unsubscribeFromTopic(ppPackTopic));
+    } catch (e) {
+      _ppSubscribed = null;
+      AppLogger.warning('Pack topic not changed', name: 'Push', error: e);
+    }
+  }
 
   Future<void> init() async {
     if (_initialized) return;
@@ -48,6 +81,8 @@ class PushNotificationService {
     try {
       await _messaging.requestPermission();
       await _messaging.subscribeToTopic(promoTopic);
+      await syncPpTopic();
+      _flags?.addListener(() => unawaited(syncPpTopic()));
 
       _wasLoggedIn = _auth.isLoggedIn;
       if (_wasLoggedIn) unawaited(_registerToken());
@@ -113,6 +148,11 @@ class PushNotificationService {
   /// the foreground, so show it in-app as a banner at the top of the screen.
   void _showForegroundMessage(RemoteMessage message) {
     final notification = message.notification;
+    final silent = PushLink.fromData(message.data);
+    if (silent.type == PushLinkType.pp && silent.target == 'pack') {
+      unawaited(openLink(silent));
+      return;
+    }
     final overlay =
         AppRouter.router.routerDelegate.navigatorKey.currentState?.overlay;
     if (notification == null || overlay == null) return;
@@ -139,6 +179,7 @@ class PushNotificationService {
   /// purchase rules as tapping it in the app.
   Future<void> openLink(PushLink link) async {
     if (link.isNone) return;
+    if (link.type == PushLinkType.pp) return _openPp(link);
     if (link.type == PushLinkType.report) {
       final shell = MainShell.shellKey.currentState;
       if (shell == null) {
@@ -241,6 +282,7 @@ class PushNotificationService {
         case PushLinkType.none:
         case PushLinkType.report:
         case PushLinkType.momen:
+        case PushLinkType.pp:
           return;
       }
     } catch (e) {
@@ -251,6 +293,44 @@ class PushNotificationService {
             ? BelajarDestination.dongeng
             : BelajarDestination.kartuAr,
       );
+    }
+  }
+
+  /// Peta Petualangan: `share` and `hunt` open behind the parent gate,
+  /// `received` shows the hub's list, `pack` only fetches the new library.
+  Future<void> _openPp(PushLink link) async {
+    if (!(_flags?.petaPetualanganEnabled ?? false)) return;
+    if (link.target == 'pack') {
+      await locator<PackCache>().check(force: true);
+      return;
+    }
+    if (!_auth.isLoggedIn) return;
+    final shell = MainShell.shellKey.currentState;
+    if (shell == null) {
+      _pendingLink = link;
+      return;
+    }
+    Widget? page;
+    try {
+      if (link.target == 'share' && (_flags?.ppSharingEnabled ?? false)) {
+        final share = await locator<PpApi>().share(link.id);
+        page = PpBagikanPage(huntId: share.huntId);
+      } else if (link.target == 'hunt') {
+        final hunt = await locator<HuntRepository>().fetch(link.id);
+        page = PpBuatHuntPage(mapId: hunt.mapId, huntId: hunt.id);
+      }
+    } catch (e) {
+      // Gone or offline: the hub still opens.
+      AppLogger.warning('Failed to open push link', name: 'Push', error: e);
+    }
+    shell.openBelajar(BelajarDestination.peta, petaPage: page);
+    final id = link.notificationId;
+    if (id != null) {
+      try {
+        await _api.markRead(id);
+      } catch (e) {
+        AppLogger.warning('Not marked read', name: 'Push', error: e);
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:arunika_app/features/berburu_huruf/data/bh_api.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_repository.dart';
 import 'package:arunika_app/features/berburu_huruf/data/bh_storage.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:arunika_app/features/peta_petualangan/pp_di.dart';
 import 'package:arunika_app/data/api/auth_api.dart';
 import 'package:arunika_app/data/api/banner_api.dart';
 import 'package:arunika_app/data/api/category_api.dart';
@@ -222,6 +223,8 @@ void setupLocator() {
     });
     return sync;
   });
+  // Peta Petualangan.
+  registerPp(locator);
   locator.registerLazySingleton(() => CartApi());
   locator.registerLazySingleton(
     () => CartNotifier(
@@ -235,6 +238,7 @@ void setupLocator() {
       FirebaseMessaging.instance,
       NotificationApi(),
       locator<AuthNotifier>(),
+      locator<FeatureFlagsNotifier>(),
     ),
   );
 }

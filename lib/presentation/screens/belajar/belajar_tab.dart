@@ -1,4 +1,5 @@
 import 'package:arunika_app/data/models/response/angka_response.dart';
+import 'package:arunika_app/features/peta_petualangan/ui/pp_beranda_page.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_question_screen.dart';
 import 'package:arunika_app/presentation/screens/angka/angka_screen.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_hub_screen.dart';
@@ -9,9 +10,9 @@ import 'package:arunika_app/presentation/screens/huruf/huruf_list_screen.dart';
 import 'package:arunika_app/features/report/ui/play_time_scope.dart';
 import 'package:flutter/material.dart';
 
-enum BelajarDestination { hub, kartuAr, dongeng, huruf, angka }
+enum BelajarDestination { hub, kartuAr, dongeng, huruf, angka, peta }
 
-/// The Belajar tab: a hub with Kartu AR, Dongeng, Huruf and Angka, each opening inside the
+/// The Belajar tab: a hub with Kartu AR, Dongeng, Huruf, Angka and Peta, each opening inside the
 /// tab's own navigation stack so the bottom bar stays visible. Screens they
 /// push themselves (AR viewer, Dongeng player, payment) still use the root
 /// routes.
@@ -55,6 +56,7 @@ class BelajarTabState extends State<BelajarTab> {
     HurufManifestLetter? hurufLetter,
     HurufActivity? hurufStart,
     AngkaManifestLevel? angkaLevel,
+    Widget? petaPage,
   }) {
     final nav = _nav;
     if (nav == null) return;
@@ -62,6 +64,22 @@ class BelajarTabState extends State<BelajarTab> {
     switch (destination) {
       case BelajarDestination.hub:
         return;
+      case BelajarDestination.peta:
+        nav.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'peta'),
+            builder: (_) => const PpBerandaPage(),
+          ),
+        );
+        // A screen on top of the hub, for a notification.
+        if (petaPage != null) {
+          nav.push(
+            MaterialPageRoute(
+              settings: const RouteSettings(name: 'pp-link'),
+              builder: (_) => petaPage,
+            ),
+          );
+        }
       case BelajarDestination.kartuAr:
         nav.push(
           MaterialPageRoute(

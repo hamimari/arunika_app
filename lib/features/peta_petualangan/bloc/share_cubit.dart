@@ -110,7 +110,15 @@ class ShareCubit extends Cubit<ShareState> {
 
   Future<void> load() async {
     final family = await families.load();
-    final hunt = (await hunts.get(huntId))?.hunt;
+    var hunt = (await hunts.get(huntId))?.hunt;
+    if (hunt == null) {
+      // Opened from a notification for a hunt made on another phone.
+      try {
+        hunt = await hunts.fetch(huntId);
+      } on PpApiError catch (e) {
+        AppLogger.warning('Share hunt: ${e.code}', name: 'PpShare');
+      }
+    }
     if (isClosed) return;
     if (hunt == null) {
       emit(state.copyWith(loading: false, missing: true));
