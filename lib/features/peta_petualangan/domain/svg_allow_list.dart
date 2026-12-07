@@ -9,6 +9,7 @@ class SvgAllowList {
   static const baseMaxBytes = 81920;
   static const maxElements = 2000;
   static const maxDepth = 20;
+  static const maxUses = 50;
 
   static const elements = {
     'svg',
@@ -116,6 +117,7 @@ class SvgAllowList {
     var first = true;
     // Namespace declarations in scope, one entry per open element.
     final scopes = <Map<String, String>>[];
+    final uses = _UseGraph();
     try {
       for (final event in parseEvents(
         text,
@@ -160,9 +162,16 @@ class SvgAllowList {
           final reason = _checkAttributes(event, scope);
           if (reason != null) return reason;
           if (depth == 1 && !_hasViewBox(event)) return 'no_viewbox';
-          if (!event.isSelfClosing) scopes.add(scope);
+          uses.open(event, local);
+          if (uses.count > maxUses) return 'too_many_uses';
+          if (event.isSelfClosing) {
+            uses.close();
+          } else {
+            scopes.add(scope);
+          }
         } else if (event is XmlEndElementEvent) {
           scopes.removeLast();
+          uses.close();
         }
       }
     } catch (_) {
@@ -173,7 +182,8 @@ class SvgAllowList {
     )) {
       return 'malformed';
     }
-    return roots == 1 && scopes.isEmpty ? null : 'not_svg';
+    if (roots != 1 || scopes.isNotEmpty) return 'not_svg';
+    return uses.nested ? 'use_nested' : null;
   }
 
   static String? _checkAttributes(
@@ -246,4 +256,34 @@ class SvgAllowList {
     }
     return false;
   }
+}
+
+/// Finds `<use>` chains. A use of something that holds another use multiplies
+/// at every level, so a few hundred bytes could draw billions of shapes on a
+/// child's phone (or loop for ever).
+class _UseGraph {
+  int count = 0;
+  final _open = <String>[];
+  final _holds = <String>{};
+  final _targets = <String>[];
+
+  void open(XmlStartElementEvent element, String local) {
+    var id = '';
+    var target = '';
+    for (final a in element.attributes) {
+      if (a.name == 'id') id = a.value;
+      if (a.name == 'href' || a.name.endsWith(':href')) {
+        target = a.value.startsWith('#') ? a.value.substring(1) : a.value;
+      }
+    }
+    _open.add(id);
+    if (local != 'use') return;
+    count++;
+    _targets.add(target);
+    _holds.addAll(_open.where((holder) => holder.isNotEmpty));
+  }
+
+  void close() => _open.removeLast();
+
+  bool get nested => _targets.any(_holds.contains);
 }

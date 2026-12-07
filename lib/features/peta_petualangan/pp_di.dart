@@ -26,6 +26,7 @@ import 'data/pp_media_io.dart';
 import 'data/pp_wipe.dart';
 import 'data/share_store.dart';
 import 'data/trophy_sink.dart';
+import 'domain/clue_filter.dart';
 import 'pp_args.dart';
 
 export 'pp_args.dart';
@@ -41,6 +42,8 @@ void startPp(GetIt locator) {
     }
   });
   WidgetsBinding.instance.addObserver(locator<MapSync>());
+  // Also fills the look-alike table that room names are checked with.
+  unawaited(ClueFilter.load());
   if (!auth.isLoggedIn ||
       !locator<FeatureFlagsNotifier>().petaPetualanganEnabled) {
     return;

@@ -29,6 +29,8 @@ class ClueFilter {
 
   factory ClueFilter.fromJson(String raw) {
     final j = jsonDecode(raw) as Map<String, dynamic>;
+    // Before the words are normalised, which folds them too.
+    _foldTable = _readFold(j['fold'] as Map<String, dynamic>);
     return ClueFilter(
       unsafePlaces: (j['unsafe_places'] as List).cast<String>(),
       rude: (j['rude'] as List).cast<String>(),
@@ -38,9 +40,48 @@ class ClueFilter {
   static Future<ClueFilter> load([AssetBundle? bundle]) async =>
       ClueFilter.fromJson(await (bundle ?? rootBundle).loadString(assetPath));
 
-  /// Lowercase, everything outside `[a-z0-9]` becomes a space, runs collapsed.
+  /// Look-alike characters, shared by every caller of [normalise]. Filled by
+  /// the word file, which the app loads at start.
+  static Map<int, String> _foldTable = const {};
+
+  static Map<int, String> _readFold(Map<String, dynamic> j) {
+    int codePoint(Object? hex) => int.parse(hex! as String, radix: 16);
+    final table = <int, String>{};
+    for (final run in (j['digit_runs'] as List).cast<List<dynamic>>()) {
+      final start = codePoint(run[0]);
+      for (var i = 0; i < (run[2] as int); i++) {
+        table[start + i] = '${(run[1] as int) + i}';
+      }
+    }
+    for (final hex in j['letter_runs'] as List) {
+      for (var i = 0; i < 26; i++) {
+        table[codePoint(hex) + i] = String.fromCharCode(0x61 + i);
+      }
+    }
+    for (final e in (j['chars'] as Map<String, dynamic>).entries) {
+      table[e.key.runes.first] = e.value as String;
+    }
+    return table;
+  }
+
+  static final _invisible = RegExp(r'[\p{Mn}\p{Me}\p{Cf}]', unicode: true);
+
+  /// Undoes disguises before any rule looks at the text: drops invisible and
+  /// combining characters, maps other digits and look-alike letters, then
+  /// lowercases.
+  static String fold(String s) {
+    final out = StringBuffer();
+    for (final rune in s.runes) {
+      final char = String.fromCharCode(rune);
+      if (_invisible.hasMatch(char)) continue;
+      out.write(_foldTable[rune] ?? char);
+    }
+    return out.toString().toLowerCase();
+  }
+
+  /// Folded; everything outside `[a-z0-9]` becomes a space, runs collapsed.
   static String normalise(String s) =>
-      s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
+      fold(s).replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
 
   /// Sorted unique reasons found in [text].
   List<String> check(String text) {
@@ -64,9 +105,10 @@ class ClueFilter {
     'nomor',
   };
   static final _fourDigits = RegExp(r'^[0-9]{4,}$');
+  static final _separators = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
   static bool _phone(String original, String n) {
-    final squeezed = original.replaceAll(RegExp(r'[ \-.()/]'), '');
+    final squeezed = fold(original).replaceAll(_separators, '');
     if (_mobile.hasMatch(squeezed) || _digitRun.hasMatch(squeezed)) return true;
     final words = n.split(' ');
     for (var i = 0; i < words.length; i++) {
@@ -92,10 +134,7 @@ class ClueFilter {
 
   bool _isRude(String original) {
     const digits = {'0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't'};
-    final lowered = original
-        .toLowerCase()
-        .replaceAll('@', 'a')
-        .replaceAll(r'$', 's');
+    final lowered = fold(original).replaceAll('@', 'a').replaceAll(r'$', 's');
     final mapped = normalise(
       lowered,
     ).replaceAllMapped(RegExp('[0-9]'), (m) => digits[m[0]] ?? ' ').trim();
