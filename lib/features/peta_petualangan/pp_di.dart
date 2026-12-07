@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/core/parent_gate/parent_gate_api.dart';
 import 'package:arunika_app/core/parent_gate/server_parent_gate.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
 import 'bloc/hub_cubit.dart';
@@ -19,11 +23,33 @@ import 'data/pp_db.dart';
 import 'data/pp_family.dart';
 import 'data/pp_files.dart';
 import 'data/pp_media_io.dart';
+import 'data/pp_wipe.dart';
 import 'data/share_store.dart';
 import 'data/trophy_sink.dart';
 import 'pp_args.dart';
 
 export 'pp_args.dart';
+
+/// Run once when the app starts: drawings sync on start and resume, the pack
+/// is checked, queued plays are sent, and logout removes received hunts.
+/// Nothing is requested while the flag is off.
+void startPp(GetIt locator) {
+  final auth = locator<AuthNotifier>();
+  auth.addListener(() {
+    if (!auth.isLoggedIn) {
+      unawaited(clearPpSession(locator(), locator()));
+    }
+  });
+  WidgetsBinding.instance.addObserver(locator<MapSync>());
+  if (!auth.isLoggedIn ||
+      !locator<FeatureFlagsNotifier>().petaPetualanganEnabled) {
+    return;
+  }
+  unawaited(
+    locator<MapSync>().syncAll().then((_) => locator<PlayQueue>().flush()),
+  );
+  unawaited(locator<PackCache>().check());
+}
 
 /// Everything Peta Petualangan needs, called from `setupLocator`.
 void registerPp(GetIt locator) {

@@ -6,6 +6,7 @@ import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/core/logger/app_logger.dart';
 import 'package:arunika_app/core/theme/app_theme.dart';
 import 'package:arunika_app/di/locator.dart';
+import 'package:arunika_app/features/peta_petualangan/pp_di.dart';
 import 'package:arunika_app/firebase_options.dart';
 import 'package:arunika_app/presentation/navigation/app_router.dart';
 import 'package:arunika_app/services/billing_service.dart';
@@ -85,7 +86,10 @@ void main() {
       // The cart loads once the current flags are known (it stays hidden
       // while the `cart` flag is off).
       unawaited(
-        featureFlags.refresh().then((_) => locator<CartNotifier>().refresh()),
+        featureFlags.refresh().then((_) {
+          startPp(locator);
+          return locator<CartNotifier>().refresh();
+        }),
       );
 
       await initializeDateFormatting('id_ID');

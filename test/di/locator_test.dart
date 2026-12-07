@@ -12,6 +12,21 @@ import 'package:arunika_app/core/auth/session_starter.dart';
 import 'package:arunika_app/data/repositories/google_auth_repository.dart';
 import 'package:arunika_app/presentation/screens/google/google_sign_in_cubit.dart';
 import 'package:arunika_app/services/google_id_token_provider.dart';
+import 'package:arunika_app/core/parent_gate/server_parent_gate.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/hub_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/hunt_editor_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/join_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/map_editor_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/play_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/bloc/share_cubit.dart';
+import 'package:arunika_app/features/peta_petualangan/data/hunt_repository.dart';
+import 'package:arunika_app/features/peta_petualangan/data/map_sync.dart';
+import 'package:arunika_app/features/peta_petualangan/data/pack_cache.dart';
+import 'package:arunika_app/features/peta_petualangan/data/play_queue.dart';
+import 'package:arunika_app/features/peta_petualangan/data/share_store.dart';
+import 'package:arunika_app/features/peta_petualangan/data/trophy_sink.dart';
+import 'package:arunika_app/features/peta_petualangan/pp_di.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Everything is registered lazily, so wiring the container touches no
@@ -55,5 +70,31 @@ void main() {
     expect(identical(a, b), isFalse, reason: 'one cubit per screen');
     a.close();
     b.close();
+  });
+
+  test('wires Peta Petualangan', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    setupLocator();
+
+    expect(locator<MapSync>(), same(locator<MapSync>()));
+    expect(locator<HuntRepository>(), isA<HuntRepository>());
+    expect(locator<ShareStore>(), isA<ShareStore>());
+    expect(locator<PackCache>(), isA<PackCache>());
+    expect(locator<PlayQueue>(), isA<PlayQueue>());
+    expect(locator<TrophySink>(), isA<LocalTrophySink>());
+    expect(locator<ServerParentGate>(), isA<ServerParentGate>());
+    // One cubit per screen.
+    final cubits = <Cubit<Object?>>[
+      locator<HubCubit>(),
+      locator<JoinCubit>(),
+      locator<MapEditorCubit>(param1: 'm-1'),
+      locator<HuntEditorCubit>(param1: const HuntEditorArgs(mapId: 'm-1')),
+      locator<PlayCubit>(param1: const PlayArgs(huntId: 'h-1')),
+      locator<ShareCubit>(param1: 'h-1'),
+    ];
+    expect(locator<HubCubit>(), isNot(same(cubits.first)));
+    for (final cubit in cubits) {
+      await cubit.close();
+    }
   });
 }

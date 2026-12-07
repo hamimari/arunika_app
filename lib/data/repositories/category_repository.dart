@@ -12,6 +12,7 @@ class BelajarMenuKey {
   static const String dongeng = 'dongeng';
   static const String angka = 'angka';
   static const String huruf = 'huruf';
+  static const String peta = 'peta';
 }
 
 /// The Belajar menu set in the backoffice: each Belajar hub card's name,

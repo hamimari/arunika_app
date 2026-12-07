@@ -179,6 +179,7 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     HurufManifestLetter? hurufLetter,
     HurufActivity? hurufStart,
     AngkaManifestLevel? angkaLevel,
+    Widget? petaPage,
   }) {
     if (_currentIndex != MainShellTab.belajar) {
       setState(() => _currentIndex = MainShellTab.belajar);
@@ -191,6 +192,7 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
       hurufLetter: hurufLetter,
       hurufStart: hurufStart,
       angkaLevel: angkaLevel,
+      petaPage: petaPage,
     );
   }
 

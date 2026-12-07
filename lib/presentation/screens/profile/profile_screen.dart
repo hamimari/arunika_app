@@ -1,3 +1,4 @@
+import 'package:arunika_app/features/peta_petualangan/data/pp_wipe.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/features/momen/data/momen_wipe.dart';
 import 'package:arunika_app/features/momen/drive/drive_auth.dart';
@@ -281,6 +282,7 @@ class ProfileScreen extends StatelessWidget {
         await wipeReportData();
       }
       await wipeMomenData();
+      await wipePpData();
       await locator<AuthNotifier>().logout();
       if (context.mounted) context.go('/landing');
     } catch (_) {

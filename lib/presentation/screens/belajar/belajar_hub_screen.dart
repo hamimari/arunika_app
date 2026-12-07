@@ -3,6 +3,10 @@ import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
+import 'package:arunika_app/core/logger/app_logger.dart';
+import 'package:arunika_app/features/peta_petualangan/data/hunt_repository.dart';
+import 'package:arunika_app/features/peta_petualangan/ui/pp_strings.dart';
+import 'package:arunika_app/features/peta_petualangan/ui/pp_theme.dart';
 import 'package:arunika_app/core/media/media_cache.dart';
 import 'package:arunika_app/data/repositories/category_repository.dart';
 import 'package:arunika_app/di/locator.dart';
@@ -80,6 +84,7 @@ class _BelajarHubScreenState extends State<BelajarHubScreen> {
             ),
             _AngkaCard(onOpen: () => onOpen(BelajarDestination.angka)),
             _HurufCard(onOpen: () => onOpen(BelajarDestination.huruf)),
+            _PetaCard(onOpen: () => onOpen(BelajarDestination.peta)),
           ],
         ),
       ),
@@ -100,6 +105,9 @@ class _MenuCard extends StatelessWidget {
   final IconData icon;
   final void Function(BuildContext context) onTap;
 
+  /// Keeps [description] even when the Belajar menu sets one.
+  final bool fixedDescription;
+
   const _MenuCard({
     required this.menuKey,
     required this.enabled,
@@ -110,6 +118,7 @@ class _MenuCard extends StatelessWidget {
     required this.accent,
     required this.icon,
     required this.onTap,
+    this.fixedDescription = false,
   });
 
   @override
@@ -125,7 +134,9 @@ class _MenuCard extends StatelessWidget {
           child: _BelajarCard(
             key: ValueKey('belajar-$menuKey-card'),
             title: menu.nameFor(menuKey) ?? title,
-            description: menu.descriptionFor(menuKey) ?? description,
+            description: fixedDescription
+                ? description
+                : menu.descriptionFor(menuKey) ?? description,
             action: action,
             background: background,
             accent: accent,
@@ -192,6 +203,75 @@ class _HurufCard extends StatelessWidget {
           return;
         }
         onOpen();
+      },
+    );
+  }
+}
+
+/// Peta Petualangan: shown when `peta_petualangan` is on, saying how many
+/// hunts wait. Guests are asked to sign in first.
+class _PetaCard extends StatefulWidget {
+  final VoidCallback onOpen;
+
+  const _PetaCard({required this.onOpen});
+
+  @override
+  State<_PetaCard> createState() => _PetaCardState();
+}
+
+class _PetaCardState extends State<_PetaCard> {
+  int _ready = 0;
+  HuntRepository? _hunts;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!locator.isRegistered<HuntRepository>()) return;
+    _hunts = locator<HuntRepository>()..changes.addListener(_count);
+    locator<FeatureFlagsNotifier>().addListener(_count);
+    _count();
+  }
+
+  @override
+  void dispose() {
+    _hunts?.changes.removeListener(_count);
+    if (_hunts != null) locator<FeatureFlagsNotifier>().removeListener(_count);
+    super.dispose();
+  }
+
+  Future<void> _count() async {
+    // Nothing is read while the feature is off.
+    if (!locator<FeatureFlagsNotifier>().petaPetualanganEnabled) return;
+    try {
+      final all = await _hunts!.list();
+      final ready = all.where((h) => h.hunt.isReady).length;
+      if (mounted && ready != _ready) setState(() => _ready = ready);
+    } catch (e) {
+      AppLogger.warning('Hunts not counted', name: 'Pp', error: e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuCard(
+      menuKey: BelajarMenuKey.peta,
+      enabled: (f) => f.petaPetualanganEnabled,
+      title: PpStrings.title,
+      description: _ready > 0
+          ? '$_ready perburuan siap'
+          : 'Gambar petamu, sembunyikan harta karun!',
+      // The count says more than the menu's fixed subtitle.
+      fixedDescription: _ready > 0,
+      action: 'Buka',
+      background: PpColors.tint,
+      accent: PpColors.ink,
+      icon: Icons.map_rounded,
+      onTap: (context) {
+        if (!locator<AuthNotifier>().isLoggedIn) {
+          showLoginRequiredDialog(context, featureLabel: PpStrings.title);
+          return;
+        }
+        widget.onOpen();
       },
     );
   }

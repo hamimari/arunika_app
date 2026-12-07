@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:arunika_app/core/logger/app_logger.dart';
 import 'package:arunika_app/core/parent_gate/server_parent_gate.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -42,6 +42,9 @@ class HuntRepository {
   final ServerParentGate gate;
   final Future<Directory> Function() mediaRoot;
 
+  /// Counts up when hunts on this phone change, for the Belajar card.
+  final changes = ValueNotifier<int>(0);
+
   HuntRepository({
     required this.api,
     required this.db,
@@ -73,15 +76,21 @@ class HuntRepository {
     return rows.isEmpty ? null : _read(rows.first);
   }
 
-  Future<void> put(Hunt hunt, {bool dirty = false, bool downloaded = false}) async =>
-      (await db.database).insert('hunts', {
-        'id': hunt.id,
-        'map_id': hunt.mapId,
-        'json': jsonEncode(hunt.toJson()),
-        'rev': hunt.rev,
-        'dirty': dirty ? 1 : 0,
-        'downloaded': downloaded ? 1 : 0,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> put(
+    Hunt hunt, {
+    bool dirty = false,
+    bool downloaded = false,
+  }) async {
+    await (await db.database).insert('hunts', {
+      'id': hunt.id,
+      'map_id': hunt.mapId,
+      'json': jsonEncode(hunt.toJson()),
+      'rev': hunt.rev,
+      'dirty': dirty ? 1 : 0,
+      'downloaded': downloaded ? 1 : 0,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    changes.value++;
+  }
 
   Future<Hunt> create({
     required String mapId,
@@ -138,6 +147,7 @@ class HuntRepository {
     final database = await db.database;
     await database.delete('hunts', where: 'id = ?', whereArgs: [id]);
     await database.delete('play_state', where: 'hunt_key = ?', whereArgs: [id]);
+    changes.value++;
     if (isUuid(id)) {
       final dir = Directory(p.join((await mediaRoot()).path, id));
       if (await dir.exists()) await dir.delete(recursive: true);
