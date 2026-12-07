@@ -91,6 +91,9 @@ dependencies:
   archive: ^4.7.1
   connectivity_plus: ^7.3.2
   crypto: ^3.0.8
+  flutter_svg: ^2.0.0
+  flutter_tts: ^4.0.0
+  xml: ^7.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -145,6 +148,9 @@ flutter:
     - assets/icons/nav/
     # BIP39 English word list (2048 words) for the Momen recovery code.
     - assets/momen/bip39_english.txt
+    # Peta Petualangan: bundled component pack (version 0) and the clue filter
+    # words, byte-identical to the backend copy.
+    - assets/pp/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
