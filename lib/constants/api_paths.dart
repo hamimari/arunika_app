@@ -116,4 +116,43 @@ class ApiPaths {
   static const String momenEvents = "/momen/events";
   static String momenSettings(String childId) =>
       "/children/$childId/momen/settings";
+
+  // Parent gate (server).
+  static const String parentGateChallenge = "/parent-gate/challenge";
+  static const String parentGateVerify = "/parent-gate/verify";
+
+  // Peta Petualangan.
+  static const String ppPackLatest = "/pp/packs/latest";
+  static const String ppTemplates = "/pp/templates";
+  static const String ppIdeas = "/pp/ideas";
+  static const String ppRiddles = "/pp/riddles";
+  static const String ppMaps = "/pp/maps";
+  static String ppMap(String id) => "/pp/maps/$id";
+  static String ppMapHunts(String id) => "/pp/maps/$id/hunts";
+  static String ppHunt(String id) => "/pp/hunts/$id";
+  static String ppHuntReady(String id) => "/pp/hunts/$id/ready";
+  static String ppHuntPlays(String id) => "/pp/hunts/$id/plays";
+  static String ppHuntShares(String id) => "/pp/hunts/$id/shares";
+  static String ppClueVoice(String id) => "/pp/clues/$id/voice";
+  static String ppMedia(String token) => "/pp/media/$token";
+  static String ppPlayProgress(String id) => "/pp/plays/$id/progress";
+  static String ppPlayFinish(String id) => "/pp/plays/$id/finish";
+  static const String ppTrophies = "/pp/trophies";
+  static const String ppShares = "/pp/shares";
+  static String ppShare(String id) => "/pp/shares/$id";
+  static String ppShareCode(String id) => "/pp/shares/$id/code";
+  static String ppShareInvites(String id) => "/pp/shares/$id/invites";
+  static String ppMemberApprove(String id, String memberId) =>
+      "/pp/shares/$id/members/$memberId/approve";
+  static String ppMemberDecline(String id, String memberId) =>
+      "/pp/shares/$id/members/$memberId/decline";
+  static const String ppShareLookup = "/pp/shares/lookup";
+  static const String ppShareJoin = "/pp/shares/join";
+  static const String ppSharesReceived = "/pp/shares/received";
+  static String ppShareAccept(String id) => "/pp/shares/$id/accept";
+  static String ppShareLeave(String id) => "/pp/shares/$id/leave";
+  static String ppShareSnapshot(String id) => "/pp/shares/$id/snapshot";
+  static String ppSharePlays(String id) => "/pp/shares/$id/plays";
+  static const String ppFamilyLinks = "/pp/family-links";
+  static String ppFamilyLink(String id) => "/pp/family-links/$id";
 }

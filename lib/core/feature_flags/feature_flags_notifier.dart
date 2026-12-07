@@ -40,6 +40,10 @@ class FeatureFlag {
   static const String googleLogin = 'google_login';
   // Momen Tumbuh: the Momen segment in Tumbuh. Off unless enabled.
   static const String momen = 'momen_enabled';
+  // Peta Petualangan: the Belajar card and everything behind it, and sharing
+  // hunts with other families. Both off unless enabled.
+  static const String petaPetualangan = 'peta_petualangan';
+  static const String ppSharing = 'pp_sharing';
 }
 
 /// Holds the backoffice-controlled feature switches.
@@ -71,6 +75,8 @@ class FeatureFlagsNotifier extends ChangeNotifier {
     FeatureFlag.googleLogin,
     FeatureFlag.reportV1,
     FeatureFlag.momen,
+    FeatureFlag.petaPetualangan,
+    FeatureFlag.ppSharing,
   };
 
   bool isEnabled(String key) => _flags[key] ?? !failClosed.contains(key);
@@ -89,6 +95,9 @@ class FeatureFlagsNotifier extends ChangeNotifier {
   bool get reportEnabled => isEnabled(FeatureFlag.reportV1);
   bool get googleLoginEnabled => isEnabled(FeatureFlag.googleLogin);
   bool get momenEnabled => isEnabled(FeatureFlag.momen);
+  bool get petaPetualanganEnabled => isEnabled(FeatureFlag.petaPetualangan);
+  bool get ppSharingEnabled =>
+      petaPetualanganEnabled && isEnabled(FeatureFlag.ppSharing);
 
   Future<void> loadCached() async {
     try {
