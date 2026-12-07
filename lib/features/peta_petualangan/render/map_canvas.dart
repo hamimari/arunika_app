@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/component.dart';
@@ -204,6 +205,9 @@ class _MapCanvasState extends State<MapCanvas> {
     return GestureDetector(
       key: const ValueKey('pp-map'),
       behavior: HitTestBehavior.opaque,
+      // Where the finger went down, not where the drag was recognised, which
+      // can already be past a small item.
+      dragStartBehavior: DragStartBehavior.down,
       onTapUp: widget.onTapCell == null
           ? null
           : (d) {
