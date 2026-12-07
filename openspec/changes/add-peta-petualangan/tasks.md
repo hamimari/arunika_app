@@ -154,78 +154,78 @@ The three work packages can run in parallel against `api-contract.md`. Merge ord
 ## WP-A. App (`arunika_app_pp`)
 
 ### A1. Setup
-- [ ] A1.1 `pubspec.yaml`: add `flutter_svg` (^2.0) and `flutter_tts` (^4.x); assets `assets/pp/`.
-- [ ] A1.2 `lib/core/feature_flags/feature_flags_notifier.dart`: `FeatureFlag.petaPetualangan = 'peta_petualangan'`, `FeatureFlag.ppSharing = 'pp_sharing'`, both in `failClosed`, getters; test in `test/core/feature_flags/`.
-- [ ] A1.3 `lib/constants/api_paths.dart`: every app path of api-contract plus `parentGateChallenge`, `parentGateVerify`. Copy the backend `openapi.yaml` to `test/contract/openapi.yaml`; `test/contract/api_paths_contract_test.dart` passes.
+- [x] A1.1 `pubspec.yaml`: add `flutter_svg` (^2.0) and `flutter_tts` (^4.x); assets `assets/pp/`.
+- [x] A1.2 `lib/core/feature_flags/feature_flags_notifier.dart`: `FeatureFlag.petaPetualangan = 'peta_petualangan'`, `FeatureFlag.ppSharing = 'pp_sharing'`, both in `failClosed`, getters; test in `test/core/feature_flags/`.
+- [x] A1.3 `lib/constants/api_paths.dart`: every app path of api-contract plus `parentGateChallenge`, `parentGateVerify`. Copy the backend `openapi.yaml` to `test/contract/openapi.yaml`; `test/contract/api_paths_contract_test.dart` passes.
 
 ### A2. Server parent gate (shared)
-- [ ] A2.1 `lib/core/parent_gate/parent_gate_api.dart`, `server_parent_gate.dart` (`ensureToken(BuildContext)`, in-memory token, 60 s margin, `invalidate()`, sets `ParentalGateSession.passed = true`), `server_parent_gate_screen.dart` (looks like `ParentalGateScreen`, server question, "Jawaban kurang tepat. Coba lagi.", locked "Coba lagi dalam {m} menit").
-- [ ] A2.2 Dio helper adding `X-Parent-Gate`, and a retry-once wrapper on 403 `PARENT_GATE_REQUIRED`.
-- [ ] A2.3 Tests `test/core/parent_gate/server_parent_gate_test.dart` (reuse, expiry, retry on 403, locked message) and a widget test of the screen.
+- [x] A2.1 `lib/core/parent_gate/parent_gate_api.dart`, `server_parent_gate.dart` (`ensureToken(BuildContext)`, in-memory token, 60 s margin, `invalidate()`, sets `ParentalGateSession.passed = true`), `server_parent_gate_screen.dart` (looks like `ParentalGateScreen`, server question, "Jawaban kurang tepat. Coba lagi.", locked "Coba lagi dalam {m} menit").
+- [x] A2.2 Dio helper adding `X-Parent-Gate`, and a retry-once wrapper on 403 `PARENT_GATE_REQUIRED`.
+- [x] A2.3 Tests `test/core/parent_gate/server_parent_gate_test.dart` (reuse, expiry, retry on 403, locked message) and a widget test of the screen.
 
 ### A3. Domain (pure Dart, `lib/features/peta_petualangan/domain/`)
-- [ ] A3.1 Copy `petualangan/testdata/*.json` from the backend to `test/fixtures/pp/` and `petualangan/clue_filter_words.json` to `assets/pp/clue_filter_words.json` byte for byte; `test/features/peta_petualangan/fixtures_pin_test.dart` with the same SHA map as the Go pin test; `scripts/sync-pp-fixtures.sh` copies from `../arunika-backend/petualangan/` and prints hashes.
-- [ ] A3.2 `map_doc.dart`, `layer.dart`, `door.dart`, `component.dart`: strict `fromJson` (unknown key → error), `toJson` with stable key order; `doc_validator.dart` (D-DOC, same codes as Go).
-- [ ] A3.3 `raster.dart`, `hunt.dart`, `clue.dart`, `hunt_validator.dart` (D-VAL port).
-- [ ] A3.4 `clue_filter.dart` (D-FILTER port; loads the bundled word file; tests load it from `assets/` path).
-- [ ] A3.5 `map_merge.dart` (D-MERGE).
-- [ ] A3.6 `svg_allow_list.dart` (D-PACK rules with package `xml`; DOCTYPE/ENTITY rejected before parsing; add `xml` as a direct dependency if it is only transitive).
-- [ ] A3.7 `play_machine.dart` (D-PLAY, pure, clock injected).
-- [ ] A3.8 `idea_apply.dart` (R3.9 placement rule).
-- [ ] A3.9 Tests in `test/features/peta_petualangan/domain/`: `hunt_validator_fixtures_test.dart` (all 60), `clue_filter_fixtures_test.dart`, `doc_validator_fixtures_test.dart`, `svg_allow_list_test.dart`, `map_merge_test.dart` (fixtures + properties merge(B,L,B)=L and merge(B,B,S)=S), `play_machine_test.dart`, `idea_apply_test.dart`, `raster_test.dart`.
+- [x] A3.1 Copy `petualangan/testdata/*.json` from the backend to `test/fixtures/pp/` and `petualangan/clue_filter_words.json` to `assets/pp/clue_filter_words.json` byte for byte; `test/features/peta_petualangan/fixtures_pin_test.dart` with the same SHA map as the Go pin test; `scripts/sync-pp-fixtures.sh` copies from `../arunika-backend/petualangan/` and prints hashes.
+- [x] A3.2 `map_doc.dart`, `layer.dart`, `door.dart`, `component.dart`: strict `fromJson` (unknown key → error), `toJson` with stable key order; `doc_validator.dart` (D-DOC, same codes as Go).
+- [x] A3.3 `raster.dart`, `hunt.dart`, `clue.dart`, `hunt_validator.dart` (D-VAL port).
+- [x] A3.4 `clue_filter.dart` (D-FILTER port; loads the bundled word file; tests load it from `assets/` path).
+- [x] A3.5 `map_merge.dart` (D-MERGE).
+- [x] A3.6 `svg_allow_list.dart` (D-PACK rules with package `xml`; DOCTYPE/ENTITY rejected before parsing; add `xml` as a direct dependency if it is only transitive).
+- [x] A3.7 `play_machine.dart` (D-PLAY, pure, clock injected).
+- [x] A3.8 `idea_apply.dart` (R3.9 placement rule).
+- [x] A3.9 Tests in `test/features/peta_petualangan/domain/`: `hunt_validator_fixtures_test.dart` (all 60), `clue_filter_fixtures_test.dart`, `doc_validator_fixtures_test.dart`, `svg_allow_list_test.dart`, `map_merge_test.dart` (fixtures + properties merge(B,L,B)=L and merge(B,B,S)=S), `play_machine_test.dart`, `idea_apply_test.dart`, `raster_test.dart`.
 
 ### A4. Data (`lib/features/peta_petualangan/data/`)
-- [ ] A4.1 `pp_db.dart`: `sqflite` database `pp.db` v1: `maps(id PK, doc TEXT, base_doc TEXT, base_rev INT, dirty INT, deleted INT, updated_at TEXT)`, `hunts(id PK, map_id, json TEXT, rev INT, dirty INT, downloaded INT)`, `play_state(hunt_key PK, json TEXT)`, `media(key PK, path, kind, expires_at)`, `kv(k PK, v)`; injectable factory for `sqflite_common_ffi` tests.
-- [ ] A4.2 `pp_api.dart` (Dio, every route, 409 body parsing, error-code mapping to `PpApiError`).
-- [ ] A4.3 `map_store.dart`, `map_sync.dart` (autosave ≤ 1 s debounce; sync triggers of R2.8; merge on 409; retry once; offline-created maps posted with `doc`; `deleted` list).
-- [ ] A4.4 `pack_cache.dart` (D-PACK app rules; bundled pack; keep two versions; Wi-Fi check with `connectivity_plus`; 6 h throttle); `assets/pp/pack_bundled.zip` built by `scripts/build_pp_placeholder_pack.dart` from `assets/pp/placeholder/*.svg` (simple shapes per component id, each passing the allow-list), version 0.
-- [ ] A4.5 `hunt_repository.dart` (gate-aware save/ready/delete; downloads clues, riddle audio and voices of ready hunts to `getApplicationSupportDirectory()/pp_media/`).
-- [ ] A4.6 `share_store.dart` (AES-GCM via `cryptography`, key `pp_share_key_v1` in `flutter_secure_storage`; stores `access_until`; `purgeExpired(now)` on every hub open; purge on 404/410).
-- [ ] A4.7 `play_queue.dart` (queued play calls in `kv`, retried when online).
-- [ ] A4.8 `pp_wipe.dart` `wipePpData()`; call it in `lib/presentation/screens/profile/profile_screen.dart` next to `wipeMomenData()`; on logout delete received snapshots.
-- [ ] A4.9 Tests: `pp_db_test.dart`, `map_sync_test.dart` (409 merge + retry; second 409 leaves dirty; offline create), `pack_cache_test.dart` (every S9 case with zips built in the test), `share_store_test.dart` (ciphertext on disk; offline expiry purge; 410 purge), `hunt_repository_test.dart`, `pp_api_test.dart`.
+- [x] A4.1 `pp_db.dart`: `sqflite` database `pp.db` v1: `maps(id PK, doc TEXT, base_doc TEXT, base_rev INT, dirty INT, deleted INT, updated_at TEXT)`, `hunts(id PK, map_id, json TEXT, rev INT, dirty INT, downloaded INT)`, `play_state(hunt_key PK, json TEXT)`, `media(key PK, path, kind, expires_at)`, `kv(k PK, v)`; injectable factory for `sqflite_common_ffi` tests.
+- [x] A4.2 `pp_api.dart` (Dio, every route, 409 body parsing, error-code mapping to `PpApiError`).
+- [x] A4.3 `map_store.dart`, `map_sync.dart` (autosave ≤ 1 s debounce; sync triggers of R2.8; merge on 409; retry once; offline-created maps posted with `doc`; `deleted` list).
+- [x] A4.4 `pack_cache.dart` (D-PACK app rules; bundled pack; keep two versions; Wi-Fi check with `connectivity_plus`; 6 h throttle); `assets/pp/pack_bundled.zip` built by `scripts/build_pp_placeholder_pack.dart` from `assets/pp/placeholder/*.svg` (simple shapes per component id, each passing the allow-list), version 0. Note: the zip is downloaded into memory (3 MiB cap) and read with a bounded inflate, not through a temp file.
+- [x] A4.5 `hunt_repository.dart` (gate-aware save/ready/delete; downloads clues, riddle audio and voices of ready hunts to `getApplicationSupportDirectory()/pp_media/`).
+- [x] A4.6 `share_store.dart` (AES-GCM via `cryptography`, key `pp_share_key_v1` in `flutter_secure_storage`; stores `access_until`; `purgeExpired(now)` on every hub open; purge on 404/410).
+- [x] A4.7 `play_queue.dart` (queued play calls in `kv`, retried when online).
+- [x] A4.8 `pp_wipe.dart` `wipePpData()`; call it in `lib/presentation/screens/profile/profile_screen.dart` next to `wipeMomenData()`; on logout delete received snapshots.
+- [x] A4.9 Tests: `pp_db_test.dart`, `map_sync_test.dart` (409 merge + retry; second 409 leaves dirty; offline create), `pack_cache_test.dart` (every S9 case with zips built in the test), `share_store_test.dart` (ciphertext on disk; offline expiry purge; 410 purge), `hunt_repository_test.dart`, `pp_api_test.dart`.
 
 ### A5. Rendering (`lib/features/peta_petualangan/render/`)
-- [ ] A5.1 `svg_cache.dart` (allow-list check then `vg.loadPicture`; one `PictureInfo` per component per pack), `layer_painter.dart` (order of pp-map-editor "Map rendering"; sort by `y+h`), `path_spline.dart` (Catmull-Rom, edge + fill), `map_canvas.dart` (gestures, hit tests, Semantics), `tilt_view.dart`, `layer_transition.dart`.
-- [ ] A5.2 Raster fallback `PpRender.rasterLayers` (cache a layer as `ui.Image`; enable if 0.1 says so).
-- [ ] A5.3 Tests `map_canvas_test.dart` (depth order through a recording canvas, Semantics labels, only the active layer painted, play mode receives no hidden pins), `path_spline_test.dart`.
+- [x] A5.1 `svg_cache.dart` (allow-list check then `vg.loadPicture`; one `PictureInfo` per component per pack), `layer_painter.dart` (order of pp-map-editor "Map rendering"; sort by `y+h`), `path_spline.dart` (Catmull-Rom, edge + fill), `map_canvas.dart` (gestures, hit tests, Semantics), `tilt_view.dart`, `layer_transition.dart`.
+- [x] A5.2 Raster fallback `PpRender.rasterLayers` (cache a layer as `ui.Image`; enable if 0.1 says so).
+- [x] A5.3 Tests `map_canvas_test.dart` (depth order through a recording canvas, Semantics labels, only the active layer painted, play mode receives no hidden pins), `path_spline_test.dart`.
 
 ### A6. Hub, Belajar card, new map
-- [ ] A6.1 `lib/presentation/screens/belajar/belajar_hub_screen.dart`: `_PetaCard` (menu key `BelajarMenuKey.peta = 'peta'` in `lib/data/repositories/category_repository.dart`, flag getter, subtitle "{n} perburuan siap"); `belajar_tab.dart`: `BelajarDestination.peta` pushes `PpBerandaPage`.
-- [ ] A6.2 `ui/pp_beranda_page.dart` (p00) + `bloc/hub_cubit.dart` (maps, ready hunt, trophies, received hunts; sharing parts hidden when the flag is off).
-- [ ] A6.3 `ui/pp_baru_page.dart` (p08): template cards with layer badges and Premium lock (G20); name with defaults; "Mulai menggambar bersama"; locked → gate → `/premium`; free map-limit message.
-- [ ] A6.4 Tests `pp_beranda_page_test.dart`, `pp_baru_page_test.dart`, `belajar_peta_card_test.dart` (flag off hides the card).
+- [x] A6.1 `lib/presentation/screens/belajar/belajar_hub_screen.dart`: `_PetaCard` (menu key `BelajarMenuKey.peta = 'peta'` in `lib/data/repositories/category_repository.dart`, flag getter, subtitle "{n} perburuan siap"); `belajar_tab.dart`: `BelajarDestination.peta` pushes `PpBerandaPage`.
+- [x] A6.2 `ui/pp_beranda_page.dart` (p00) + `bloc/hub_cubit.dart` (maps, ready hunt, trophies, received hunts; sharing parts hidden when the flag is off).
+- [x] A6.3 `ui/pp_baru_page.dart` (p08): template cards with layer badges and Premium lock (G20); name with defaults; "Mulai menggambar bersama"; locked → gate → `/premium`; free map-limit message.
+- [x] A6.4 Tests `pp_beranda_page_test.dart`, `pp_baru_page_test.dart`, `belajar_peta_card_test.dart` (flag off hides the card).
 
 ### A7. Drawing (`ui/pp_gambar_page.dart`, `bloc/map_editor_cubit.dart`)
-- [ ] A7.1 Cubit: layer, turn, tab, selected component, ops log (50), placement (nearest free cell by rings of Chebyshev distance, row-major tie-break), move, rotate, delete, rename room/label, paths (RDP 0.6, connect snap ≤ 1 cell), strokes, add layer (R1.6, creates a door), autosave.
-- [ ] A7.2 UI (p01): header with save state, layer switch with counts, turn switch with colours, map card, prompts (`data/pp_tts.dart` wrapping `flutter_tts`, `id-ID`, text-only fallback), tool tabs per layer, palette, undo, unsafe hatching + toast, house tap opens inside, "Selesai menggambar? Buat perburuan →".
-- [ ] A7.3 Tests `map_editor_cubit_test.dart`, `pp_gambar_page_test.dart`.
+- [x] A7.1 Cubit: layer, turn, tab, selected component, ops log (50), placement (nearest free cell by rings of Chebyshev distance, row-major tie-break), move, rotate, delete, rename room/label, paths (RDP 0.6, connect snap ≤ 1 cell), strokes, add layer (R1.6, creates a door), autosave.
+- [x] A7.2 UI (p01): header with save state, layer switch with counts, turn switch with colours, map card, prompts (`data/pp_tts.dart` wrapping `flutter_tts`, `id-ID`, text-only fallback), tool tabs per layer, palette, undo, unsafe hatching + toast, house tap opens inside, "Selesai menggambar? Buat perburuan →".
+- [x] A7.3 Tests `map_editor_cubit_test.dart`, `pp_gambar_page_test.dart`.
 
 ### A8. Hunt editor (`ui/pp_buat_hunt_page.dart`, `bloc/hunt_editor_cubit.dart`)
-- [ ] A8.1 Gate on open; pins with local validator feedback and reasons; clue list "DALAM · ROOM"; riddle suggestions (`GET /pp/riddles`, age from the first child's birth date); record (`record` `AudioEncoder.aacAdts`, 32 kbps, mono, 16 kHz, 30 s auto-stop; hidden in role-swap) or type; door prefix display; checklist (four labels of R3.8); hunt ideas; save/ready with server problems mapped to Indonesian; free limit → gate → `/premium`; "Pindahkan titik ini" for `needs_move`; offline notice "Perlu internet untuk menyimpan perburuan".
-- [ ] A8.2 Tests `hunt_editor_cubit_test.dart`, `pp_buat_hunt_page_test.dart`, `role_swap_no_record_test.dart`.
+- [x] A8.1 Gate on open; pins with local validator feedback and reasons; clue list "DALAM · ROOM"; riddle suggestions (`GET /pp/riddles`, age from the first child's birth date); record (`record` `AudioEncoder.aacAdts`, 32 kbps, mono, 16 kHz, 30 s auto-stop; hidden in role-swap) or type; door prefix display; checklist (four labels of R3.8); hunt ideas; save/ready with server problems mapped to Indonesian; free limit → gate → `/premium`; "Pindahkan titik ini" for `needs_move`; offline notice "Perlu internet untuk menyimpan perburuan". Note: `record` 7.2.0 has no `aacAdts`; `aacLc` is streamed into memory, which Android frames as ADTS. Not yet checked on a device; iOS unverified.
+- [x] A8.2 Tests `hunt_editor_cubit_test.dart`, `pp_buat_hunt_page_test.dart`, `role_swap_no_record_test.dart`.
 
 ### A9. Play and end (`ui/pp_main_page.dart`, `ui/pp_harta_page.dart`, `bloc/play_cubit.dart`)
-- [ ] A9.1 `PlayCubit` wraps `PlayMachine`, persists `play_state`, queues play calls; the map receives only D-PLAY inputs.
-- [ ] A9.2 UI (p03): progress header, layer label, 2D/3D toggle, door banner, clue card (≥ 20 sp; "Dengar" via `just_audio` or TTS; "Bantuan gambar" 160 px), "Ketemu!" / "Buka harta!", confirm sheet with "Belum" / "Benar!".
-- [ ] A9.3 End screen (p04): `confetti`, texts, sticker + trophy number, "Gantian…", "Main lagi", "Ajak teman main" (gate; hidden for received hunts or flag off). `TrophySink` interface + `LocalTrophySink`; copy "Masuk ke koleksi harta · harta ke-{n}" (G7).
-- [ ] A9.4 Tests `play_cubit_test.dart` (resume after kill with a fresh cubit on the same DB; next-day restart; cross-door), `play_semantics_test.dart`, `pp_main_page_test.dart`, `pp_harta_page_test.dart`, `no_paywall_on_child_screens_test.dart`.
+- [x] A9.1 `PlayCubit` wraps `PlayMachine`, persists `play_state`, queues play calls; the map receives only D-PLAY inputs.
+- [x] A9.2 UI (p03): progress header, layer label, 2D/3D toggle, door banner, clue card (≥ 20 sp; "Dengar" via `just_audio` or TTS; "Bantuan gambar" 160 px), "Ketemu!" / "Buka harta!", confirm sheet with "Belum" / "Benar!".
+- [x] A9.3 End screen (p04): `confetti`, texts, sticker + trophy number, "Gantian…", "Main lagi", "Ajak teman main" (gate; hidden for received hunts or flag off). `TrophySink` interface + `LocalTrophySink`; copy "Masuk ke koleksi harta · harta ke-{n}" (G7).
+- [x] A9.4 Tests `play_cubit_test.dart` (resume after kill with a fresh cubit on the same DB; next-day restart; cross-door), `play_semantics_test.dart`, `pp_main_page_test.dart`, `pp_harta_page_test.dart`, `no_paywall_on_child_screens_test.dart`.
 
 ### A10. Sharing (`ui/pp_bagikan_page.dart`, `ui/pp_gabung_page.dart`, `bloc/share_cubit.dart`, `bloc/join_cubit.dart`)
-- [ ] A10.1 Share (p05): gate; shared / never-shared lists; nickname switch; local filter pre-check; create; code digits, "Buat kode baru", 24 h / 5 families text; `pending_review` "Menunggu pemeriksaan tim arunika"; friends from `/pp/family-links` with "Kirim"; current shares with members, approve/decline, play counts, "Cabut"; "Akses berakhir otomatis 7 hari setelah dibagikan." (G11); consent strings in `ui/pp_strings.dart` marked `// LEGAL REVIEW REQUIRED (G6)`.
-- [ ] A10.2 Join (p06): gate; six code boxes with keypad (keys ≥ 44 px); lookup → preview; family label; "Minta izin ke orang tua {from}" → waiting → approved → "Mulai berburu"; `CODE_INVALID` "Kode tidak ditemukan atau sudah tidak berlaku"; `CODE_LOCKED` "Terlalu banyak percobaan. Coba lagi dalam 1 jam."
-- [ ] A10.3 Received hunts: hub list, snapshot download into `ShareStore`, play via `PlayCubit` with guest play routes, read-only (R5.8).
-- [ ] A10.4 Push: `lib/services/push_link.dart` `PushLinkType.pp` (targets share, received, hunt, pack) and routing in `lib/services/push_notification_service.dart`; subscribe to topic `pp_pack` while the flag is on.
-- [ ] A10.5 Tests `share_cubit_test.dart`, `join_cubit_test.dart`, `pp_bagikan_page_test.dart`, `pp_gabung_page_test.dart`, `received_read_only_test.dart`, pp cases in `test/services/push_link_test.dart`.
+- [x] A10.1 Share (p05): gate; shared / never-shared lists; nickname switch; local filter pre-check; create; code digits, "Buat kode baru", 24 h / 5 families text; `pending_review` "Menunggu pemeriksaan tim arunika"; friends from `/pp/family-links` with "Kirim"; current shares with members, approve/decline, play counts, "Cabut"; "Akses berakhir otomatis 7 hari setelah dibagikan." (G11); consent strings in `ui/pp_strings.dart` marked `// LEGAL REVIEW REQUIRED (G6)`.
+- [x] A10.2 Join (p06): gate; six code boxes with keypad (keys ≥ 44 px); lookup → preview; family label; "Minta izin ke orang tua {from}" → waiting → approved → "Mulai berburu"; `CODE_INVALID` "Kode tidak ditemukan atau sudah tidak berlaku"; `CODE_LOCKED` "Terlalu banyak percobaan. Coba lagi dalam 1 jam."
+- [x] A10.3 Received hunts: hub list, snapshot download into `ShareStore`, play via `PlayCubit` with guest play routes, read-only (R5.8).
+- [x] A10.4 Push: `lib/services/push_link.dart` `PushLinkType.pp` (targets share, received, hunt, pack) and routing in `lib/services/push_notification_service.dart`; subscribe to topic `pp_pack` while the flag is on.
+- [x] A10.5 Tests `share_cubit_test.dart`, `join_cubit_test.dart`, `pp_bagikan_page_test.dart`, `pp_gabung_page_test.dart`, `received_read_only_test.dart`, pp cases in `test/services/push_link_test.dart`.
 
 ### A11. DI
-- [ ] A11.1 `lib/di/locator.dart`: register `PpDb`, `PpApi`, `MapStore`, `MapSync`, `PackCache`, `HuntRepository`, `ShareStore`, `PlayQueue`, `ServerParentGate`, `PpTts` and cubit factories; update the locator test in `test/di/`.
+- [x] A11.1 `lib/di/locator.dart`: register `PpDb`, `PpApi`, `MapStore`, `MapSync`, `PackCache`, `HuntRepository`, `ShareStore`, `PlayQueue`, `ServerParentGate`, `PpTts` and cubit factories; update the locator test in `test/di/`.
 
 ### A12. Theme and accessibility
-- [ ] A12.1 Feature tint `#FFF3D1`, ink `#8A6400`, app orange main buttons 52–56 px high, tap targets ≥ 44 px, Poppins ≤ 700, a semantic label on every interactive element; read `docs/design-system.md` and `docs/ui-rules.md` first.
+- [x] A12.1 Feature tint `#FFF3D1`, ink `#8A6400`, app orange main buttons 52–56 px high, tap targets ≥ 44 px, Poppins ≤ 700, a semantic label on every interactive element; read `docs/design-system.md` and `docs/ui-rules.md` first.
 
 ### A13. Handoff (app)
-- [ ] A13.1 `make analyze`, `make test-fast`, `make test-all` (coverage must not drop below `coverage-baseline.json`).
-- [ ] A13.2 Pin test green after any fixture copy; hashes equal the backend's.
-- [ ] A13.3 `flutter build apk --release --split-per-abi`; compare with the `apk-size-optimization` budget; record in the PR.
+- [ ] A13.1 `make analyze`, `make test-fast`, `make test-all` (coverage must not drop below `coverage-baseline.json`). Status: analyze clean, all tests pass; `lib/di` is 53.7% against a 69.0% baseline, as it already was before this change (53.8% at ed207d9), so this stays open.
+- [x] A13.2 Pin test green after any fixture copy; hashes equal the backend's.
+- [ ] A13.3 `flutter build apk --release --split-per-abi`; compare with the `apk-size-optimization` budget; record in the PR. Status: release split APKs build (arm64 81.9 MB, armv7 72.4 MB, x86_64 86.3 MB; debug-signed, no key.properties here). The spec states no size number; recording in the PR is still to do.
 - Commands and local services: Flutter 3.44.4 is installed here. `make deps`; `make analyze`; `make test-fast` (`flutter test`; no services; database tests use `sqflite_common_ffi`); `make test-all` needs `tojunit` (`dart pub global activate junitreport`; present in `~/.pub-cache/bin` here but not on PATH: `export PATH="$PATH:$HOME/.pub-cache/bin"`) and runs `scripts/coverage_ratchet.py`. `integration_test/` and Patrol need a device and a backend; not required for this change.
