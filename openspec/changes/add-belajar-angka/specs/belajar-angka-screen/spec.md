@@ -53,12 +53,16 @@ Tapping an unlocked number SHALL open a card with the numeral, the name, and tha
 ### Requirement: Question screen
 The question screen SHALL show:
 - a close button, "Level n · Soal k dari N" with a progress bar, and a star counter (the first-try correct answers so far);
-- the question text with a speaker button. The question audio SHALL play only when the child taps the speaker or "Dengar soal lagi", never on its own;
+- the question text with a speaker button. The question audio SHALL play on its own when a question first shows, and again when the child taps the speaker or "Dengar soal lagi". "Coba lagi" SHALL NOT replay it;
 - the pictures at the generated positions on a tinted panel;
 - a "Jawabanmu" box (a "?" placeholder, at most 2 digits);
 - a number pad with 1–9, delete, 0 and "Periksa". The keys are at least 56 px, and Periksa is disabled while the box is empty.
 
 Tapping a picture SHALL mark it with the next number and play that number's audio. There SHALL be no timers. Closing SHALL keep the session, so "Lanjut" resumes at the first unfinished question.
+
+#### Scenario: Question read aloud
+- **WHEN** a question first shows, and the child later taps "Coba lagi" on it
+- **THEN** its audio plays once when it shows, and doesn't replay on "Coba lagi"
 
 #### Scenario: Leading zero
 - **WHEN** the child types 0 then 7 and presses Periksa on a 7-apple question

@@ -257,10 +257,16 @@ void main() {
     await openLevel(tester, 'l1');
 
     expect(find.text('Level 1 · Soal 1 dari 10'), findsOneWidget);
-    expect(audio.played, isEmpty, reason: 'the question plays only on tap');
+    expect(
+      audio.played.single,
+      startsWith('https://media.test/'),
+      reason: 'the question plays as soon as it shows',
+    );
     await tester.tap(find.byKey(const ValueKey('angka-question-speaker')));
     await tester.pump();
-    expect(audio.played.single, startsWith('https://media.test/'));
+    expect(audio.played, hasLength(2), reason: 'the speaker repeats it');
+    expect(audio.played.last, audio.played.first);
+    audio.played.clear();
     expect(
       tester
           .widget<Material>(
@@ -281,6 +287,7 @@ void main() {
     await tester.tap(find.text('Soal berikutnya'));
     await tester.pumpAndSettle();
     expect(find.text('Level 1 · Soal 2 dari 10'), findsOneWidget);
+    expect(audio.played, hasLength(1), reason: 'the next question plays too');
     final star = find.byKey(const ValueKey('angka-first-try-count'));
     expect(find.descendant(of: star, matching: find.text('1')), findsOneWidget);
   });
@@ -301,9 +308,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('{benda}'), findsNothing);
+    audio.played.clear();
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
-    audio.played.clear();
+    expect(audio.played, isEmpty, reason: 'trying again does not replay');
 
     // The second wrong answer: no pop-up, the pictures are counted aloud
     // one by one, then "Ada n apel!" and the next question.

@@ -112,7 +112,7 @@ All work happens on the `belajar-angka` branch in each repo, cut from `belajar-h
 - [x] 8.3 Add `AngkaNumberCard`: the numeral, the name, n objects lighting up with the count audio when the speaker is tapped (no autoplay), previous and next.
 - [x] 8.4 Add `AngkaQuestionScreen` (p.11):
   - the header with progress and the star counter;
-  - the question and speaker (plays only on tap);
+  - the question and speaker (plays when the question shows, and again on tap);
   - the picture panel that scales the 320 × 180 box and numbers pictures on tap;
   - the answer box and the number pad (keys ≥ 56 px, 2 digits, leading zeros, Periksa disabled while empty).
 - [x] 8.5 Wire up `LearningFeedbackDialog` (p.12–14):
