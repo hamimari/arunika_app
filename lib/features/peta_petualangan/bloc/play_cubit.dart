@@ -39,6 +39,9 @@ class PlayViewState {
 
   /// Not playable: gone, ended, or a pin must be moved first.
   final bool missing;
+
+  /// A friend's hunt that its owner is changing.
+  final bool updating;
   final PlayHunt? hunt;
   final PpFamily family;
   final PlayState? play;
@@ -49,6 +52,7 @@ class PlayViewState {
   const PlayViewState({
     this.loading = true,
     this.missing = false,
+    this.updating = false,
     this.hunt,
     this.family = const PpFamily(),
     this.play,
@@ -96,6 +100,7 @@ class PlayViewState {
   }) => PlayViewState(
     loading: loading ?? this.loading,
     missing: missing ?? this.missing,
+    updating: updating,
     hunt: hunt ?? this.hunt,
     family: family ?? this.family,
     play: play ?? this.play,
@@ -121,6 +126,7 @@ class PlayCubit extends Cubit<PlayViewState> {
   late PlayMachine _machine;
   DateTime? _startedAt;
   Timer? _move;
+  StreamSubscription<(String, String)>? _gone;
   Future<void> _writes = Future.value();
 
   PlayCubit({
@@ -157,6 +163,23 @@ class PlayCubit extends Cubit<PlayViewState> {
     final fresh = play.playId != saved?.$1.playId;
     _startedAt = fresh ? clock() : saved!.$2;
     if (isClosed) return;
+    if (hunt.shareId != null) {
+      // The server may refuse the start: the share ended or is paused.
+      _gone ??= plays.gone.listen((event) {
+        final (shareId, code) = event;
+        if (shareId != hunt.shareId || isClosed) return;
+        _move?.cancel();
+        unawaited(audio.stop());
+        unawaited(tts.stop());
+        emit(
+          PlayViewState(
+            loading: false,
+            missing: true,
+            updating: code == 'SHARE_PAUSED',
+          ),
+        );
+      });
+    }
     emit(
       PlayViewState(
         loading: false,
@@ -283,6 +306,7 @@ class PlayCubit extends Cubit<PlayViewState> {
   @override
   Future<void> close() async {
     _move?.cancel();
+    await _gone?.cancel();
     await audio.stop();
     await tts.stop();
     await _writes;

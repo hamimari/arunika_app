@@ -78,6 +78,8 @@ class PackCache {
         ),
       );
       return PpPack.fromManifest(manifest, (id) {
+        // Ids also come from map documents, a friend's included.
+        if (!isPackId(id)) return null;
         final file = File(p.join(dir.path, 'svg', '$id.svg'));
         return file.existsSync() ? file.readAsBytesSync() : null;
       });

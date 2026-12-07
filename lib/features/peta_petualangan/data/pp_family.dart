@@ -2,6 +2,8 @@ import 'package:arunika_app/core/storage/LocalProfileStorage.dart';
 import 'package:arunika_app/data/models/response/user_response.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'map_store.dart';
+
 /// Who is playing, read from the cached profile and local settings.
 class PpFamily {
   final String? accountId;
@@ -24,6 +26,16 @@ class PpFamily {
 
   /// Riddle clues allowed besides the treasure (design D-LIMITS).
   int get maxClues => premium ? 10 : 3;
+}
+
+/// Makes sure the local data belongs to the signed-in account, wiping what
+/// another account left. False while the account is unknown: nothing local may
+/// be shown or sent then.
+Future<bool> claimPp(PpFamilySource families, MapStore store) async {
+  final id = (await families.load()).accountId;
+  if (id == null || id.isEmpty) return false;
+  await store.claim(id);
+  return true;
 }
 
 class PpFamilySource {

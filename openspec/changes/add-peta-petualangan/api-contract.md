@@ -27,6 +27,7 @@ Single source of truth for backend, app and backoffice. Every route below gets a
 | 409 | `ID_CONFLICT` | client id already used by another account |
 | 409 | `REV_CONFLICT` | `If-Match` stale; body has `server` |
 | 410 | `SHARE_ENDED` | share ended or revoked |
+| 410 | `SHARE_PAUSED` | active share that cannot be played for now (hunt not ready, or a shared pin no longer safe) |
 | 413 | `DOC_TOO_LARGE`, `BODY_TOO_LARGE` | |
 | 422 | `VALIDATION_FAILED` | field rule broken: `{"field": "name", "reason": "too_long"}` |
 | 422 | `DOC_INVALID` | `{"problems": [{"path": "layers[0].items[3].c", "code": "DOC_UNKNOWN_COMPONENT"}]}` (≤ 50 problems) |
@@ -51,12 +52,12 @@ Hunt      {"id","map_id","title","created_by":"parent"|"child","status":"draft"|
            "checklist":Checklist,"map_rev":int,"rev":int,"ready_at":time|null,"clues":[Clue(out)],"updated_at"}
 HuntSummary Hunt without "clues" + {"clue_count":int,"layers_used":["dalam","luar"]}
 Preview   {"title","from","clue_count","map_name","layers":["dalam","luar"]}
-ShareOwner {"id","hunt_id","status":"pending_review"|"active"|"ended"|"revoked","show_nickname":bool,"nickname":str|null,
+ShareOwner {"id","hunt_id","status":"pending_review"|"active"|"ended"|"revoked","paused":bool,"show_nickname":bool,"nickname":str|null,
             "code":"482913"|null,           // only in the response that created it
             "code_expires_at":time|null,"access_until":time|null,"open_holds":int,
             "members":[{"id","label","status":"requested"|"invited"|"approved"|"declined"|"left","plays":int,"requested_at"}],
             "created_at"}
-ShareGuest {"share_id","member_id","status","preview":Preview,"access_until":time|null}
+ShareGuest {"share_id","member_id","status","paused":bool,"preview":Preview,"access_until":time|null}
 ```
 
 ## Rate limits (`UserRateLimit`, per user id unless noted; Redis)
@@ -70,7 +71,7 @@ ShareGuest {"share_id","member_id","status","preview":Preview,"access_until":tim
 | `GET /pp/clues/{id}/voice`, `GET /pp/shares/{id}/snapshot` | 120 / hour | open |
 | `POST /pp/hunts/{id}/shares` | 10 / day | closed |
 | `POST /pp/shares/{id}/code` | 10 / day | closed |
-| `POST /pp/shares/lookup` | 10 **failed** / hour → lock 1 h; plus 30 / hour per IP | closed |
+| `POST /pp/shares/lookup` | 10 **failed** / hour → lock 1 h; 3000 wrong codes / hour over all accounts; plus 30 / hour per IP (IPv6: per /64) | closed |
 | `POST /pp/shares/join`, `/accept`, `/invites` | 30 / hour | closed |
 | `POST …/members/{id}/approve|decline` | 60 / hour | open |
 | plays (`POST …/plays`, progress, finish) | 300 / hour | open |
@@ -165,7 +166,7 @@ Owner, no gate (playback). 200 `{"data": {"url": "https://api…/pp/media/<token
 Owner of the hunt. Request `{"id": uuid, "child_id": uuid|null, "started_at": time}`. Hunt must be `ready`. `started_at` clamped to `[now−36h, now+5min]`. 201 `{"data": {"id", "clue_count", "found": 0}}`; 200 idempotent. 404 `HUNT_NOT_FOUND`, `CHILD_NOT_FOUND`; 409 `HUNT_NOT_READY`, `ID_CONFLICT`.
 
 ### POST /pp/shares/{id}/plays
-Approved guest of an active share. Same body/response. 404 `SHARE_NOT_FOUND`; 410 `SHARE_ENDED`.
+Approved guest of an active share. Same body/response. 404 `SHARE_NOT_FOUND`; 410 `SHARE_ENDED`, `SHARE_PAUSED` (delete any offline copy for both).
 
 ### POST /pp/plays/{id}/progress
 Player. `{"found": int, "at": time}`; `found` never decreases (lower values ignored), ≤ `clue_count`. 200 `{"data": {"found": int}}`. 404 `PLAY_NOT_FOUND`.
@@ -180,7 +181,8 @@ Player. `{"found": int (= clue_count), "finished_at": time, "duration_s": int 0�
 ### POST /pp/hunts/{id}/shares
 **Gate.** Request `{"show_nickname": bool, "nickname": str 1–20 | null}` (null → first token of the first child's name; must pass the clue filter). Hunt must be `ready`.
 201 `{"data": ShareOwner}` — `status: "active"` with `code` and `code_expires_at`, or `status: "pending_review"` with `open_holds > 0` and no code.
-404 `HUNT_NOT_FOUND`; 409 `HUNT_NOT_READY`, `SHARE_LIMIT` (3 non-ended per hunt); 422 `LABEL_FLAGGED`; 429 (10/day).
+404 `HUNT_NOT_FOUND`; 409 `HUNT_NOT_READY`, `SHARE_LIMIT` (3 non-ended per hunt); 422 `LABEL_FLAGGED`, `VALIDATION_FAILED` (bidi control in `nickname`); 429 (10/day).
+A share not reviewed within 7 days of creation is `ended` with `access_until: null`; the app offers to share again.
 
 ### GET /pp/shares
 Owner list. 200 `{"data": [ShareOwner]}` (code always null here; non-ended first, then last 10 ended).
@@ -204,7 +206,7 @@ Owner. 200 `{"data": ShareOwner}`. 404.
 **Gate.** `{"code": "^[0-9]{6}$"}`. 200 `{"data": {"lookup_token": "<jwt 5 min>", "preview": Preview}}`. 404 `CODE_INVALID` (every failure, counted); 422 `VALIDATION_FAILED` (not 6 digits, not counted); 429 `CODE_LOCKED`; 503 `LIMITER_UNAVAILABLE`.
 
 ### POST /pp/shares/join
-**Gate.** `{"lookup_token": str, "family_label": str 1–30}` (filter-checked). 202 `{"data": ShareGuest}` (status `requested`; idempotent). 404 `CODE_INVALID` (token invalid/expired or share no longer joinable); 422 `LABEL_FLAGGED`.
+**Gate.** `{"lookup_token": str, "family_label": str 1–30}` (filter-checked). 202 `{"data": ShareGuest}` (status `requested`; idempotent). 404 `CODE_INVALID` (token invalid/expired or share no longer joinable); 422 `LABEL_FLAGGED`, `VALIDATION_FAILED` (bidi control in `family_label`, also on accept).
 
 ### GET /pp/shares/received
 200 `{"data": [ShareGuest]}` (requested, invited, approved; ended ones for 1 day with `status` and no preview content beyond title).
@@ -216,14 +218,14 @@ Owner. 200 `{"data": ShareOwner}`. 404.
 Guest. 204. 404.
 
 ### GET /pp/shares/{id}/snapshot
-Approved guest, share `active`, `now < access_until`. 200 `{"data": {"share_id", "access_until", "snapshot": Snapshot}}` where each clue with `has_voice` gets `voice_url` + `voice_expires_at` (10 min) and riddle clues get `riddle_audio_url`. 404 `SHARE_NOT_FOUND` (not a member / not approved); 410 `SHARE_ENDED`.
+Approved guest, share `active`, `now < access_until`. 200 `{"data": {"share_id", "access_until", "snapshot": Snapshot}}` where each clue with `has_voice` gets `voice_url` + `voice_expires_at` (10 min) and riddle clues get `riddle_audio_url`. 404 `SHARE_NOT_FOUND` (not a member / not approved); 410 `SHARE_ENDED`, `SHARE_PAUSED` (delete any offline copy for both).
 Snapshot fields: see design.md D-SHARE (`schema`, `title`, `from`, `map{name,grid,pack,layers,doors}`, `clues[{id,position,is_treasure,layer,x,y,anchor_component,room_name,text,has_voice,voice_ms,crosses_door}]`, `clue_count`). Layers contain items/paths/labels/rooms without `by`; no `strokes`.
 
 ### GET /pp/family-links
 200 `{"data": [{"id", "label", "created_at"}]}`.
 
 ### DELETE /pp/family-links/{id}
-**Gate.** Removes both directions. 204. 404 `LINK_NOT_FOUND`.
+**Gate.** Removes both directions and cuts each family off from the other's shares: the removed guest becomes `declined`, the caller as guest becomes `left`. 204. 404 `LINK_NOT_FOUND`.
 
 ---
 
@@ -267,4 +269,4 @@ Backoffice SVG preview: `GET` the public `svg_url` as a blob and show it with `<
 | `pp_hold_hidden` | owner | "Satu petunjuk tidak dikirim" | `{"link_type":"pp","target":"share","link_id":share_id}` |
 | `pp_hunt_needs_review` | owner | "Pindahkan titik perburuan" | `{"link_type":"pp","target":"hunt","link_id":hunt_id}` |
 | (topic `pp_pack`, data-only) | all | — | `{"link_type":"pp","target":"pack","version":"5"}` |
-Push bodies never contain clue text, codes or child names (family labels are chosen by the other parent and filter-checked).
+Push bodies never contain clue text, codes or child names (family labels are chosen by the other parent and filter-checked). The stored inbox row of `pp_join_request` reads "Ada keluarga yang ingin memainkan {title}.": a family label is pushed but never stored.

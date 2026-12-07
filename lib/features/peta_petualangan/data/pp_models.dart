@@ -200,6 +200,9 @@ class PpShareOwner {
   final int openHolds;
   final List<PpMember> members;
 
+  /// Active, but guests cannot play it for now.
+  final bool paused;
+
   const PpShareOwner({
     required this.id,
     required this.huntId,
@@ -209,6 +212,7 @@ class PpShareOwner {
     this.accessUntil,
     this.openHolds = 0,
     this.members = const [],
+    this.paused = false,
   });
 
   factory PpShareOwner.fromJson(Json j) => PpShareOwner(
@@ -220,9 +224,13 @@ class PpShareOwner {
     accessUntil: _time(j['access_until']),
     openHolds: (j['open_holds'] as num?)?.toInt() ?? 0,
     members: [for (final m in asJsonList(j['members'])) PpMember.fromJson(m)],
+    paused: j['paused'] == true,
   );
 
   bool get live => status == 'active' || status == 'pending_review';
+
+  /// Ended without ever being active: nobody reviewed it within 7 days.
+  bool get neverReviewed => status == 'ended' && accessUntil == null;
 }
 
 class PpPreview {
@@ -260,13 +268,20 @@ class PpShareGuest {
   final PpPreview preview;
   final DateTime? accessUntil;
 
+  /// The owner is changing the hunt: no snapshot, no offline copy.
+  final bool paused;
+
   const PpShareGuest({
     required this.shareId,
     required this.memberId,
     required this.status,
     required this.preview,
     this.accessUntil,
+    this.paused = false,
   });
+
+  /// May be kept on this phone and played.
+  bool get playable => status == 'approved' && !paused;
 
   factory PpShareGuest.fromJson(Json j) => PpShareGuest(
     shareId: j['share_id'] as String,
@@ -276,6 +291,7 @@ class PpShareGuest {
       j['preview'] is Map ? asJson(j['preview']) : const <String, dynamic>{},
     ),
     accessUntil: _time(j['access_until']),
+    paused: j['paused'] == true,
   );
 }
 
@@ -295,6 +311,12 @@ class PpLookup {
 
   const PpLookup(this.lookupToken, this.preview);
 }
+
+final _bidi = RegExp('[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]');
+
+/// The server refuses direction controls in names another family reads; they
+/// are invisible, so they are removed rather than shown as an error.
+String stripBidi(String text) => text.replaceAll(_bidi, '');
 
 final _uuid = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',

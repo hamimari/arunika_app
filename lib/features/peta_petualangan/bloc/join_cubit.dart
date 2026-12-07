@@ -105,6 +105,7 @@ class JoinCubit extends Cubit<JoinState> {
           'CODE_LOCKED' => PpStrings.codeLocked,
           'OFFLINE' => PpStrings.offline,
           'LABEL_FLAGGED' => PpStrings.labelFlagged,
+          'VALIDATION_FAILED' => PpStrings.nameInvalid,
           'FEATURE_DISABLED' => 'Main bareng belum tersedia.',
           _ => PpStrings.generic,
         },
@@ -162,11 +163,17 @@ class JoinCubit extends Cubit<JoinState> {
         if (s.shareId == state.shareId) mine = s;
       }
       if (isClosed || state.phase != JoinPhase.waiting) return;
-      if (mine?.status == 'approved') {
+      if (mine?.status == 'approved' && mine!.paused) {
+        await shares.purge(state.shareId!);
+        if (!isClosed) {
+          emit(state.copyWith(message: () => PpStrings.sharedUpdating));
+        }
+      } else if (mine?.status == 'approved') {
         if (!await shares.download(api, state.shareId!) || isClosed) return;
         _poll?.cancel();
         emit(state.copyWith(phase: JoinPhase.approved, message: () => null));
-      } else if (mine == null || mine.status == 'declined') {
+      } else if (mine == null ||
+          const ['declined', 'ended', 'revoked'].contains(mine.status)) {
         _poll?.cancel();
         emit(state.copyWith(phase: JoinPhase.declined));
       }

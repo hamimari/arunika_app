@@ -43,6 +43,9 @@ class HubState {
   final bool sharing;
   final String? message;
 
+  /// The account is not known yet, so nothing on the phone may be shown.
+  final bool unknownAccount;
+
   const HubState({
     this.loading = true,
     this.family = const PpFamily(),
@@ -54,6 +57,7 @@ class HubState {
     this.waiting = const [],
     this.sharing = false,
     this.message,
+    this.unknownAccount = false,
   });
 }
 
@@ -92,8 +96,12 @@ class HubCubit extends Cubit<HubState> {
 
   Future<void> _local({String? message}) async {
     final family = await families.load();
-    final account = family.accountId;
-    if (account != null) await store.claim(account);
+    if (!await claimPp(families, store)) {
+      if (!isClosed) {
+        emit(const HubState(loading: false, unknownAccount: true));
+      }
+      return;
+    }
     // Ended access is removed on every open, with or without a network.
     await shares.purgeExpired();
     final maps = await store.all();
@@ -121,15 +129,17 @@ class HubCubit extends Cubit<HubState> {
   }
 
   Future<void> refresh() async {
+    if (!await claimPp(families, store)) return _local();
     try {
       final outcome = await sync.syncAll();
       if (outcome != SyncOutcome.offline) {
+        // First: ended and paused copies go even if a later step fails.
+        if (sharingEnabled()) await _received();
         for (final map in await store.all()) {
           if (map.baseRev > 0) await hunts.refresh(map.id);
         }
         await plays.flush();
         await trophies.merge(await api.trophies());
-        if (sharingEnabled()) await _received();
         unawaited(packs.check());
       }
     } on PpApiError catch (e) {
@@ -146,14 +156,18 @@ class HubCubit extends Cubit<HubState> {
     final remote = await api.received();
     await shares.reconcile(remote);
     final stored = (await shares.ids()).toSet();
-    for (final share in remote.where((s) => s.status == 'approved')) {
-      if (!stored.contains(share.shareId)) {
+    for (final share in remote.where((s) => s.playable)) {
+      if (!stored.contains(share.shareId) ||
+          await shares.load(share.shareId) == null) {
         await shares.download(api, share.shareId);
       }
     }
     _waiting = [
       for (final s in remote)
-        if (s.status == 'invited' || s.status == 'requested') s,
+        if (s.status == 'invited' ||
+            s.status == 'requested' ||
+            (s.status == 'approved' && s.paused))
+          s,
     ];
   }
 
@@ -177,7 +191,13 @@ class HubCubit extends Cubit<HubState> {
     } on GateCancelled {
       // Nothing to do.
     } on PpApiError catch (e) {
-      await _local(message: e.offline ? PpStrings.offline : PpStrings.generic);
+      await _local(
+        message: switch (e.code) {
+          'OFFLINE' => PpStrings.offline,
+          'LABEL_FLAGGED' || 'VALIDATION_FAILED' => PpStrings.labelFlagged,
+          _ => PpStrings.generic,
+        },
+      );
     }
   }
 

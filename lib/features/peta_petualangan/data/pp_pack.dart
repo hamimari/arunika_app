@@ -197,6 +197,9 @@ class CheckedPack {
 
 final _id = RegExp(r'^[a-z][a-z0-9_]{1,31}$');
 
+/// Whether [id] may name a file inside a pack.
+bool isPackId(String id) => _id.hasMatch(id);
+
 /// Reads the zip and checks the manifest, every artwork hash and the SVG
 /// allow-list. Any failure refuses the whole pack.
 CheckedPack checkPack(Uint8List zip) {

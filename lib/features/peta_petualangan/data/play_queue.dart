@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:arunika_app/core/logger/app_logger.dart';
@@ -15,9 +16,27 @@ class PlayQueue {
   final PpDb db;
   final PpApi api;
   final TrophySink trophies;
+
+  /// False while the account is unknown; wipes what another account queued.
+  final Future<bool> Function()? claim;
+
+  /// Deletes the offline copy of a share that may not be played.
+  final Future<void> Function(String shareId)? purgeShare;
+
+  final _gone = StreamController<(String, String)>.broadcast();
   Future<void> _queue = Future.value();
 
-  PlayQueue({required this.db, required this.api, required this.trophies});
+  PlayQueue({
+    required this.db,
+    required this.api,
+    required this.trophies,
+    this.claim,
+    this.purgeShare,
+  });
+
+  /// `(shareId, code)` of a play start refused because the share ended or is
+  /// paused.
+  Stream<(String, String)> get gone => _gone.stream;
 
   Future<List<Json>> pending() async {
     final raw = await db.kv(_key);
@@ -101,6 +120,7 @@ class PlayQueue {
 
   /// Sends what is waiting, stopping at the first failure worth retrying.
   Future<void> flush() => _serial(() async {
+    if (claim != null && !await claim!()) return;
     final entries = await pending();
     final dead = <String>{};
     while (entries.isNotEmpty) {
@@ -114,7 +134,15 @@ class PlayQueue {
           // Refused for good; later calls for a play that never started are
           // dropped too.
           AppLogger.warning('Play call dropped: ${e.code}', name: 'PpPlay');
-          if (entry['type'] == 'start') dead.add(playId);
+          if (entry['type'] == 'start') {
+            dead.add(playId);
+            final share = entry['share_id'] as String?;
+            if (share != null &&
+                (e.status == 410 || e.code == 'SHARE_NOT_FOUND')) {
+              await purgeShare?.call(share);
+              _gone.add((share, e.code));
+            }
+          }
         }
       }
       entries.removeAt(0);

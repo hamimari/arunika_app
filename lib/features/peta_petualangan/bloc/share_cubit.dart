@@ -6,6 +6,7 @@ import '../data/hunt_repository.dart';
 import '../data/pp_api.dart';
 import '../data/pp_family.dart';
 import '../data/pp_models.dart';
+import '../data/share_store.dart';
 import '../domain/clue_filter.dart';
 import '../domain/hunt.dart';
 import '../ui/pp_strings.dart';
@@ -24,6 +25,9 @@ class ShareState {
   final List<PpShareOwner> shares;
   final List<PpFamilyLink> links;
 
+  /// The last share of this hunt ended unreviewed: offer to share again.
+  final bool reviewExpired;
+
   /// The code of the share just made or renewed; the server gives it once.
   final String? code;
   final String? codeShareId;
@@ -40,6 +44,7 @@ class ShareState {
     this.warnings = const [],
     this.shares = const [],
     this.links = const [],
+    this.reviewExpired = false,
     this.code,
     this.codeShareId,
     this.codeExpiresAt,
@@ -68,6 +73,7 @@ class ShareState {
     List<String>? warnings,
     List<PpShareOwner>? shares,
     List<PpFamilyLink>? links,
+    bool? reviewExpired,
     String? Function()? code,
     String? codeShareId,
     DateTime? codeExpiresAt,
@@ -82,6 +88,7 @@ class ShareState {
     warnings: warnings ?? this.warnings,
     shares: shares ?? this.shares,
     links: links ?? this.links,
+    reviewExpired: reviewExpired ?? this.reviewExpired,
     code: code != null ? code() : this.code,
     codeShareId: codeShareId ?? this.codeShareId,
     codeExpiresAt: codeExpiresAt ?? this.codeExpiresAt,
@@ -98,6 +105,9 @@ class ShareCubit extends Cubit<ShareState> {
   final ServerParentGate gate;
   final Future<ClueFilter> Function() filter;
 
+  /// Received hunts on this phone, which removing a family can end.
+  final ShareStore? shares;
+
   ShareCubit({
     required this.huntId,
     required this.api,
@@ -105,6 +115,7 @@ class ShareCubit extends Cubit<ShareState> {
     required this.families,
     required this.gate,
     Future<ClueFilter> Function()? filter,
+    this.shares,
   }) : filter = filter ?? ClueFilter.load,
        super(const ShareState());
 
@@ -150,15 +161,20 @@ class ShareCubit extends Cubit<ShareState> {
 
   Future<void> refresh() async {
     try {
-      final shares = await api.shares();
+      // Newest first, live ones before closed ones.
+      final mine = [
+        for (final s in await api.shares())
+          if (s.huntId == huntId) s,
+      ];
       final links = await api.familyLinks();
       if (isClosed) return;
       emit(
         state.copyWith(
           shares: [
-            for (final s in shares)
-              if (s.huntId == huntId && s.live) s,
+            for (final s in mine)
+              if (s.live) s,
           ],
+          reviewExpired: mine.isNotEmpty && mine.first.neverReviewed,
           links: links,
         ),
       );
@@ -176,6 +192,7 @@ class ShareCubit extends Cubit<ShareState> {
         message: () => switch (e.code) {
           'OFFLINE' => PpStrings.offline,
           'LABEL_FLAGGED' => PpStrings.labelFlagged,
+          'VALIDATION_FAILED' => PpStrings.nameInvalid,
           'RATE_LIMITED' => 'Sudah terlalu sering hari ini. Coba lagi besok.',
           'SHARE_LIMIT' => 'Perburuan ini sudah dibagikan 3 kali.',
           'SHARE_FULL' => 'Sudah ada 5 keluarga.',
@@ -267,6 +284,16 @@ class ShareCubit extends Cubit<ShareState> {
         }
       });
 
+  /// Removing a family also ends access to each other's hunts, so the copies
+  /// on this phone are checked again.
   Future<void> removeLink(PpFamilyLink link, AskGate ask) =>
-      _gated(ask, (token) => api.deleteFamilyLink(link.id, token));
+      _gated(ask, (token) async {
+        await api.deleteFamilyLink(link.id, token);
+        try {
+          await shares?.reconcile(await api.received());
+        } on PpApiError catch (e) {
+          // The next hub open checks again.
+          AppLogger.warning('Received check: ${e.code}', name: 'PpShare');
+        }
+      });
 }
