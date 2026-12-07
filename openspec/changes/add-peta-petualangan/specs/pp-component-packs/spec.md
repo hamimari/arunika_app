@@ -21,7 +21,7 @@ Each component SHALL have name, group, app tab, layer (`dalam`, `luar`, `keduany
 - **THEN** the change is saved and shown as "berubah sejak paket terakhir"
 
 ### Requirement: R6.3 SVG upload with allow-list
-SVG artwork SHALL be uploaded per component (max 40 KiB; base art 80 KiB) and SHALL pass the allow-list of design.md D-PACK (viewBox present, no DOCTYPE/ENTITY, no script, foreignObject, event attributes, external references or non-fragment `href`); rejected files SHALL name the reason. The backoffice SHALL preview the art on the grid at its size.
+SVG artwork SHALL be uploaded per component (max 40 KiB; base art 80 KiB) and SHALL pass the allow-list of design.md D-PACK (viewBox present, no DOCTYPE/ENTITY, no script, foreignObject, event attributes, external references or non-fragment `href`, at most 50 `<use>` elements and no `<use>` of something that holds a `<use>`); rejected files SHALL name the reason. The backoffice SHALL preview the art on the grid at its size.
 
 #### Scenario: Script inside SVG
 - **WHEN** an SVG containing `<script>` is uploaded

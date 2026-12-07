@@ -4,12 +4,14 @@ import 'ready_hunt.dart';
 /// The guest's sharing routes for one hunt of another family.
 class ReceivedServer {
   String status = 'approved';
+  bool paused = false;
   late final server = FakeServer(_handle);
 
   Map<String, dynamic> _guest() => {
     'share_id': shareId,
     'member_id': uuid(8),
     'status': status,
+    'paused': paused,
     'preview': {
       'title': 'Harta Karun di Rumah',
       'from': 'hamiz',

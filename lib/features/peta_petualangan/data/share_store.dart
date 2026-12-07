@@ -53,6 +53,11 @@ class ShareStore {
   final Future<Directory> Function() mediaRoot;
   final DateTime Function() clock;
   final _cipher = AesGcm.with256bits();
+  Future<SecretKey>? _keyFuture;
+
+  /// Moves on at every [purgeAll], so a download that was already running
+  /// when the family signed out keeps nothing.
+  int _session = 0;
 
   ShareStore({
     required this.db,
@@ -64,7 +69,13 @@ class ShareStore {
 
   static String playKey(String shareId) => 'share:$shareId';
 
-  Future<SecretKey> _key() async {
+  /// Read or made once: two first downloads must not each make a key.
+  Future<SecretKey> _key() => _keyFuture ??= _loadKey().onError((e, s) {
+    _keyFuture = null;
+    Error.throwWithStackTrace(e!, s);
+  });
+
+  Future<SecretKey> _loadKey() async {
     final stored = await secrets.read(keyName);
     if (stored != null) return SecretKey(base64Decode(stored));
     final key = await _cipher.newSecretKey();
@@ -120,16 +131,25 @@ class ShareStore {
     Json snapshot, [
     Map<String, Uint8List> files = const {},
   ]) async {
-    await _seal(shareId, _snapshotName, utf8.encode(jsonEncode(snapshot)));
-    for (final entry in files.entries) {
-      await _seal(shareId, entry.key, entry.value);
-    }
+    final old = await _dir(shareId);
+    if (await old.exists()) await old.delete(recursive: true);
+    // Listed before anything is written, so no file is ever untracked.
     await (await db.database).insert('media', {
       'key': playKey(shareId),
       'path': checkId(shareId),
       'kind': 'share',
       'expires_at': accessUntil.toUtc().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+    try {
+      for (final entry in files.entries) {
+        await _seal(shareId, entry.key, entry.value);
+      }
+      // Last: a copy cut short has no snapshot and is fetched again.
+      await _seal(shareId, _snapshotName, utf8.encode(jsonEncode(snapshot)));
+    } catch (_) {
+      await purge(shareId);
+      rethrow;
+    }
   }
 
   /// Names of the files kept for a clue.
@@ -210,6 +230,7 @@ class ShareStore {
 
   /// Logout: no received hunt stays behind.
   Future<void> purgeAll() async {
+    _session++;
     for (final id in await ids()) {
       await purge(id);
     }
@@ -220,11 +241,13 @@ class ShareStore {
   Future<void> wipe() async {
     await purgeAll();
     await secrets.delete(keyName);
+    _keyFuture = null;
   }
 
   /// Fetches the snapshot of an approved share with its audio. Answers false
-  /// and deletes the local copy when the share is gone (404/410).
+  /// and deletes the local copy when the share is gone or paused (404/410).
   Future<bool> download(PpApi api, String shareId) async {
+    final session = _session;
     final Json data;
     try {
       data = await api.snapshot(shareId);
@@ -250,7 +273,12 @@ class ShareStore {
         }
         clues.add(clue);
       }
+      if (session != _session) return false;
       await save(shareId, until, {...snapshot, 'clues': clues}, files);
+      if (session != _session) {
+        await purge(shareId);
+        return false;
+      }
       return true;
     } on PpApiError catch (e) {
       // A missing audio file says nothing about the share itself.
@@ -261,11 +289,11 @@ class ShareStore {
     }
   }
 
-  /// Drops local copies the server no longer lists as approved.
+  /// Drops local copies the server no longer lists as approved and playable.
   Future<void> reconcile(List<PpShareGuest> received) async {
     final approved = {
       for (final r in received)
-        if (r.status == 'approved') r.shareId,
+        if (r.playable) r.shareId,
     };
     for (final id in await ids()) {
       if (!approved.contains(id)) await purge(id);

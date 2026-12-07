@@ -25,14 +25,14 @@ An active share SHALL have a 6-digit code from a CSPRNG, stored only as a keyed 
 - **THEN** the lookup answers `CODE_INVALID`
 
 ### Requirement: Code brute-force and enumeration protection
-Code lookups SHALL need the gate, SHALL be limited to 10 failed attempts per account per hour (then 1 hour lock, 429 `CODE_LOCKED`) and 30 lookups per IP per hour, SHALL fail closed when the limiter store is down (503), and SHALL answer one identical 404 `CODE_INVALID` for unknown, expired, revoked, ended, full and declined cases.
+Code lookups SHALL need the gate, SHALL be limited to 10 failed attempts per account per hour (then 1 hour lock, 429 `CODE_LOCKED`) and 30 lookups per IP (IPv6: per /64) per hour, SHALL cap wrong codes at 3000 per hour over all accounts, SHALL fail closed when the limiter store is down (503), and SHALL answer one identical 404 `CODE_INVALID` for unknown, expired, revoked, ended, full and declined cases.
 
 #### Scenario: Eleventh wrong code
 - **WHEN** an account sends 10 wrong codes within an hour and then an eleventh
 - **THEN** the server answers 429 `CODE_LOCKED` with `retry_after_s`, even if the eleventh code is valid
 
 ### Requirement: R5.4 Direct send to linked families
-After a family was approved once by code, both accounts SHALL be linked (`pp_family_links`, labels only); the owner SHALL be able to send a share directly to a linked family without a code, the guest SHALL accept it behind the gate, and either side SHALL be able to remove the link.
+After a family was approved once by code, both accounts SHALL be linked (`pp_family_links`, labels only); the owner SHALL be able to send a share directly to a linked family without a code, the guest SHALL accept it behind the gate, and either side SHALL be able to remove the link. Removing it SHALL also end both families' access to each other's shares (the removed guest becomes `declined`, the caller as guest `left`), and the app SHALL delete local copies it may no longer keep.
 
 #### Scenario: Send to Keluarga Nadia
 - **WHEN** the owner taps "Kirim" next to "Keluarga Nadia"
@@ -51,6 +51,24 @@ Guest access SHALL end 7 days after the share became active, or when the owner r
 #### Scenario: Revoke
 - **WHEN** the owner revokes a share
 - **THEN** the guest's next snapshot request answers 410 and the guest app deletes the hunt
+
+#### Scenario: Never reviewed
+- **WHEN** a share is still `pending_review` 7 days after it was created
+- **THEN** it is `ended` with null `access_until`, its voice copies are deleted, and the owner is offered to share again
+
+### Requirement: Unsafe shares are paused
+An active share SHALL be paused while its hunt is not ready or a shared pin is no longer safe on the owner's current map. Share objects SHALL carry `paused`; snapshot and play start SHALL answer 410 `SHARE_PAUSED`; the guest app SHALL delete its offline copy, say the hunt is being updated, and fetch it again once `paused` is false.
+
+#### Scenario: Owner edits the hunt
+- **WHEN** the owner's hunt is no longer ready and the guest starts to play
+- **THEN** the server answers 410 `SHARE_PAUSED` and the guest app deletes the copy and shows "sedang diperbarui"
+
+### Requirement: Names without direction controls
+The server SHALL refuse bidi control characters in a share nickname or family label (422 `VALIDATION_FAILED`); the app SHALL remove them before sending and explain a refusal in Indonesian.
+
+#### Scenario: Override character
+- **WHEN** a family label contains U+202E
+- **THEN** the app sends it without that character
 
 ### Requirement: R5.8 No re-share, edit or export of received hunts
 Received hunts SHALL be read-only in the app: no edit, share, "Ajak teman main", export or copy actions, and the server SHALL refuse every owner route for a received hunt (404). The local copy SHALL be stored encrypted (AES-GCM, key in secure storage).

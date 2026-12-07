@@ -137,6 +137,22 @@ class _Bagikan extends StatelessWidget {
               color: PpColors.tint,
               child: Text(PpStrings.pendingReview, style: ppText(13)),
             ),
+          if (state.reviewExpired)
+            PpCard(
+              color: PpColors.tint,
+              child: Column(
+                children: [
+                  Text(PpStrings.reviewExpired, style: ppText(13)),
+                  const SizedBox(height: 8),
+                  PpOutlineButton(
+                    label: 'Bagikan lagi',
+                    onPressed: state.busy
+                        ? null
+                        : () => cubit.create(askGate(context)),
+                  ),
+                ],
+              ),
+            ),
           heading(PpStrings.codeTitle),
           PpCard(
             child: Column(
@@ -204,73 +220,75 @@ class _Bagikan extends StatelessWidget {
     );
   }
 
-  Widget _share(BuildContext context, ShareCubit cubit, PpShareOwner share) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: PpCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                share.status == 'active' ? 'Aktif' : PpStrings.pendingReview,
-                style: ppText(13, weight: FontWeight.w700),
-              ),
-              for (final member in share.members)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${member.label} · ${switch (member.status) {
-                          'requested' => 'minta izin',
-                          'invited' => 'diundang',
-                          'approved' => 'dimainkan ${member.plays}x',
-                          'declined' => 'tidak disetujui',
-                          _ => 'keluar',
-                        }}',
-                        style: ppText(12),
-                      ),
-                    ),
-                    if (member.status == 'requested') ...[
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(64, 44),
-                        ),
-                        onPressed: () => cubit.decide(
-                          share.id,
-                          member.id,
-                          approve: false,
-                          ask: askGate(context),
-                        ),
-                        child: const Text('Tolak'),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(64, 44),
-                        ),
-                        onPressed: () => cubit.decide(
-                          share.id,
-                          member.id,
-                          approve: true,
-                          ask: askGate(context),
-                        ),
-                        child: const Text('Setujui'),
-                      ),
-                    ],
-                  ],
-                ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
-                  onPressed: () => cubit.revoke(share.id, askGate(context)),
+  Widget _share(
+    BuildContext context,
+    ShareCubit cubit,
+    PpShareOwner share,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: PpCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            share.status == 'active' ? 'Aktif' : PpStrings.pendingReview,
+            style: ppText(13, weight: FontWeight.w700),
+          ),
+          if (share.paused)
+            Text(PpStrings.sharePaused, style: ppText(12, color: PpColors.ink)),
+          for (final member in share.members)
+            Row(
+              children: [
+                Expanded(
                   child: Text(
-                    'Cabut',
-                    style: ppText(13, color: PpColors.unsafe),
+                    '${member.label} · ${switch (member.status) {
+                      'requested' => 'minta izin',
+                      'invited' => 'diundang',
+                      'approved' => 'dimainkan ${member.plays}x',
+                      'declined' => 'tidak disetujui',
+                      _ => 'keluar',
+                    }}',
+                    style: ppText(12),
                   ),
                 ),
-              ),
-            ],
+                if (member.status == 'requested') ...[
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 44),
+                    ),
+                    onPressed: () => cubit.decide(
+                      share.id,
+                      member.id,
+                      approve: false,
+                      ask: askGate(context),
+                    ),
+                    child: const Text('Tolak'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 44),
+                    ),
+                    onPressed: () => cubit.decide(
+                      share.id,
+                      member.id,
+                      approve: true,
+                      ask: askGate(context),
+                    ),
+                    child: const Text('Setujui'),
+                  ),
+                ],
+              ],
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+              onPressed: () => cubit.revoke(share.id, askGate(context)),
+              child: Text('Cabut', style: ppText(13, color: PpColors.unsafe)),
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }

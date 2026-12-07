@@ -1,4 +1,5 @@
 import 'package:arunika_app/constants/app_colors.dart';
+import 'package:arunika_app/core/parent_gate/server_parent_gate.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,6 +14,7 @@ import '../render/tilt_view.dart';
 import 'pp_gambar_page.dart' show PpArt;
 import 'pp_harta_page.dart';
 import 'pp_navigation.dart';
+import 'pp_strings.dart';
 import 'pp_theme.dart';
 
 /// The hunt itself (design p03). A child's screen: no paywall, no "salah".
@@ -42,6 +44,13 @@ class _MainState extends State<_Main> {
   SvgCache? _svg;
 
   @override
+  void initState() {
+    super.initState();
+    // The phone is the child's now: the next parent action asks again.
+    locator<ServerParentGate>().invalidate();
+  }
+
+  @override
   void dispose() {
     _svg?.dispose();
     super.dispose();
@@ -51,10 +60,11 @@ class _MainState extends State<_Main> {
   Widget build(BuildContext context) => BlocBuilder<PlayCubit, PlayViewState>(
     builder: (context, state) {
       if (state.missing) {
-        return const PpStatusPage(
+        return PpStatusPage(
           title: 'Berburu',
-          message:
-              'Perburuan ini belum bisa dimainkan. Minta Ayah atau Ibu memeriksanya.',
+          message: state.updating
+              ? PpStrings.sharedUpdating
+              : 'Perburuan ini belum bisa dimainkan. Minta Ayah atau Ibu memeriksanya.',
         );
       }
       if (state.loading) return const PpStatusPage(title: 'Berburu');

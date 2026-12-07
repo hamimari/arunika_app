@@ -14,6 +14,7 @@ class ShareServer {
   Reply _handle(Call c) {
     final path = c.path;
     if (path == '/pp/family-links') return Reply.data(links);
+    if (path == '/pp/shares/received') return Reply.data(<Object>[]);
     if (path == '/pp/shares' && c.method == 'GET') return Reply.data(shares);
     if (path.endsWith('/shares') && c.method == 'POST') {
       if (refuse != null) return Reply.error(409, refuse!);

@@ -3,6 +3,8 @@
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         tools:replace="android:allowBackup,android:fullBackupContent"
         android:label="arunika"
         android:name="${applicationName}"

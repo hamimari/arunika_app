@@ -5,6 +5,7 @@ import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/feature_flags/feature_flags_notifier.dart';
 import 'package:arunika_app/core/logger/app_logger.dart';
 import 'package:arunika_app/features/peta_petualangan/data/hunt_repository.dart';
+import 'package:arunika_app/features/peta_petualangan/data/pp_family.dart';
 import 'package:arunika_app/features/peta_petualangan/ui/pp_strings.dart';
 import 'package:arunika_app/features/peta_petualangan/ui/pp_theme.dart';
 import 'package:arunika_app/core/media/media_cache.dart';
@@ -244,8 +245,12 @@ class _PetaCardState extends State<_PetaCard> {
     // Nothing is read while the feature is off.
     if (!_flags!.petaPetualanganEnabled) return;
     try {
-      final all = await _hunts!.list();
-      final ready = all.where((h) => h.hunt.isReady).length;
+      // Another account's hunts are not counted, and never shown.
+      var ready = 0;
+      if (await claimPp(locator(), locator())) {
+        final all = await _hunts!.list();
+        ready = all.where((h) => h.hunt.isReady).length;
+      }
       if (mounted && ready != _ready) setState(() => _ready = ready);
     } catch (e) {
       AppLogger.warning('Hunts not counted', name: 'Pp', error: e);

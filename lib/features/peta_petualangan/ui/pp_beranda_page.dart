@@ -50,6 +50,18 @@ class _Beranda extends StatelessWidget {
             child: CircularProgressIndicator(color: PpColors.primary),
           );
         }
+        if (state.unknownAccount) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                PpStrings.offline,
+                textAlign: TextAlign.center,
+                style: ppText(15),
+              ),
+            ),
+          );
+        }
         return RefreshIndicator(
           onRefresh: context.read<HubCubit>().refresh,
           child: ListView(
@@ -309,7 +321,9 @@ class _Beranda extends StatelessWidget {
       ListTile(
         title: Text(share.preview.title, style: ppText(14)),
         subtitle: Text(
-          share.status == 'invited'
+          share.paused
+              ? PpStrings.sharedUpdating
+              : share.status == 'invited'
               ? 'Kiriman dari ${share.preview.from}'
               : 'Menunggu persetujuan…',
           style: ppText(12),

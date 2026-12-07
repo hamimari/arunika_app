@@ -40,6 +40,7 @@ void main() {
       () => h.shares.save(shareId, DateTime.utc(2099), snapshotOf(readyHunt())),
     );
     await tester.pumpWidget(const SizedBox());
+    watchPpSession(locator);
     startPp(locator);
     await settle(tester, 20);
     return (h, auth);

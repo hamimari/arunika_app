@@ -14,7 +14,7 @@ Map documents SHALL store no person names except text the family types in labels
 - **THEN** the guest sees "Peta dari teman" and "dari teman"
 
 ### Requirement: Voice recordings stay private
-Voice clues SHALL be stored only on the family's devices and in a private bucket, served only by 10-minute signed URLs, copied into a share only for its lifetime, never recorded from a child (role-swap disables recording), and deleted with the clue, hunt, map or account.
+Voice clues SHALL be stored only on the family's devices and in a private bucket, served only by 10-minute signed URLs, copied into a share only for its lifetime, never recorded from a child (role-swap disables recording), and deleted with the clue, hunt, map or account. A server file deletion that fails SHALL be retried until it succeeds.
 
 #### Scenario: Hunt deleted
 - **WHEN** a hunt with two voice clues is deleted
@@ -35,8 +35,19 @@ Server logs SHALL NOT contain map documents, labels, room names, clue texts, tra
 - **THEN** neither string appears in the server log output
 
 ### Requirement: Received hunts protected on the guest phone
-Received snapshots and their voice files SHALL be stored encrypted (AES-GCM with a key in secure storage) and deleted when access ends, when the server answers 404/410, and on account deletion or logout.
+Received snapshots and their voice files SHALL be stored encrypted (AES-GCM with a key in secure storage) and deleted when access ends, when the server answers 404/410 (including `SHARE_PAUSED`), and on account deletion or logout.
+
+#### Scenario: Another account signs in
+- **WHEN** a different account signs in on the phone
+- **THEN** none of the previous account's maps, recordings, received hunts or queued play calls is shown or sent, and they are removed; while the account is not yet known nothing local is shown
 
 #### Scenario: Expired while offline
 - **WHEN** the stored access end has passed and the phone is offline
 - **THEN** the app deletes the received hunt on open
+
+### Requirement: Family data left out of Android backups
+The app SHALL disable Android backup and SHALL exclude `pp.db` and the recordings folder from cloud backup and device transfer.
+
+#### Scenario: New phone
+- **WHEN** Android copies app data to a new phone
+- **THEN** maps and recordings are not copied

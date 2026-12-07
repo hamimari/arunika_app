@@ -30,6 +30,19 @@ class PpStrings {
   // END LEGAL REVIEW REQUIRED (G6)
 
   static const pendingReview = 'Menunggu pemeriksaan tim arunika';
+
+  /// The guest's view of a paused share.
+  static const sharedUpdating =
+      'Perburuan ini sedang diperbarui. Coba lagi nanti.';
+
+  /// The owner's view of a paused share.
+  static const sharePaused =
+      'Sedang diperbarui: teman belum bisa memainkannya. Siapkan lagi '
+      'perburuannya; kalau masih dijeda, cabut lalu bagikan ulang.';
+  static const reviewExpired =
+      'Belum sempat diperiksa dalam 7 hari, jadi tidak terkirim.';
+  static const nameInvalid =
+      'Nama ini berisi karakter yang tidak bisa dipakai.';
   static const codeInvalid = 'Kode tidak ditemukan atau sudah tidak berlaku';
   static const codeLocked = 'Terlalu banyak percobaan. Coba lagi dalam 1 jam.';
   static const offline = 'Perlu internet. Coba lagi nanti.';

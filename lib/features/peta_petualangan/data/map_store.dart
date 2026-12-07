@@ -48,7 +48,17 @@ class MapStore {
   /// Removes files of the previous account when [claim] wipes the database.
   final Future<void> Function()? onOwnerChange;
 
-  MapStore(this.db, {this.clock = DateTime.now, this.onOwnerChange});
+  /// Removes a hunt with its recordings when its map is removed.
+  final Future<void> Function(String huntId)? onRemoveHunt;
+
+  Future<void> _claims = Future.value();
+
+  MapStore(
+    this.db, {
+    this.clock = DateTime.now,
+    this.onOwnerChange,
+    this.onRemoveHunt,
+  });
 
   LocalMap _read(Map<String, Object?> row) => LocalMap(
     id: row['id'] as String,
@@ -135,6 +145,15 @@ class MapStore {
   /// Removes the drawing and everything made on it.
   Future<void> remove(String id) async {
     final database = await db.database;
+    final hunts = await database.query(
+      'hunts',
+      columns: ['id'],
+      where: 'map_id = ?',
+      whereArgs: [id],
+    );
+    for (final hunt in hunts) {
+      await onRemoveHunt?.call(hunt['id'] as String);
+    }
     await database.delete('maps', where: 'id = ?', whereArgs: [id]);
     await database.delete('hunts', where: 'map_id = ?', whereArgs: [id]);
     await db.setKv('map_child:$id', null);
@@ -145,7 +164,14 @@ class MapStore {
 
   /// Wipes the database when another account signs in, so one family's maps
   /// are never uploaded to another. Returns true when it wiped.
-  Future<bool> claim(String accountId) async {
+  Future<bool> claim(String accountId) {
+    // One at a time, so a second caller cannot wipe what came after the first.
+    final done = _claims.then((_) => _claim(accountId));
+    _claims = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  Future<bool> _claim(String accountId) async {
     final owner = await db.kv(_ownerKey);
     if (owner == accountId) return false;
     final wiped = owner != null;

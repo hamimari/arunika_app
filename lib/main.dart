@@ -68,6 +68,7 @@ void main() {
       setupLocator();
 
       await locator<AuthNotifier>().checkAuth();
+      watchPpSession(locator);
 
       // Reconcile any Google Play purchase the app never got to confirm
       // with the backend (killed/crashed/offline between the purchase

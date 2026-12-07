@@ -319,7 +319,7 @@ class PpApi {
     asJson(
       await _post(ApiPaths.ppHuntShares(huntId), {
         'show_nickname': showNickname,
-        'nickname': nickname,
+        'nickname': nickname == null ? null : stripBidi(nickname),
       }, gate: gate),
     ),
   );
@@ -383,7 +383,7 @@ class PpApi {
     asJson(
       await _post(ApiPaths.ppShareJoin, {
         'lookup_token': lookupToken,
-        'family_label': familyLabel,
+        'family_label': stripBidi(familyLabel),
       }, gate: gate),
     ),
   );
@@ -400,7 +400,7 @@ class PpApi {
   ) async => PpShareGuest.fromJson(
     asJson(
       await _post(ApiPaths.ppShareAccept(shareId), {
-        'family_label': familyLabel,
+        'family_label': stripBidi(familyLabel),
       }, gate: gate),
     ),
   );

@@ -21,7 +21,6 @@ import 'data/play_queue.dart';
 import 'data/pp_api.dart';
 import 'data/pp_db.dart';
 import 'data/pp_family.dart';
-import 'data/pp_files.dart';
 import 'data/pp_media_io.dart';
 import 'data/pp_wipe.dart';
 import 'data/share_store.dart';
@@ -31,16 +30,26 @@ import 'pp_args.dart';
 
 export 'pp_args.dart';
 
-/// Run once when the app starts: drawings sync on start and resume, the pack
-/// is checked, queued plays are sent, and logout removes received hunts.
-/// Nothing is requested while the flag is off.
-void startPp(GetIt locator) {
+/// Logout removes received hunts. Called as soon as the sign-in state is
+/// known, without waiting for the network; a start while signed out also
+/// removes what a logout that was cut short left behind.
+void watchPpSession(GetIt locator) {
   final auth = locator<AuthNotifier>();
-  auth.addListener(() {
+  void check() {
     if (!auth.isLoggedIn) {
       unawaited(clearPpSession(locator(), locator()));
     }
-  });
+  }
+
+  auth.addListener(check);
+  check();
+}
+
+/// Run once the flags are known: drawings sync on start and resume, the pack
+/// is checked and queued plays are sent. Nothing is requested while the flag
+/// is off.
+void startPp(GetIt locator) {
+  final auth = locator<AuthNotifier>();
   WidgetsBinding.instance.addObserver(locator<MapSync>());
   // Also fills the look-alike table that room names are checked with.
   unawaited(ClueFilter.load());
@@ -65,9 +74,12 @@ void registerPp(GetIt locator) {
         locator(),
         // Another account's recordings do not stay behind.
         onOwnerChange: () async {
-          final dir = await ppMediaRoot();
+          final hunts = locator<HuntRepository>();
+          final dir = await hunts.mediaRoot();
           if (await dir.exists()) await dir.delete(recursive: true);
+          hunts.changes.value++;
         },
+        onRemoveHunt: (id) => locator<HuntRepository>().remove(id),
       ),
     )
     ..registerLazySingleton(PpFamilySource.new)
@@ -86,7 +98,13 @@ void registerPp(GetIt locator) {
     ..registerLazySingleton(() => ShareStore(db: locator()))
     ..registerLazySingleton<TrophySink>(() => LocalTrophySink(locator()))
     ..registerLazySingleton(
-      () => PlayQueue(db: locator(), api: locator(), trophies: locator()),
+      () => PlayQueue(
+        db: locator(),
+        api: locator(),
+        trophies: locator(),
+        claim: () => claimPp(locator(), locator()),
+        purgeShare: (id) => locator<ShareStore>().purge(id),
+      ),
     )
     ..registerLazySingleton<PpTts>(DevicePpTts.new)
     ..registerFactory<PpAudio>(JustPpAudio.new)
@@ -163,6 +181,7 @@ void registerPp(GetIt locator) {
         hunts: locator(),
         families: locator(),
         gate: locator(),
+        shares: locator(),
       ),
     )
     ..registerFactory(

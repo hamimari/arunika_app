@@ -10,6 +10,13 @@ When a share is created the server SHALL check the hunt title, map name, labels,
 - **WHEN** a clue reads "Kado ada di bawah tangga"
 - **THEN** a hold with reason `UNSAFE_PLACE` is created
 
+### Requirement: Disguised text is folded first
+Before any rule, both filters SHALL drop invisible and combining characters and map other-script digits and look-alike letters with the `fold` table of `clue_filter_words.json`.
+
+#### Scenario: Full-width phone number
+- **WHEN** a phone number is written with full-width digits
+- **THEN** it returns `PHONE`
+
 ### Requirement: Fail-closed voice review without a transcriber
 While no speech-to-text vendor is configured (`NoTranscriber`), every recorded voice in a share SHALL create a hold with reason `VOICE_UNREVIEWED` that a moderator decides by listening; the transcriber SHALL be an interface so a vendor can be added without changing sharing.
 

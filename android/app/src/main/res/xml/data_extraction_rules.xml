@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ may copy app data to a new phone even with backup off. A
+     family's maps and recordings (Peta Petualangan) are left out. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="pp_media" />
+        <exclude domain="database" path="pp.db" />
+        <exclude domain="database" path="pp.db-journal" />
+        <exclude domain="database" path="pp.db-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="pp_media" />
+        <exclude domain="database" path="pp.db" />
+        <exclude domain="database" path="pp.db-journal" />
+        <exclude domain="database" path="pp.db-wal" />
+    </device-transfer>
+</data-extraction-rules>
