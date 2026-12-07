@@ -128,7 +128,9 @@ class Clue {
     voiceMs: voiceMs ?? this.voiceMs,
     voiceVersion: voiceVersion,
     riddleText: clearRiddle ? null : (riddleText ?? this.riddleText),
-    riddleAudioUrl: clearRiddle ? null : (riddleAudioUrl ?? this.riddleAudioUrl),
+    riddleAudioUrl: clearRiddle
+        ? null
+        : (riddleAudioUrl ?? this.riddleAudioUrl),
   );
 
   /// What the family reads or hears, without the door line.

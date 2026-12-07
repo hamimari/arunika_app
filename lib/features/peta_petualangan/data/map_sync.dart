@@ -175,9 +175,7 @@ class MapSync with WidgetsBindingObserver {
 
   /// A base with nothing in it, for a map this phone never saw acknowledged.
   static MapDoc _empty(MapDoc like) => like.copyWith(
-    layers: [
-      for (final l in like.layers) MapLayer(id: l.id, base: l.base),
-    ],
+    layers: [for (final l in like.layers) MapLayer(id: l.id, base: l.base)],
     doors: const [],
   );
 

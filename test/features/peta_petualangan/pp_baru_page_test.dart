@@ -95,7 +95,11 @@ void main() {
       size: size,
       server: FakeServer(
         (c) => Reply.data([
-          {'id': 'halaman', 'layers': ['luar'], 'locked': true},
+          {
+            'id': 'halaman',
+            'layers': ['luar'],
+            'locked': true,
+          },
         ]),
       ),
     );

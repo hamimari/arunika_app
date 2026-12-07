@@ -69,8 +69,7 @@ class FakeServer implements HttpClientAdapter {
 
   List<String> get lines => [for (final c in calls) c.line];
 
-  Dio dio() =>
-      Dio(BaseOptions(baseUrl: apiBase))..httpClientAdapter = this;
+  Dio dio() => Dio(BaseOptions(baseUrl: apiBase))..httpClientAdapter = this;
 
   PpApi api() => PpApi(dio: dio(), plain: dio(), baseUrl: apiBase);
 
@@ -126,11 +125,9 @@ class FakeGateApi extends ParentGateApi {
 }
 
 /// A gate whose token is already there.
-ServerParentGate openGate() =>
-    ServerParentGate(FakeGateApi())
-      ..remember(
-        GateToken('gate', DateTime.now().add(const Duration(minutes: 10))),
-      );
+ServerParentGate openGate() => ServerParentGate(
+  FakeGateApi(),
+)..remember(GateToken('gate', DateTime.now().add(const Duration(minutes: 10))));
 
 class MemorySecrets implements SecretStore {
   final values = <String, String>{};

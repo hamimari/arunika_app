@@ -44,11 +44,7 @@ void main() {
     media = tempDir();
     packDir = tempDir();
     secrets = MemorySecrets();
-    shares = ShareStore(
-      db: db,
-      secrets: secrets,
-      mediaRoot: () async => media,
-    );
+    shares = ShareStore(db: db, secrets: secrets, mediaRoot: () async => media);
     packs = _Packs(db, packDir);
     gate = openGate();
     locator
@@ -58,11 +54,7 @@ void main() {
       ..registerSingleton<ServerParentGate>(gate);
 
     await MapStore(db).create(templateDoc('halaman'));
-    await shares.save(
-      shareId,
-      DateTime.utc(2099),
-      snapshotOf(readyHunt()),
-    );
+    await shares.save(shareId, DateTime.utc(2099), snapshotOf(readyHunt()));
     File('${media.path}/$huntId/voice.aac')
       ..createSync(recursive: true)
       ..writeAsBytesSync([1, 2]);

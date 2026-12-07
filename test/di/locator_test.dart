@@ -41,8 +41,11 @@ void main() {
 
     final profiles = locator<ProfileLoader>();
     expect(profiles, isA<ProfileLoader>());
-    expect(identical(profiles, locator<ProfileLoader>()), isTrue,
-        reason: 'a lazy singleton, shared by every screen');
+    expect(
+      identical(profiles, locator<ProfileLoader>()),
+      isTrue,
+      reason: 'a lazy singleton, shared by every screen',
+    );
     expect(locator<UserRepository>(), isA<UserRepository>());
     expect(locator<BhRepository>(), isA<BhRepository>());
     expect(locator<AuthNotifier>(), isA<AuthNotifier>());
@@ -62,7 +65,10 @@ void main() {
   test('wires Masuk dengan Google', () {
     setupLocator();
 
-    expect(locator<GoogleIdTokenProvider>(), isA<PluginGoogleIdTokenProvider>());
+    expect(
+      locator<GoogleIdTokenProvider>(),
+      isA<PluginGoogleIdTokenProvider>(),
+    );
     expect(locator<GoogleAuthRepository>(), isA<GoogleAuthRepository>());
     expect(locator<SessionStarter>(), isA<SessionStarter>());
     final a = locator<GoogleSignInCubit>();

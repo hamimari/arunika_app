@@ -371,7 +371,8 @@ class _EditorState extends State<_Editor> {
           if (!state.roleSwap) ...[
             if (state.recording)
               PpButton(
-                label: 'Berhenti · 0:${state.recordSeconds.toString().padLeft(2, '0')}',
+                label:
+                    'Berhenti · 0:${state.recordSeconds.toString().padLeft(2, '0')}',
                 icon: Icons.stop_rounded,
                 color: PpColors.unsafe,
                 onPressed: cubit.stopRecording,

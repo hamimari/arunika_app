@@ -148,10 +148,9 @@ void main() {
     place('bunga', 1, 0);
     // Every piece remembers which turn drew it: the avatar colours (D2).
     final map = cubit.state.doc!;
-    expect(
-      {for (final i in map.layer('luar')!.items) i.by},
-      containsAll(['child', 'parent']),
-    );
+    expect({
+      for (final i in map.layer('luar')!.items) i.by,
+    }, containsAll(['child', 'parent']));
     await sync.flush();
     final drawn = (await store.get(map.mapId))!.drawnBy;
     expect(drawn['child'], greaterThanOrEqualTo(1));
@@ -293,10 +292,7 @@ void main() {
       'Hebat, Hamiz menaruh pohon. Sekarang giliran Ayah!',
     );
     place('kolam', 0, 14);
-    expect(
-      cubit.state.prompt,
-      'Ayah menaruh kolam. Sekarang giliran Hamiz!',
-    );
+    expect(cubit.state.prompt, 'Ayah menaruh kolam. Sekarang giliran Hamiz!');
     expect(
       cubit.state.toast,
       'Hati-hati: petunjuk tidak boleh diletakkan di dekat kolam.',

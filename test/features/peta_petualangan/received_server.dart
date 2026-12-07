@@ -21,7 +21,10 @@ class ReceivedServer {
   Reply _handle(Call c) {
     final path = c.path;
     if (path == '/pp/shares/lookup') {
-      return Reply.data({'lookup_token': 'tok', 'preview': _guest()['preview']});
+      return Reply.data({
+        'lookup_token': 'tok',
+        'preview': _guest()['preview'],
+      });
     }
     if (path == '/pp/shares/join' || path.endsWith('/accept')) {
       return Reply.data(_guest());

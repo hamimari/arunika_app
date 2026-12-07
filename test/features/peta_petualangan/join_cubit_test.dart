@@ -169,21 +169,21 @@ void main() {
     final c = await open();
     type(c, '000000');
     await c.lookup(ask);
-    expect(
-      c.state.message,
-      'Terlalu banyak percobaan. Coba lagi dalam 1 jam.',
-    );
+    expect(c.state.message, 'Terlalu banyak percobaan. Coba lagi dalam 1 jam.');
     expect(c.state.phase, JoinPhase.code);
   });
 
-  test('a wrong code is cleared, with the same words for every reason', () async {
-    lookupReply = Reply.error(404, 'CODE_INVALID');
-    final c = await open();
-    type(c, '000000');
-    await c.lookup(ask);
-    expect(c.state.digits, isEmpty);
-    expect(c.state.message, 'Kode tidak ditemukan atau sudah tidak berlaku');
-  });
+  test(
+    'a wrong code is cleared, with the same words for every reason',
+    () async {
+      lookupReply = Reply.error(404, 'CODE_INVALID');
+      final c = await open();
+      type(c, '000000');
+      await c.lookup(ask);
+      expect(c.state.digits, isEmpty);
+      expect(c.state.message, 'Kode tidak ditemukan atau sudah tidak berlaku');
+    },
+  );
 
   test('a flagged family name and offline are said in words', () async {
     final c = await open();

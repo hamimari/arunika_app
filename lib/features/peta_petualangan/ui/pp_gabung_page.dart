@@ -80,9 +80,7 @@ class _Gabung extends StatelessWidget {
               onTap: onTap,
               child: SizedBox(
                 height: 52,
-                child: Center(
-                  child: child ?? Text(label, style: ppText(20)),
-                ),
+                child: Center(child: child ?? Text(label, style: ppText(20))),
               ),
             ),
           ),
@@ -129,9 +127,7 @@ class _Gabung extends StatelessWidget {
         [4, 5, 6],
         [7, 8, 9],
       ])
-        Row(
-          children: [for (final d in row) key('$d', () => cubit.digit(d))],
-        ),
+        Row(children: [for (final d in row) key('$d', () => cubit.digit(d))]),
       Row(
         children: [
           const Expanded(child: SizedBox()),

@@ -268,19 +268,23 @@ class _Shape {
           (id == null && (s == 'inside' || s == 'outside')),
     );
     str(m, path, 'base', _componentId.hasMatch);
-    each(m, path, 'items', ['id', 'c', 'x', 'y', 'rot', 'by'], [
-      'room',
-      'links',
-    ], (o, p) {
-      str(o, p, 'id', _shortId.hasMatch);
-      str(o, p, 'c', _componentId.hasMatch);
-      integer(o, p, 'x');
-      integer(o, p, 'y');
-      range(o, p, 'rot', (n) => n == 0 || n == 90 || n == 180 || n == 270);
-      str(o, p, 'by', _by);
-      str(o, p, 'room', _shortId.hasMatch);
-      str(o, p, 'links', _doorId.hasMatch);
-    });
+    each(
+      m,
+      path,
+      'items',
+      ['id', 'c', 'x', 'y', 'rot', 'by'],
+      ['room', 'links'],
+      (o, p) {
+        str(o, p, 'id', _shortId.hasMatch);
+        str(o, p, 'c', _componentId.hasMatch);
+        integer(o, p, 'x');
+        integer(o, p, 'y');
+        range(o, p, 'rot', (n) => n == 0 || n == 90 || n == 180 || n == 270);
+        str(o, p, 'by', _by);
+        str(o, p, 'room', _shortId.hasMatch);
+        str(o, p, 'links', _doorId.hasMatch);
+      },
+    );
     each(m, path, 'paths', ['id', 'c', 'pts', 'by'], [], (o, p) {
       str(o, p, 'id', _shortId.hasMatch);
       str(o, p, 'c', _componentId.hasMatch);
@@ -329,12 +333,7 @@ class _Shape {
       final at = _join(path, key);
       final o = object(m[key], at, ['layer', 'x', 'y']);
       if (o == null) return null;
-      final layer = str(
-        o,
-        at,
-        'layer',
-        (s) => s == 'dalam' || s == 'luar',
-      );
+      final layer = str(o, at, 'layer', (s) => s == 'dalam' || s == 'luar');
       integer(o, at, 'x');
       integer(o, at, 'y');
       return layer;

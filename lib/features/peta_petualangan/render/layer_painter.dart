@@ -55,8 +55,7 @@ class LayerPainter extends CustomPainter {
 
     canvas.drawRect(
       Offset.zero & size,
-      Paint()
-        ..color = layer.id == 'luar' ? PpColors.grass : PpColors.floor,
+      Paint()..color = layer.id == 'luar' ? PpColors.grass : PpColors.floor,
     );
     final base = layer.base == null ? null : svg.picture(layer.base!);
     if (base != null && base.size.width > 0 && base.size.height > 0) {

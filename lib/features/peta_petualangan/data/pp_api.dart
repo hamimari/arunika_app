@@ -78,21 +78,19 @@ class PpApi {
   }
 
   Future<Object?> _get(String path, {Map<String, dynamic>? query}) => _call(
-    () async =>
-        (await _client.get(path, queryParameters: query)).data['data'],
+    () async => (await _client.get(path, queryParameters: query)).data['data'],
   );
 
-  Future<Object?> _post(String path, Object? body, {String? gate}) => _call(
-    () async {
-      final res = await _client.post(
-        path,
-        data: body,
-        options: gate == null ? null : gateOptions(gate),
-      );
-      final data = res.data;
-      return data is Map ? data['data'] : null;
-    },
-  );
+  Future<Object?> _post(String path, Object? body, {String? gate}) =>
+      _call(() async {
+        final res = await _client.post(
+          path,
+          data: body,
+          options: gate == null ? null : gateOptions(gate),
+        );
+        final data = res.data;
+        return data is Map ? data['data'] : null;
+      });
 
   Future<void> _delete(String path, {String? gate}) => _call(() async {
     await _client.delete(
@@ -130,10 +128,9 @@ class PpApi {
   // Maps.
   Future<PpMapList> maps() => _call(() async {
     final res = await _client.get(ApiPaths.ppMaps);
-    return PpMapList(
-      [for (final m in asJsonList(res.data['data'])) PpMapSummary.fromJson(m)],
-      ((res.data['deleted'] as List?) ?? const []).cast<String>(),
-    );
+    return PpMapList([
+      for (final m in asJsonList(res.data['data'])) PpMapSummary.fromJson(m),
+    ], ((res.data['deleted'] as List?) ?? const []).cast<String>());
   });
 
   Future<PpRemoteMap> createMap({
@@ -337,8 +334,11 @@ class PpApi {
 
   Future<(String, DateTime?)> newCode(String shareId, String gate) async {
     final data = asJson(
-      await _post(ApiPaths.ppShareCode(shareId), <String, dynamic>{},
-          gate: gate),
+      await _post(
+        ApiPaths.ppShareCode(shareId),
+        <String, dynamic>{},
+        gate: gate,
+      ),
     );
     return (
       data['code'] as String,

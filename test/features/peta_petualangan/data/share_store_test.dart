@@ -78,27 +78,26 @@ void main() {
     final loaded = (await shares.load(shareId))!;
     expect(loaded.snapshot['title'], 'Harta Karun di Rumah');
     expect(loaded.accessUntil, until);
-    expect(
-      await shares.file(shareId, ShareStore.voiceName(_clueId)),
-      voice,
-    );
+    expect(await shares.file(shareId, ShareStore.voiceName(_clueId)), voice);
   });
 
-  test('a file moved to another name or with another key does not open', () async {
-    final shares = store();
-    await shares.save(shareId, until, snapshotJson(), {
-      ShareStore.voiceName(_clueId): Uint8List.fromList([1, 2, 3]),
-    });
-    final voice = files().firstWhere((f) => f.path.contains('voice_'));
-    final snapshot = files().firstWhere((f) => f.path.endsWith('snapshot.bin'));
-    voice.writeAsBytesSync(snapshot.readAsBytesSync());
-    expect(
-      await shares.file(shareId, ShareStore.voiceName(_clueId)),
-      isNull,
-    );
-    secrets.values.clear();
-    expect(await store().load(shareId), isNull);
-  });
+  test(
+    'a file moved to another name or with another key does not open',
+    () async {
+      final shares = store();
+      await shares.save(shareId, until, snapshotJson(), {
+        ShareStore.voiceName(_clueId): Uint8List.fromList([1, 2, 3]),
+      });
+      final voice = files().firstWhere((f) => f.path.contains('voice_'));
+      final snapshot = files().firstWhere(
+        (f) => f.path.endsWith('snapshot.bin'),
+      );
+      voice.writeAsBytesSync(snapshot.readAsBytesSync());
+      expect(await shares.file(shareId, ShareStore.voiceName(_clueId)), isNull);
+      secrets.values.clear();
+      expect(await store().load(shareId), isNull);
+    },
+  );
 
   test('offline expiry purge', () async {
     final shares = store();

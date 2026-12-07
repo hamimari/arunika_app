@@ -44,8 +44,7 @@ void main() {
         );
         expect(
           [
-            for (final w in result.warnings)
-              [w.code, w.position, w.reasons],
+            for (final w in result.warnings) [w.code, w.position, w.reasons],
           ],
           [
             for (final w in expected['warnings'] as List)

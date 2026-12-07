@@ -73,8 +73,7 @@ void registerPp(GetIt locator) {
         store: locator(),
         api: locator(),
         enabled: () => locator<FeatureFlagsNotifier>().petaPetualanganEnabled,
-        account: () async =>
-            (await locator<PpFamilySource>().load()).accountId,
+        account: () async => (await locator<PpFamilySource>().load()).accountId,
       ),
     )
     ..registerLazySingleton(() => PackCache(api: locator(), db: locator()))

@@ -21,6 +21,5 @@ PackMeta packOf(Object? raw) => {
     ),
 };
 
-ClueFilter bundledFilter() => ClueFilter.fromJson(
-  File(ClueFilter.assetPath).readAsStringSync(),
-);
+ClueFilter bundledFilter() =>
+    ClueFilter.fromJson(File(ClueFilter.assetPath).readAsStringSync());

@@ -105,11 +105,7 @@ class HuntValidator {
     final problems = <HuntProblem>[];
     for (var i = 0; i < sorted.length; i++) {
       if (sorted[i].position != i + 1) {
-        return const HuntValidation(
-          [HuntProblem('BAD_POSITIONS')],
-          [],
-          [],
-        );
+        return const HuntValidation([HuntProblem('BAD_POSITIONS')], [], []);
       }
     }
     final n = sorted.length;
@@ -138,9 +134,8 @@ class HuntValidator {
     final seen = <String>{};
     Clue? previous;
     for (final c in sorted) {
-      void add(String code, [String? detail]) => problems.add(
-        HuntProblem(code, position: c.position, detail: detail),
-      );
+      void add(String code, [String? detail]) =>
+          problems.add(HuntProblem(code, position: c.position, detail: detail));
 
       if (c.kind != 'riddle') add('KIND_NOT_AVAILABLE');
 

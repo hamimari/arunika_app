@@ -7,11 +7,7 @@ class HuntServer {
   Map<String, dynamic>? hunt;
   final riddles = <Map<String, dynamic>>[
     for (var i = 1; i <= 4; i++)
-      {
-        'id': uuid(900 + i),
-        'component_id': 'kasur',
-        'text': 'Teka-teki $i',
-      },
+      {'id': uuid(900 + i), 'component_id': 'kasur', 'text': 'Teka-teki $i'},
   ];
   final ideas = <Map<String, dynamic>>[];
 
@@ -69,9 +65,7 @@ class HuntServer {
       });
     }
     if (c.method == 'POST' && path.endsWith('/ready')) {
-      return Reply.data(
-        _store(Hunt.fromJson(hunt!).copyWith(status: 'ready')),
-      );
+      return Reply.data(_store(Hunt.fromJson(hunt!).copyWith(status: 'ready')));
     }
     if (path.endsWith('/voice')) {
       final id = path.split('/')[3];

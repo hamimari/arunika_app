@@ -48,34 +48,32 @@ class _MainState extends State<_Main> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<PlayCubit, PlayViewState>(
-        builder: (context, state) {
-          if (state.missing) {
-            return const PpStatusPage(
-              title: 'Berburu',
-              message:
-                  'Perburuan ini belum bisa dimainkan. Minta Ayah atau Ibu memeriksanya.',
-            );
-          }
-          if (state.loading) return const PpStatusPage(title: 'Berburu');
-          if (state.result != null) {
-            return PpHartaPage(
-              result: state.result!,
-              family: state.family,
-              mapId: state.hunt!.received ? null : state.hunt!.doc.mapId,
-              huntId: state.hunt!.huntId,
-              onReplay: () =>
-                  context.read<PlayCubit>().load(restart: true),
-            );
-          }
-          // The treasure was just confirmed; the result follows.
-          if (state.play!.phase == PlayPhase.done) {
-            return const PpStatusPage(title: 'Berburu');
-          }
-          return _page(context, state);
-        },
-      );
+  Widget build(BuildContext context) => BlocBuilder<PlayCubit, PlayViewState>(
+    builder: (context, state) {
+      if (state.missing) {
+        return const PpStatusPage(
+          title: 'Berburu',
+          message:
+              'Perburuan ini belum bisa dimainkan. Minta Ayah atau Ibu memeriksanya.',
+        );
+      }
+      if (state.loading) return const PpStatusPage(title: 'Berburu');
+      if (state.result != null) {
+        return PpHartaPage(
+          result: state.result!,
+          family: state.family,
+          mapId: state.hunt!.received ? null : state.hunt!.doc.mapId,
+          huntId: state.hunt!.huntId,
+          onReplay: () => context.read<PlayCubit>().load(restart: true),
+        );
+      }
+      // The treasure was just confirmed; the result follows.
+      if (state.play!.phase == PlayPhase.done) {
+        return const PpStatusPage(title: 'Berburu');
+      }
+      return _page(context, state);
+    },
+  );
 
   Widget _page(BuildContext context, PlayViewState state) {
     final cubit = context.read<PlayCubit>();
@@ -277,7 +275,9 @@ class _MainState extends State<_Main> {
                 alignment: WrapAlignment.center,
                 children: [
                   TextButton.icon(
-                    style: TextButton.styleFrom(minimumSize: const Size(88, 48)),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(88, 48),
+                    ),
                     icon: const Icon(Icons.volume_up_rounded),
                     label: const Text('Dengar'),
                     onPressed: cubit.listen,

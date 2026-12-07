@@ -16,12 +16,14 @@ typedef _Json = Map<String, dynamic>;
 
 const _collections = ['items', 'paths', 'labels', 'rooms', 'strokes'];
 
-bool _same(Object? a, Object? b) => jsonEncode(_sorted(a)) == jsonEncode(_sorted(b));
+bool _same(Object? a, Object? b) =>
+    jsonEncode(_sorted(a)) == jsonEncode(_sorted(b));
 
 Object? _sorted(Object? v) {
   if (v is Map) {
     return {
-      for (final k in v.keys.map((k) => '$k').toList()..sort()) k: _sorted(v[k]),
+      for (final k in v.keys.map((k) => '$k').toList()..sort())
+        k: _sorted(v[k]),
     };
   }
   if (v is List) return [for (final e in v) _sorted(e)];
@@ -34,8 +36,7 @@ MergeResult mergeDocs(MapDoc base, MapDoc local, MapDoc server) {
   final b = base.toJson(), l = local.toJson(), s = server.toJson();
   final localOnly = <(List<dynamic>, Object)>[];
 
-  Object? scalar(Object? bv, Object? lv, Object? sv) =>
-      _same(lv, bv) ? sv : lv;
+  Object? scalar(Object? bv, Object? lv, Object? sv) => _same(lv, bv) ? sv : lv;
 
   List<dynamic> keyed(List? bs, List? ls, List? ss) {
     Map<String, _Json> index(List? list) => {
@@ -82,7 +83,9 @@ MergeResult mergeDocs(MapDoc base, MapDoc local, MapDoc server) {
     final layer = <String, dynamic>{
       'id': id,
       'kind': sv['kind'],
-      'base': bv == null ? sv['base'] : scalar(bv['base'], lv['base'], sv['base']),
+      'base': bv == null
+          ? sv['base']
+          : scalar(bv['base'], lv['base'], sv['base']),
     };
     for (final c in _collections) {
       layer[c] = keyed(bv?[c] as List?, lv[c] as List?, sv[c] as List?);

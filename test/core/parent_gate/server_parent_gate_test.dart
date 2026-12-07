@@ -92,10 +92,7 @@ void main() {
       );
       final gate = openGate();
       await expectLater(
-        gate.run(
-          () async => 'x',
-          (t) => server.api().deleteMap(mapId, t),
-        ),
+        gate.run(() async => 'x', (t) => server.api().deleteMap(mapId, t)),
         throwsA(anything),
       );
       expect(server.calls, hasLength(2));

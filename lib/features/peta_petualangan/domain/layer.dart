@@ -3,8 +3,7 @@ import 'dart:math';
 import 'door.dart';
 
 List<Point<int>> _points(Object? raw) => [
-  for (final p in raw as List)
-    Point<int>((p as List)[0] as int, p[1] as int),
+  for (final p in raw as List) Point<int>((p as List)[0] as int, p[1] as int),
 ];
 
 List<List<int>> _pointsJson(List<Point<int>> pts) => [
@@ -12,7 +11,8 @@ List<List<int>> _pointsJson(List<Point<int>> pts) => [
 ];
 
 List<Map<String, dynamic>> _maps(Object? raw) => [
-  for (final e in (raw as List?) ?? const []) (e as Map).cast<String, dynamic>(),
+  for (final e in (raw as List?) ?? const [])
+    (e as Map).cast<String, dynamic>(),
 ];
 
 class MapItem {
@@ -61,17 +61,22 @@ class MapItem {
     if (links != null) 'links': links,
   };
 
-  MapItem copyWith({int? x, int? y, int? rot, String? room, bool noRoom = false}) =>
-      MapItem(
-        id: id,
-        c: c,
-        x: x ?? this.x,
-        y: y ?? this.y,
-        rot: rot ?? this.rot,
-        by: by,
-        room: noRoom ? null : (room ?? this.room),
-        links: links,
-      );
+  MapItem copyWith({
+    int? x,
+    int? y,
+    int? rot,
+    String? room,
+    bool noRoom = false,
+  }) => MapItem(
+    id: id,
+    c: c,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    rot: rot ?? this.rot,
+    by: by,
+    room: noRoom ? null : (room ?? this.room),
+    links: links,
+  );
 }
 
 class MapPath {

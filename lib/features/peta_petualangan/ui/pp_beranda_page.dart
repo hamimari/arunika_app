@@ -76,8 +76,7 @@ class _Beranda extends StatelessWidget {
               PpButton(
                 label: 'Gambar peta baru',
                 icon: Icons.add_rounded,
-                onPressed: () =>
-                    _open(context, 'pp-baru', const PpBaruPage()),
+                onPressed: () => _open(context, 'pp-baru', const PpBaruPage()),
               ),
               if (state.sharing) ..._sharing(context, state),
               _heading('Harta yang sudah ditemukan'),
@@ -111,23 +110,14 @@ class _Beranda extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(hunt.title, style: ppText(16, weight: FontWeight.w700)),
-            Text(
-              'dibuat $by · $where',
-              style: ppText(12, color: PpColors.ink),
-            ),
-            Text(
-              _split(hunt),
-              style: ppText(12, color: AppColors.textMedium),
-            ),
+            Text('dibuat $by · $where', style: ppText(12, color: PpColors.ink)),
+            Text(_split(hunt), style: ppText(12, color: AppColors.textMedium)),
             const SizedBox(height: 12),
             PpButton(
               label: 'Mulai berburu',
               icon: Icons.play_arrow_rounded,
-              onPressed: () => _open(
-                context,
-                'pp-main',
-                PpMainPage(huntId: hunt.id),
-              ),
+              onPressed: () =>
+                  _open(context, 'pp-main', PpMainPage(huntId: hunt.id)),
             ),
             const SizedBox(height: 4),
             Wrap(
@@ -310,8 +300,7 @@ class _Beranda extends StatelessWidget {
           PpOutlineButton(
             label: 'Gabung',
             icon: Icons.group_add_rounded,
-            onPressed: () =>
-                _open(context, 'pp-gabung', const PpGabungPage()),
+            onPressed: () => _open(context, 'pp-gabung', const PpGabungPage()),
           ),
         ],
       ),
@@ -359,11 +348,8 @@ class _Beranda extends StatelessWidget {
               color: PpColors.primary,
               size: 32,
             ),
-            onTap: () => _open(
-              context,
-              'pp-main',
-              PpMainPage(shareId: hunt.shareId),
-            ),
+            onTap: () =>
+                _open(context, 'pp-main', PpMainPage(shareId: hunt.shareId)),
           ),
         ),
       ),

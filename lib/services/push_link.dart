@@ -17,7 +17,13 @@ class PushLink {
   /// The stored notification, marked read when the push is opened.
   final String? notificationId;
 
-  const PushLink(this.type, this.id, {this.week, this.target, this.notificationId});
+  const PushLink(
+    this.type,
+    this.id, {
+    this.week,
+    this.target,
+    this.notificationId,
+  });
 
   static const none = PushLink(PushLinkType.none, '');
 

@@ -84,11 +84,7 @@ void main() {
   });
 
   test('walks the sharing routes with the gate header', () async {
-    final share = await api.createShare(
-      huntId,
-      showNickname: false,
-      gate: 'g',
-    );
+    final share = await api.createShare(huntId, showNickname: false, gate: 'g');
     expect(share.code, '482913');
     expect(share.members.single.plays, 1);
     expect(share.live, isTrue);
@@ -169,15 +165,15 @@ void main() {
       expect(() => api.download(url), throwsA(isA<PpApiError>()), reason: url);
     }
     expect(
-      PpApi(baseUrl: 'http://10.0.2.2:8080').allowedDownload(
-        'http://10.0.2.2:8080/pp/media/t',
-      ),
+      PpApi(
+        baseUrl: 'http://10.0.2.2:8080',
+      ).allowedDownload('http://10.0.2.2:8080/pp/media/t'),
       isTrue,
     );
     expect(
-      PpApi(baseUrl: 'http://10.0.2.2:8080').allowedDownload(
-        'http://10.0.2.2:9999/x',
-      ),
+      PpApi(
+        baseUrl: 'http://10.0.2.2:8080',
+      ).allowedDownload('http://10.0.2.2:9999/x'),
       isFalse,
     );
     await expectLater(

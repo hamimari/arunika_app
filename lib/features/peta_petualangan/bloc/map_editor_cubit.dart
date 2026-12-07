@@ -86,7 +86,8 @@ class MapEditorState {
   }
 
   bool get canRotate =>
-      selectedItem != null && pack?.components[selectedItem!.c]?.rotatable == true;
+      selectedItem != null &&
+      pack?.components[selectedItem!.c]?.rotatable == true;
 
   MapEditorState copyWith({
     bool? loading,
@@ -328,9 +329,7 @@ class MapEditorCubit extends Cubit<MapEditorState> {
     bool free(int cx, int cy) {
       final foot = Footprint.at(cx, cy, meta, rot);
       return foot.inGrid(doc.cols, doc.rows) &&
-          !layer.items.any(
-            (i) => foot.overlaps(Footprint.of(i, _meta(i.c))),
-          );
+          !layer.items.any((i) => foot.overlaps(Footprint.of(i, _meta(i.c))));
     }
 
     final reach = max(doc.cols, doc.rows);
@@ -415,9 +414,8 @@ class MapEditorCubit extends Cubit<MapEditorState> {
   }
 
   /// Call before the first [moveItem] of a drag, so it is one undo step.
-  void dragStart() => _dragStart = state.doc == null
-      ? null
-      : (state.doc!, state.highlight);
+  void dragStart() =>
+      _dragStart = state.doc == null ? null : (state.doc!, state.highlight);
 
   void moveItem(String id, int x, int y) {
     final layer = state.layer;
@@ -500,9 +498,7 @@ class MapEditorCubit extends Cubit<MapEditorState> {
     _commit(
       state.doc!.withLayer(
         layer.copyWith(
-          rooms: [
-            for (final r in layer.rooms) r.id == id ? r.rename(name) : r,
-          ],
+          rooms: [for (final r in layer.rooms) r.id == id ? r.rename(name) : r],
         ),
       ),
     );
@@ -521,9 +517,7 @@ class MapEditorCubit extends Cubit<MapEditorState> {
       y: (doc.rows ~/ 2 + layer.labels.length) % doc.rows,
       by: state.turn,
     );
-    _commit(
-      doc.withLayer(layer.copyWith(labels: [...layer.labels, label])),
-    );
+    _commit(doc.withLayer(layer.copyWith(labels: [...layer.labels, label])));
   }
 
   /// Freehand input in cell units: a path component or colouring.
@@ -554,9 +548,7 @@ class MapEditorCubit extends Cubit<MapEditorState> {
       if (cells.length < 2) return;
     }
     final path = MapPath(id: _id(), c: meta.id, pts: cells, by: state.turn);
-    _commit(
-      doc.withLayer(layer.copyWith(paths: [...layer.paths, path])),
-    );
+    _commit(doc.withLayer(layer.copyWith(paths: [...layer.paths, path])));
     _after(meta);
   }
 
@@ -577,9 +569,7 @@ class MapEditorCubit extends Cubit<MapEditorState> {
       pts: pts,
       by: state.turn,
     );
-    _commit(
-      doc.withLayer(layer.copyWith(strokes: [...layer.strokes, stroke])),
-    );
+    _commit(doc.withLayer(layer.copyWith(strokes: [...layer.strokes, stroke])));
   }
 
   /// R1.6: the missing layer, with a door between the two.

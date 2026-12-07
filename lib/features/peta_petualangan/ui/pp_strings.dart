@@ -6,7 +6,8 @@ class PpStrings {
   // LEGAL REVIEW REQUIRED (G6): every string from here to the end marker is
   // consent text for sharing between families and must be approved before
   // `pp_sharing` is turned on in production.
-  static const shareSubtitle = 'Untuk Ayah Bunda · hanya lewat aplikasi arunika';
+  static const shareSubtitle =
+      'Untuk Ayah Bunda · hanya lewat aplikasi arunika';
   static const sharedTitle = 'Yang dibagikan';
   static const sharedMap = '✓ Gambar peta';
   static String sharedClues(int n) => '✓ $n petunjuk';
@@ -22,8 +23,7 @@ class PpStrings {
       'Orang tua teman memasukkan kode ini di aplikasi arunika mereka. '
       'Berlaku 24 jam, maksimal 5 keluarga. Kamu akan diminta menyetujui '
       'setiap keluarga.';
-  static const accessEnds =
-      'Akses berakhir otomatis 7 hari setelah dibagikan.';
+  static const accessEnds = 'Akses berakhir otomatis 7 hari setelah dibagikan.';
   static String joinNote(String from) =>
       'Perburuan ini dimainkan di rumah $from. Hanya gambar peta dan '
       'petunjuk yang dikirim, tanpa foto atau alamat.';

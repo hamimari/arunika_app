@@ -109,11 +109,10 @@ void main() {
     expect(waiting.first['type'], 'start');
     expect(waiting.last['type'], 'finish');
     final body = waiting.last['body'] as Map;
-    expect((body['found'], body['duration_s'], body['crossed_layers']), (
-      4,
-      720,
-      true,
-    ));
+    expect(
+      (body['found'], body['duration_s'], body['crossed_layers']),
+      (4, 720, true),
+    );
 
     server.offline = false;
     server.calls.clear();

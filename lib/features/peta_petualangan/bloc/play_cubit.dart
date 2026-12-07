@@ -225,12 +225,7 @@ class PlayCubit extends Cubit<PlayViewState> {
     if (identical(next, current)) return;
     unawaited(audio.stop());
     unawaited(tts.stop());
-    emit(
-      state.copyWith(
-        play: next,
-        help: next.i == current.i && state.help,
-      ),
-    );
+    emit(state.copyWith(play: next, help: next.i == current.i && state.help));
     _scheduleMove(next);
     await _persist(hunt.key, next);
     if (next.phase == PlayPhase.done) return _finish(hunt, next);
