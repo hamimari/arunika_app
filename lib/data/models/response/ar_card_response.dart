@@ -1,6 +1,32 @@
 import 'package:arunika_app/core/utils/price_format.dart';
 import 'package:arunika_app/data/models/response/ar_card_category.dart';
 
+/// One "Fakta seru" of a card.
+class ArCardFact {
+  final String text;
+  final String icon;
+  final String audioUrl;
+
+  const ArCardFact({required this.text, this.icon = 'star', this.audioUrl = ''});
+
+  /// The facts that can be shown; anything unreadable is skipped.
+  static List<ArCardFact> listFromJson(Object? json) {
+    if (json is! List) return const [];
+    return [
+      for (final item in json)
+        if (item is Map && item['text'] is String)
+          if ((item['text'] as String).trim().isNotEmpty)
+            ArCardFact(
+              text: (item['text'] as String).trim(),
+              icon: item['icon'] is String ? item['icon'] as String : 'star',
+              audioUrl: item['audio_url'] is String
+                  ? item['audio_url'] as String
+                  : '',
+            ),
+    ];
+  }
+}
+
 class ArCardResponse {
   final String? id;
   final String? type;
@@ -28,6 +54,13 @@ class ArCardResponse {
   final DateTime? promoEndsAt;
   final String description;
   final String funFact;
+  // Learning content of the card detail page; empty when not filled in.
+  final String englishName;
+  final String englishAudioUrl;
+  final String habitat;
+  final String food;
+  final String height;
+  final List<ArCardFact> facts;
   // Structured category refs (from V12)
   final String? categoryId;
   final String? subCategoryId;
@@ -57,6 +90,12 @@ class ArCardResponse {
     this.promoEndsAt,
     this.description = '',
     this.funFact = '',
+    this.englishName = '',
+    this.englishAudioUrl = '',
+    this.habitat = '',
+    this.food = '',
+    this.height = '',
+    this.facts = const [],
     this.categoryId,
     this.subCategoryId,
     this.categoryRef,
@@ -98,6 +137,12 @@ class ArCardResponse {
       promoEndsAt: parseOptionalDate(json['promo_ends_at']),
       description: json['description'] as String? ?? '',
       funFact: json['fun_fact'] as String? ?? '',
+      englishName: json['english_name'] as String? ?? '',
+      englishAudioUrl: json['english_audio_url'] as String? ?? '',
+      habitat: json['habitat'] as String? ?? '',
+      food: json['food'] as String? ?? '',
+      height: json['height'] as String? ?? '',
+      facts: ArCardFact.listFromJson(json['facts']),
       categoryId: json['category_id'] as String?,
       subCategoryId: json['sub_category_id'] as String?,
       categoryRef: catJson != null ? ArCardCategory.fromJson(catJson) : null,

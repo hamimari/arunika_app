@@ -71,8 +71,22 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       (e, emit) => emit(state.copyWith(childGender: e.gender)),
     );
 
+    // Opening a sheet starts from what is saved, so a cancelled edit of one
+    // group is never saved along with the other.
     on<ChildPrefilled>((event, emit) {
-      emit(state.copyWith(childName: event.name));
+      final user = state.user;
+      emit(
+        state.copyWith(
+          name: user?.name,
+          phone: user?.phoneNumber,
+          email: user?.emailAddress,
+          city: user?.city,
+          address: user?.address,
+          childName: event.name,
+          childGender: event.gender,
+          childBirthDate: event.birthDate,
+        ),
+      );
     });
 
     on<EditSubmitted>((e, emit) async {

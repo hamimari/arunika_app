@@ -71,6 +71,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   google_sign_in: ^7.0.0
+  flutter_svg: ^2.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -119,6 +120,10 @@ flutter:
     # WHO Child Growth Standards LMS table, byte-identical to the backend's
     # growth/data/who2006_lms.csv (see test/core/growth/growth_engine_test.dart).
     - assets/growth/who2006_lms.csv
+    # Icons of the 2026 card detail redesign.
+    - assets/icons/card_detail/
+    - assets/icons/more/
+    - assets/icons/nav/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

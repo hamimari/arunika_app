@@ -64,17 +64,19 @@ class PageCurlState extends State<PageCurl>
   }
 
   /// Turns one page with the curl animation, as an arrow tap does. Ignored
-  /// while a turn is running and at the ends of the book.
-  void turn(TurnDirection direction) {
-    if (!_turn.startTurn(direction)) return;
+  /// while a turn is running and at the ends of the book. Returns whether
+  /// the turn started.
+  bool turn(TurnDirection direction) {
+    if (!_turn.startTurn(direction)) return false;
     if (_reduceMotion) {
       _finish(completed: true);
-      return;
+      return true;
     }
     _anim.value = 0;
     _anim
         .animateTo(1, duration: arrowTurnDuration, curve: Curves.easeInOut)
         .then((_) => _finish(completed: true));
+    return true;
   }
 
   void _onDragUpdate(DragUpdateDetails d, double width) {

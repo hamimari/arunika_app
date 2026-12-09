@@ -65,6 +65,9 @@ class _QuestionViewState extends State<_QuestionView> {
   int? _revealed;
   Timer? _revealTimer;
 
+  /// The question already read out, so "Coba lagi" doesn't repeat it.
+  int? _spokenIndex;
+
   AngkaPlayCubit get _play => context.read<AngkaPlayCubit>();
 
   @override
@@ -76,7 +79,8 @@ class _QuestionViewState extends State<_QuestionView> {
     super.dispose();
   }
 
-  /// Plays the question audio; only when the child asks for it.
+  /// Plays the question audio: when a question first shows, so a child who
+  /// can't read yet hears it, and again when asked.
   void _speakQuestion(AngkaPlayState s) {
     final url = s.object?.questionAudioUrl ?? '';
     if (url.isNotEmpty) _audio.play(url);
@@ -96,11 +100,17 @@ class _QuestionViewState extends State<_QuestionView> {
       case AngkaPlayPhase.prerequisiteLocked:
         Navigator.of(context).maybePop();
       case AngkaPlayPhase.answering:
+        if (s.index != _spokenIndex) {
+          _spokenIndex = s.index;
+          _speakQuestion(s);
+        }
         if (_revealed != null) {
           _revealTimer?.cancel();
           setState(() => _revealed = null);
         }
       case AngkaPlayPhase.loading:
+        // "Main lagi" starts over at a question already read out.
+        _spokenIndex = null;
       case AngkaPlayPhase.completing:
       case AngkaPlayPhase.error:
         break;

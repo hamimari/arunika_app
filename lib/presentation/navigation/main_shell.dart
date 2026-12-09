@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';
@@ -191,22 +191,25 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     const allItems = <_NavTabItem>[
       _NavTabItem(
         label: AppStrings.navHome,
-        icon: Iconsax.sun_fog,
+        icon: Icons.home_outlined,
         index: MainShellTab.home,
       ),
       _NavTabItem(
         label: AppStrings.navBelajar,
-        icon: Iconsax.teacher,
+        icon: Icons.school_outlined,
         index: MainShellTab.belajar,
       ),
       _NavTabItem(
         label: AppStrings.navTumbuh,
         icon: Icons.spa_outlined,
+        // Three rising bars with a sprout; the active one is filled.
+        svg: 'assets/icons/nav/ic_nav_tumbuh_a_tunas_batang.svg',
+        activeSvg: 'assets/icons/nav/ic_nav_tumbuh_a_tunas_batang_active.svg',
         index: MainShellTab.tumbuh,
       ),
       _NavTabItem(
         label: AppStrings.navParent,
-        icon: Iconsax.profile_circle,
+        icon: Icons.person_outline_rounded,
         index: MainShellTab.profil,
       ),
     ];
@@ -249,21 +252,33 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: isActive ? AppColors.navActivePill : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                item.icon,
-                color: isActive ? AppColors.navActive : AppColors.navInactive,
-                size: 22,
-              ),
+              if (item.svg case final svg?)
+                SvgPicture.asset(
+                  isActive ? (item.activeSvg ?? svg) : svg,
+                  width: 26,
+                  height: 26,
+                  excludeFromSemantics: true,
+                  colorFilter: ColorFilter.mode(
+                    isActive ? AppColors.navActive : AppColors.navInactive,
+                    BlendMode.srcIn,
+                  ),
+                )
+              else
+                Icon(
+                  item.icon,
+                  color: isActive ? AppColors.navActive : AppColors.navInactive,
+                  size: 26,
+                ),
               const SizedBox(height: 3),
               Text(
                 item.label,
                 style: AppTextStyles.caption.copyWith(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   color: isActive ? AppColors.navActive : AppColors.navInactive,
                 ),
@@ -279,11 +294,17 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
 class _NavTabItem {
   final String label;
   final IconData icon;
+
+  /// A drawn icon replaces [icon] when set; [activeSvg] is the selected look.
+  final String? svg;
+  final String? activeSvg;
   final int index;
 
   const _NavTabItem({
     required this.label,
     required this.icon,
+    this.svg,
+    this.activeSvg,
     required this.index,
   });
 }

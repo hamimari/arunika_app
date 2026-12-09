@@ -256,7 +256,7 @@ All routes are under `/admin/angka`.
     - Nothing plays on open. Its speaker says the number, then counts aloud: object k lights up as `count_audio[k]` plays, about 700 ms per object.
     - It has the speaker, previous and next.
 - **Question screen:**
-  - The question audio plays only when the child taps the speaker or "Dengar soal lagi" (changed after review: autoplay was unwanted).
+  - The question audio plays on its own when a question first shows, so a child who can't read yet understands it, and again on the speaker or "Dengar soal lagi" ("Coba lagi" doesn't replay it). This replaces an earlier tap-only rule.
   - Tapping a picture marks it with the next number and plays that number's audio. The marks reset when the question changes.
   - The answer box holds at most 2 digits, and "07" is read as 7. Periksa is disabled while the box is empty, and no timers are used.
 - **Pop-ups** reuse `LearningFeedbackDialog`. It gains `showStars` (off for a correct answer that wasn't first try) and `starsEarned` (the level result as 1–3 of 3 stars), and its content now scrolls rather than overflowing on short phones with large text:

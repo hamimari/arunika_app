@@ -18,7 +18,7 @@ Sources:
   - the **Hitung Benda** list of levels. Each level card shows its range badge, name, stars, and one state: Mulai, Lanjut with "x/10 soal", Main lagi, locked behind the previous level ("Selesaikan Level 2 untuk membuka"), or locked behind Premium.
 - New **question screen**:
   - "Level 2 · Soal 3 dari 10" with a progress bar, a close button and a star counter;
-  - the question text with a speaker button. The question audio plays only when the child taps it;
+  - the question text with a speaker button. The question audio plays when the question shows, and again when the child taps it;
   - the pictures, which number themselves when tapped to help counting;
   - a "Jawabanmu" box, and a number pad (1–9, 0, delete, Periksa) with keys of at least 56 px.
 - **Answer flow:**
