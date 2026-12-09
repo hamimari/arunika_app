@@ -56,6 +56,42 @@ void main() {
 
   group('ProfileBloc', () {
     blocTest<ProfileBloc, ProfileState>(
+      'opening a sheet drops edits that were never saved',
+      build: () => ProfileBloc(repository: mockRepo),
+      seed: () => ProfileState(
+        user: _user(),
+        name: 'Typed but not saved',
+        phone: '0',
+        email: 'x',
+        city: 'Elsewhere',
+        address: 'Nowhere',
+        childName: 'Typed child',
+        childGender: 'female',
+        childBirthDate: DateTime(2024, 5, 5),
+        nameError: 'old error',
+      ),
+      act: (bloc) => bloc.add(
+        ChildPrefilled(
+          name: 'Child',
+          gender: 'male',
+          birthDate: DateTime(2020, 1, 1),
+        ),
+      ),
+      verify: (bloc) {
+        final s = bloc.state;
+        expect(s.name, 'Test User');
+        expect(s.phone, '08123456789');
+        expect(s.email, 'test@example.com');
+        expect(s.city, 'Jakarta');
+        expect(s.address, 'Jl. Test');
+        expect(s.childName, 'Child');
+        expect(s.childGender, 'male');
+        expect(s.childBirthDate, DateTime(2020, 1, 1));
+        expect(s.nameError, isNull);
+      },
+    );
+
+    blocTest<ProfileBloc, ProfileState>(
       'update success emits isSuccess=true',
       build: () {
         when(() => mockRepo.update(any())).thenAnswer((_) async => _user());

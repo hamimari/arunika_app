@@ -6,6 +6,7 @@ import 'package:arunika_app/presentation/navigation/main_shell.dart';
 import 'package:arunika_app/presentation/screens/belajar/belajar_tab.dart';
 import 'package:arunika_app/services/push_notification_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mocktail/mocktail.dart';
@@ -118,6 +119,32 @@ void main() {
     await tester.pump();
     expect(find.text('Tumbuh'), findsNothing);
     expect(find.text('home-screen').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Tumbuh has its own sprout icon, filled while selected', (
+    tester,
+  ) async {
+    auth.loggedIn = true;
+    await enableGrowth();
+    await tester.pumpWidget(buildShell());
+    await tester.pump();
+
+    Finder icon(String name) => find.byWidgetPredicate(
+      (w) =>
+          w is SvgPicture &&
+          w.bytesLoader is SvgAssetLoader &&
+          (w.bytesLoader as SvgAssetLoader).assetName ==
+              'assets/icons/nav/$name.svg',
+    );
+
+    expect(icon('ic_nav_tumbuh_a_tunas_batang'), findsOneWidget);
+    expect(icon('ic_nav_tumbuh_a_tunas_batang_active'), findsNothing);
+
+    await tester.tap(find.text('Tumbuh'));
+    await tester.pump();
+
+    expect(icon('ic_nav_tumbuh_a_tunas_batang_active'), findsOneWidget);
+    expect(icon('ic_nav_tumbuh_a_tunas_batang'), findsNothing);
   });
 
   testWidgets('logging out on Tumbuh returns to Beranda', (tester) async {

@@ -1,6 +1,7 @@
 import '../../../helpers/fake_google.dart';
 import 'dart:async';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
+import 'package:arunika_app/data/models/request/update_user_request.dart';
 import 'package:arunika_app/data/models/response/child_response.dart';
 import 'package:arunika_app/data/models/response/subscription_info.dart';
 import 'package:arunika_app/data/models/response/user_response.dart';
@@ -9,6 +10,7 @@ import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_bloc.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_event.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_screen.dart';
+import 'package:arunika_app/presentation/screens/profile/profile_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -76,6 +78,20 @@ UserResponse _subscribedUser(SubscriptionInfo subscription) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    registerFallbackValue(
+      UpdateUserRequest(
+        id: '',
+        name: '',
+        phoneNumber: '',
+        emailAddress: '',
+        address: '',
+        city: '',
+        child: [],
+      ),
+    );
+  });
+
   late _MockUserRepository repo;
   late _StubAuthNotifier auth;
 
@@ -117,6 +133,14 @@ void main() {
             child: const ProfileScreen(),
           ),
         ),
+        GoRoute(
+          path: '/premium',
+          builder: (_, state) => Text('premium-${state.extra}'),
+        ),
+        GoRoute(
+          path: '/payment-history',
+          builder: (_, __) => const Text('payment-history'),
+        ),
         // logout navigates here — registered so context.go('/landing')
         // resolves instead of throwing on an unknown route.
         GoRoute(path: '/landing', builder: (_, __) => const SizedBox.shrink()),
@@ -124,6 +148,18 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
+  }
+
+  void ignoreOverflow(WidgetTester tester) {
+    // child_form.dart's phone field hardcodes a 70px "+62" prefix box sized
+    // for the real Poppins font; under test's fallback font it overflows by
+    // a few pixels. Not what these tests are about.
+    final originalOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.toString().contains('RenderFlex overflowed')) return;
+      originalOnError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = originalOnError);
   }
 
   testWidgets(
@@ -169,7 +205,7 @@ void main() {
     addTearDown(() => FlutterError.onError = originalOnError);
 
     await pumpProfile(tester);
-    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await tester.tap(find.byKey(const ValueKey('edit-profile')));
     await tester.pumpAndSettle();
 
     // A bottom sheet opened rather than nothing happening (the handler
@@ -190,7 +226,7 @@ void main() {
     await pumpProfile(tester);
     // Deliberately not completing `pending` — the profile has not
     // resolved yet.
-    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await tester.tap(find.byKey(const ValueKey('edit-profile')));
     await tester.pump();
 
     expect(find.byType(BottomSheet), findsNothing);
@@ -272,5 +308,204 @@ void main() {
         expect(find.text('Perpanjang'), findsNothing);
       },
     );
+  });
+
+  group('page content', () {
+    testWidgets('shows the parent, the family and the account rows', (
+      tester,
+    ) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+
+      await pumpProfile(tester);
+
+      expect(find.text('Budi'), findsOneWidget);
+      expect(find.text('budi@example.test'), findsOneWidget);
+      expect(find.text('Keluarga'), findsOneWidget);
+      expect(find.text('Ani'), findsOneWidget);
+      expect(find.text('Akun'), findsOneWidget);
+      expect(find.text('Riwayat pembayaran'), findsOneWidget);
+      // Phone and address are edited in the sheet, not listed here.
+      expect(find.text('Nomor telepon'), findsNothing);
+      expect(find.text('Alamat pengiriman'), findsNothing);
+      expect(find.text('Hapus akun'), findsOneWidget);
+      expect(
+        find.text('Semua data keluarga ikut dihapus permanen.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without children there is nothing to manage', (tester) async {
+      when(() => repo.findById(any())).thenAnswer(
+        (_) async => UserResponse(
+          id: 'u1',
+          name: 'Budi',
+          phoneNumber: '',
+          emailAddress: 'budi@example.test',
+          address: '',
+          city: '',
+          children: const [],
+        ),
+      );
+
+      await pumpProfile(tester);
+
+      expect(find.text('Belum ada data anak.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('manage-family')), findsNothing);
+    });
+
+    testWidgets('the pencil edits the parent only', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+      ignoreOverflow(tester);
+
+      await pumpProfile(tester);
+      await tester.tap(find.byKey(const ValueKey('edit-profile')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Ubah data orang tua'), findsOneWidget);
+      expect(find.text('Nama Kamu (Orang Tua)'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Alamat Lengkap'), findsOneWidget);
+      expect(find.text('Nama Anak'), findsNothing);
+      expect(find.text('Jenis Kelamin'), findsNothing);
+    });
+
+    testWidgets('Kelola edits the child only', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+      ignoreOverflow(tester);
+
+      await pumpProfile(tester);
+      await tester.tap(find.byKey(const ValueKey('manage-family')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Kelola anak'), findsOneWidget);
+      expect(find.text('Nama Anak'), findsOneWidget);
+      expect(find.text('Tanggal Lahir Anak'), findsOneWidget);
+      expect(find.text('Jenis Kelamin'), findsOneWidget);
+      expect(find.text('Nama Kamu (Orang Tua)'), findsNothing);
+      expect(find.text('Email'), findsNothing);
+    });
+
+    testWidgets('saving one group keeps the other as it was', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+      when(() => repo.update(any())).thenAnswer((_) async => _user());
+      ignoreOverflow(tester);
+
+      await pumpProfile(tester);
+      await tester.tap(find.byKey(const ValueKey('manage-family')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      final sent =
+          verify(() => repo.update(captureAny())).captured.single
+              as UpdateUserRequest;
+      // The parent was not shown, and is sent unchanged.
+      expect(sent.name, 'Budi');
+      expect(sent.phoneNumber, '081234');
+      expect(sent.emailAddress, 'budi@example.test');
+      expect(sent.child.single.name, 'Ani');
+      // The sheet closes and the toast says it worked.
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Profil berhasil diperbarui'), findsOneWidget);
+      expect(find.byKey(const ValueKey('toast-success')), findsOneWidget);
+    });
+
+    testWidgets('a failed save says so in an error toast', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+      when(() => repo.update(any())).thenThrow(Exception('offline'));
+      ignoreOverflow(tester);
+
+      await pumpProfile(tester);
+      await tester.tap(find.byKey(const ValueKey('manage-family')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('toast-error')), findsOneWidget);
+      expect(
+        find.text('Sedang terjadi kesalahan, silakan coba beberapa saat lagi'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without a subscription Premium is offered', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+
+      await pumpProfile(tester);
+
+      expect(find.text('Akses Premium'), findsOneWidget);
+      expect(
+        find.text('Belum aktif. Satu langganan untuk seluruh keluarga.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Lihat Akses Premium'));
+      await tester.tap(find.text('Lihat Akses Premium'));
+      await tester.pumpAndSettle();
+      expect(find.text('premium-null'), findsOneWidget);
+    });
+
+    testWidgets('a subscriber is not offered Premium again', (tester) async {
+      when(() => repo.findById(any())).thenAnswer(
+        (_) async => _subscribedUser(
+          const SubscriptionInfo(
+            planName: 'Bulanan',
+            status: 'premium',
+            daysLeft: 20,
+          ),
+        ),
+      );
+
+      await pumpProfile(tester);
+
+      expect(find.text('Lihat Akses Premium'), findsNothing);
+      expect(
+        find.text('20 hari lagi sebelum masa aktif berakhir'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('payment history opens', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+
+      await pumpProfile(tester);
+      await tester.ensureVisible(find.text('Riwayat pembayaran'));
+      await tester.tap(find.text('Riwayat pembayaran'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('payment-history'), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      when(() => repo.findById(any())).thenAnswer((_) async => _user());
+      await pumpProfile(tester);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('childAgeText', () {
+    final now = DateTime(2026, 12, 9);
+
+    test('months under a year', () {
+      expect(childAgeText('2026-07-09', now: now), '5 bulan');
+      expect(childAgeText('2026-07-10', now: now), '4 bulan');
+      expect(childAgeText('2026-12-09', now: now), '0 bulan');
+    });
+
+    test('years from the first birthday', () {
+      expect(childAgeText('2025-12-09', now: now), '1 tahun');
+      expect(childAgeText('2022-06-01', now: now), '4 tahun');
+    });
+
+    test('a date in the future or unreadable gives no nonsense', () {
+      expect(childAgeText('2027-01-01', now: now), '0 bulan');
+      expect(childAgeText('bukan tanggal', now: now), '');
+    });
   });
 }

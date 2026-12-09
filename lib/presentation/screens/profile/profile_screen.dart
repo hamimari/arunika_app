@@ -5,7 +5,7 @@ import 'package:arunika_app/services/google_id_token_provider.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/core/auth/auth_notifier.dart';
 import 'package:arunika_app/core/utils/price_format.dart';
-import 'package:arunika_app/data/models/response/subscription_info.dart';
+import 'package:arunika_app/data/models/response/user_response.dart';
 import 'package:arunika_app/data/repositories/user_repository.dart';
 import 'package:arunika_app/di/locator.dart';
 import 'package:arunika_app/presentation/screens/widgets/active_subscription_view.dart';
@@ -14,11 +14,12 @@ import 'package:arunika_app/presentation/screens/profile/child_form.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_bloc.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_event.dart';
 import 'package:arunika_app/presentation/screens/profile/profile_state.dart';
+import 'package:arunika_app/presentation/screens/profile/profile_widgets.dart';
+import 'package:arunika_app/presentation/widgets/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:arunika_app/core/media/media_cache.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -27,7 +28,8 @@ class ProfileScreen extends StatelessWidget {
   /// used by Tumbuh's "Lengkapi profil anak". Consumed once.
   static final ValueNotifier<bool> editRequested = ValueNotifier(false);
 
-  void _openEditModal(BuildContext context) {
+  /// The pencil edits the parent, "Kelola" the children.
+  void _openEditModal(BuildContext context, ProfileEditMode mode) {
     final profileBloc = context.read<ProfileBloc>();
     final child = profileBloc.state.user?.children.isNotEmpty == true
         ? profileBloc.state.user!.children.first
@@ -52,7 +54,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (_) {
         return BlocProvider.value(
           value: profileBloc,
-          child: _EditProfileSheet(profileBloc: profileBloc),
+          child: _EditProfileSheet(profileBloc: profileBloc, mode: mode),
         );
       },
     );
@@ -61,248 +63,163 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
-      body: SafeArea(
-        child: BlocBuilder<ProfileBloc, ProfileState>(
-          builder: (context, state) {
-            final user = state.user;
-            final child = user?.children.isNotEmpty == true
-                ? user!.children.first
-                : null;
-            final ageText = child != null
-                ? '${calculateAge(child.dateOfBirth)} Tahun'
-                : '-';
-            final parentName = user?.name ?? '-';
+      backgroundColor: const Color(0xFFFBF6F0),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFDEBDD), Color(0xFFFBF6F0)],
+            stops: [0, 0.3],
+          ),
+        ),
+        child: SafeArea(
+          child: BlocBuilder<ProfileBloc, ProfileState>(
+            builder: (context, state) {
+              final user = state.user;
+              final children = user?.children ?? const [];
 
-            return Column(
-              children: [
-                _EditRequestListener(onOpen: () => _openEditModal(context)),
-                // ── Header — matches home page gradient style ──────────────
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFFFF4E6), Color(0xFFFFE0B2)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+              return RefreshIndicator(
+                color: profileAccent,
+                onRefresh: () async =>
+                    context.read<ProfileBloc>().add(ProfileInitial()),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    _EditRequestListener(
+                      onOpen: () =>
+                          _openEditModal(context, ProfileEditMode.child),
                     ),
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(28),
-                      bottomRight: Radius.circular(28),
+                    ProfileHeader(
+                      name: user?.name ?? '-',
+                      email: user?.emailAddress ?? '',
+                      onEdit: () =>
+                          _openEditModal(context, ProfileEditMode.parent),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      // Avatar
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundColor: Colors.orange.shade200,
-                        backgroundImage: child != null
-                            ? MediaCache.image(
-                                'https://api.dicebear.com/7.x/bottts/png?seed=${child.name}',
-                              )
-                            : null,
-                        child: child == null
-                            ? const Icon(
-                                Icons.child_care,
-                                color: Colors.white,
-                                size: 28,
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 14),
-                      // Child name + age
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              child?.name ?? '-',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6D4C41),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              ageText,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Color(0xFF8D6E63),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Edit button
-                      GestureDetector(
-                        onTap: () => _openEditModal(context),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.edit_rounded,
-                            color: Colors.orange,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    const SizedBox(height: 16),
+                    FamilyCard(
+                      children: children,
+                      onManage: () =>
+                          _openEditModal(context, ProfileEditMode.child),
+                    ),
+                    const SizedBox(height: 16),
+                    _premium(context, user),
+                    const SizedBox(height: 16),
+                    const ProfileSectionLabel('Akun'),
+                    _account(context),
+                    const SizedBox(height: 20),
+                    _logoutButton(context),
+                    const SizedBox(height: 8),
+                    _deleteAccount(context),
+                  ],
                 ),
-
-                const SizedBox(height: 20),
-
-                // ── Info cards ────────────────────────────────────────────
-                Expanded(
-                  child: RefreshIndicator(
-                    color: Colors.orange,
-                    onRefresh: () async =>
-                        context.read<ProfileBloc>().add(ProfileInitial()),
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        if (user?.isSubscribed == true &&
-                            user?.subscription != null) ...[
-                          _MembershipCard(subscription: user!.subscription!),
-                          const SizedBox(height: 12),
-                        ],
-                        _InfoCard(
-                          icon: Iconsax.user,
-                          label: 'Orang Tua',
-                          value: parentName,
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoCard(
-                          icon: Iconsax.sms,
-                          label: 'Email',
-                          value: user?.emailAddress ?? '-',
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoCard(
-                          icon: Iconsax.call,
-                          label: 'Nomor Telepon',
-                          value: user?.phoneNumber ?? '-',
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoCard(
-                          icon: Iconsax.location,
-                          label: 'Kota',
-                          value: user?.city ?? '-',
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoCard(
-                          icon: Iconsax.home,
-                          label: 'Alamat',
-                          value: user?.address ?? '-',
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoCard(
-                          icon: Iconsax.receipt_2,
-                          label: 'Transaksi',
-                          value: 'Riwayat Pembayaran',
-                          onTap: () => context.push('/payment-history'),
-                        ),
-                        // PRD R6: sign-in methods, behind google_login.
-                        ListenableBuilder(
-                          listenable: locator<FeatureFlagsNotifier>(),
-                          builder: (context, _) {
-                            if (!locator<FeatureFlagsNotifier>()
-                                .googleLoginEnabled) {
-                              return const SizedBox.shrink();
-                            }
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: _InfoCard(
-                                icon: Iconsax.shield_tick,
-                                label: 'Keamanan akun',
-                                value: 'Cara masuk ke akun',
-                                onTap: () => context.push('/account-security'),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 28),
-
-                        // ── Logout ────────────────────────────────────────
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              await locator<AuthNotifier>().logout();
-                              if (context.mounted) context.go('/landing');
-                            },
-                            icon: const Icon(
-                              Iconsax.logout,
-                              color: Colors.orange,
-                            ),
-                            label: const Text(
-                              'Keluar',
-                              style: TextStyle(
-                                color: Colors.orange,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              side: const BorderSide(
-                                color: Colors.orange,
-                                width: 1.5,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // ── Delete account ──────────────────────────────
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: () => _confirmDeleteAccount(context),
-                            icon: const Icon(
-                              Iconsax.trash,
-                              color: Colors.red,
-                            ),
-                            label: const Text(
-                              'Hapus Akun',
-                              style: TextStyle(
-                                color: Colors.red,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              side: const BorderSide(
-                                color: Colors.red,
-                                width: 1.5,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
+    );
+  }
+
+  /// A subscriber sees the plan; everyone else is invited to look at Premium.
+  Widget _premium(BuildContext context, UserResponse? user) {
+    final subscription = user?.isSubscribed == true ? user?.subscription : null;
+    if (subscription == null) {
+      return PremiumCard(
+        planName: null,
+        message: 'Belum aktif. Satu langganan untuk seluruh keluarga.',
+        action: 'Lihat Akses Premium',
+        onAction: () => context.push('/premium'),
+      );
+    }
+    final daysLeft = subscription.daysLeft;
+    // Nothing to pay for while the subscription is active: renewing is
+    // offered only in its last days, and a Google Play subscription is
+    // renewed in Google Play (the new period starts at the old expiry).
+    return PremiumCard(
+      planName: subscription.planName,
+      message: subscription.autoRenew && subscription.expiresAt != null
+          ? 'Diperpanjang otomatis pada ${formatLongDate(subscription.expiresAt!)}'
+          : daysLeft != null
+          ? '$daysLeft hari lagi sebelum masa aktif berakhir'
+          : 'Langganan aktif',
+      action: subscription.canRenew ? 'Perpanjang' : null,
+      onAction: () => subscription.isGooglePlay
+          ? openPlaySubscription(subscription)
+          : context.push('/premium', extra: true),
+    );
+  }
+
+  Widget _account(BuildContext context) {
+    return ListenableBuilder(
+      listenable: locator<FeatureFlagsNotifier>(),
+      builder: (context, _) => ProfileRows(
+        rows: [
+          // PRD R6: sign-in methods, behind google_login.
+          if (locator<FeatureFlagsNotifier>().googleLoginEnabled)
+            ProfileRow(
+              icon: Iconsax.shield_tick,
+              tint: RowTint.peach,
+              title: 'Keamanan akun',
+              subtitle: 'Cara masuk ke akun',
+              onTap: () => context.push('/account-security'),
+            ),
+          ProfileRow(
+            icon: Iconsax.receipt_2,
+            tint: RowTint.blue,
+            title: 'Riwayat pembayaran',
+            subtitle: 'Langganan dan pembelian',
+            onTap: () => context.push('/payment-history'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _logoutButton(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: 56,
+        minWidth: double.infinity,
+      ),
+      child: OutlinedButton.icon(
+        onPressed: () async {
+          await locator<AuthNotifier>().logout();
+          if (context.mounted) context.go('/landing');
+        },
+        icon: const Icon(Iconsax.logout, size: 20, color: Color(0xFF231F1C)),
+        label: Text('Keluar', style: profileText(16, weight: FontWeight.w700)),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.white,
+          side: const BorderSide(color: Color(0xFFEADFD3), width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _deleteAccount(BuildContext context) {
+    const red = Color(0xFFB3261E);
+    return Column(
+      children: [
+        TextButton.icon(
+          onPressed: () => _confirmDeleteAccount(context),
+          icon: const Icon(Iconsax.trash, size: 18, color: red),
+          label: Text(
+            'Hapus akun',
+            style: profileText(15, weight: FontWeight.w600, color: red),
+          ),
+          style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+        ),
+        Text(
+          'Semua data keluarga ikut dihapus permanen.',
+          textAlign: TextAlign.center,
+          style: profileText(12.5, color: const Color(0xFF6B6158)),
+        ),
+      ],
     );
   }
 
@@ -348,13 +265,13 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-
 // ── Edit profile bottom sheet ──────────────────────────────────────────────────
 
 class _EditProfileSheet extends StatelessWidget {
   final ProfileBloc profileBloc;
+  final ProfileEditMode mode;
 
-  const _EditProfileSheet({required this.profileBloc});
+  const _EditProfileSheet({required this.profileBloc, required this.mode});
 
   @override
   Widget build(BuildContext context) {
@@ -364,23 +281,11 @@ class _EditProfileSheet extends StatelessWidget {
       listener: (context, state) {
         if (state.isSuccess == true) {
           Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Profil berhasil diperbarui'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          showAppToast(context, 'Profil berhasil diperbarui');
         }
         if (state.error != null) {
           Navigator.pop(context);
-          ScaffoldMessenger.of(context)
-            ..clearSnackBars()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(state.error!),
-                backgroundColor: Colors.red,
-              ),
-            );
+          showAppToast(context, state.error!, kind: ToastKind.error);
         }
       },
       child: SafeArea(
@@ -419,9 +324,11 @@ class _EditProfileSheet extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Edit Profil',
+                          mode == ProfileEditMode.parent
+                              ? 'Ubah data orang tua'
+                              : 'Kelola anak',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -459,6 +366,7 @@ class _EditProfileSheet extends StatelessWidget {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                     child: ChildForm(
+                      mode: mode,
                       onSubmit: () {
                         context.read<ProfileBloc>().add(EditSubmitted());
                       },
@@ -472,183 +380,6 @@ class _EditProfileSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-// ── Membership card ───────────────────────────────────────────────────────────
-
-class _MembershipCard extends StatelessWidget {
-  final SubscriptionInfo subscription;
-
-  const _MembershipCard({required this.subscription});
-
-  @override
-  Widget build(BuildContext context) {
-    final daysLeft = subscription.daysLeft;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryOrange, AppColors.primaryOrangeDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.workspace_premium_rounded, color: Colors.white),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  subscription.planName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subscription.autoRenew && subscription.expiresAt != null
-                ? 'Diperpanjang otomatis pada ${formatLongDate(subscription.expiresAt!)}'
-                : daysLeft != null
-                ? '$daysLeft hari lagi sebelum masa aktif berakhir'
-                : 'Langganan aktif',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-          // Nothing to pay for while the subscription is active — renewing is
-          // offered only in its last days, and a Google Play subscription is
-          // renewed in Google Play (the new period starts at the old expiry).
-          if (subscription.canRenew) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => subscription.isGooglePlay
-                    ? openPlaySubscription(subscription)
-                    : context.push('/premium', extra: true),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.white),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Perpanjang',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Info card ──────────────────────────────────────────────────────────────────
-
-class _InfoCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  /// When set, the card is tappable and shows a chevron.
-  final VoidCallback? onTap;
-
-  const _InfoCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final card = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.orange.withValues(alpha: 0.07),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: Colors.orange.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: Colors.orange, size: 20),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF8D6E63),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF6D4C41),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (onTap != null)
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 14,
-              color: Color(0xFF8D6E63),
-            ),
-        ],
-      ),
-    );
-    if (onTap == null) return card;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: card,
-    );
-  }
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
-int calculateAge(String dobString) {
-  final dob = DateTime.parse(dobString);
-  final now = DateTime.now();
-  int age = now.year - dob.year;
-  if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
-    age--;
-  }
-  return age;
 }
 
 /// Opens the edit sheet when [ProfileScreen.editRequested] is set, waiting
