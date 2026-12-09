@@ -6,6 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:just_audio/just_audio.dart';
 
+/// Points a player at a remote recording; replaced in tests.
+typedef LoadAudio = Future<void> Function(AudioPlayer player, String url);
+
 /// On-device disk cache for remote media (images, audio) so a file is
 /// downloaded once instead of on every app launch.
 ///

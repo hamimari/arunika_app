@@ -434,6 +434,14 @@ class _ArCardItem extends StatelessWidget {
                           )
                         : const SizedBox.shrink(),
                   ),
+                  if ((card.audioUrl ?? '').isNotEmpty)
+                    Positioned(
+                      left: 10,
+                      bottom: 10,
+                      child: _SoundBadge(
+                        key: ValueKey('card-sound-${card.id}'),
+                      ),
+                    ),
                   if (locked)
                     Positioned(
                       top: 10,
@@ -584,6 +592,38 @@ class _ArCardItem extends StatelessWidget {
     } catch (_) {
       return const Color(0xFFFFF3E0);
     }
+  }
+}
+
+/// Marks a card that comes with a sound.
+class _SoundBadge extends StatelessWidget {
+  const _SoundBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Ada suara',
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: AppColors.white.withValues(alpha: 0.92),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: const Icon(
+          Icons.volume_up_rounded,
+          size: 17,
+          color: AppColors.ctaRust,
+        ),
+      ),
+    );
   }
 }
 

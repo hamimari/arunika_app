@@ -64,20 +64,19 @@ void main() {
     return const MaterialApp(home: CollectionScreen());
   }
 
-  testWidgets(
-    'old "Sudah dibeli saja" chip is gone, replaced by a gear icon',
-    (tester) async {
-      when(() => mockRepo.findAll()).thenAnswer(
-        (_) async => [_unlockedCard('1', 'Card A'), _lockedCard('2', 'Card B')],
-      );
+  testWidgets('old "Sudah dibeli saja" chip is gone, replaced by a gear icon', (
+    tester,
+  ) async {
+    when(() => mockRepo.findAll()).thenAnswer(
+      (_) async => [_unlockedCard('1', 'Card A'), _lockedCard('2', 'Card B')],
+    );
 
-      await tester.pumpWidget(buildApp());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
 
-      expect(find.text('Sudah dibeli saja'), findsNothing);
-      expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
-    },
-  );
+    expect(find.text('Sudah dibeli saja'), findsNothing);
+    expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+  });
 
   testWidgets(
     'tapping the gear icon opens the Filter sheet with Kepemilikan options',
@@ -94,10 +93,7 @@ void main() {
 
       expect(find.text('Filter'), findsOneWidget);
       expect(find.text('Kepemilikan'), findsOneWidget);
-      expect(
-        find.widgetWithText(RadioListTile<bool>, 'Semua'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(RadioListTile<bool>, 'Semua'), findsOneWidget);
       expect(
         find.widgetWithText(RadioListTile<bool>, 'Koleksiku'),
         findsOneWidget,
@@ -132,6 +128,43 @@ void main() {
       expect(find.text('Card B'), findsNothing);
     },
   );
+
+  group('sound indicator on a card', () {
+    ArCardResponse card(String id, {String? audioUrl, bool unlocked = true}) =>
+        ArCardResponse(
+          id: id,
+          title: 'Card $id',
+          audioUrl: audioUrl,
+          isUnlocked: unlocked,
+        );
+
+    testWidgets('only cards with a sound are marked, locked ones too', (
+      tester,
+    ) async {
+      when(() => mockRepo.findAll()).thenAnswer(
+        (_) async => [
+          card('A', audioUrl: 'https://x/a.mp3'),
+          card('B', audioUrl: ''),
+          card('C', audioUrl: 'https://x/c.mp3', unlocked: false),
+          card('D'),
+        ],
+      );
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      bool marked(String id) =>
+          find.byKey(ValueKey('card-sound-$id')).evaluate().isNotEmpty;
+      expect(
+        [marked('A'), marked('B'), marked('C'), marked('D')],
+        [true, false, true, false],
+      );
+      expect(find.bySemanticsLabel(RegExp('Ada suara')), findsNWidgets(2));
+    });
+  });
 
   group('scan entry in the Kartu AR header', () {
     Future<void> pumpWithFlags(

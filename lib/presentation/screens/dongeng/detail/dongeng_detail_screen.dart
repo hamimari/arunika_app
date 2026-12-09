@@ -26,7 +26,16 @@ const _disabledIcon = Color(0xFFB9B0A8);
 class DongengDetailScreen extends StatefulWidget {
   final DongengResponse dongeng;
 
-  const DongengDetailScreen({super.key, required this.dongeng});
+  /// Replaced in tests; the screen otherwise makes and loads its own player.
+  final AudioPlayer? audioPlayer;
+  final LoadAudio? loadAudio;
+
+  const DongengDetailScreen({
+    super.key,
+    required this.dongeng,
+    this.audioPlayer,
+    this.loadAudio,
+  });
 
   @override
   State<DongengDetailScreen> createState() => _DongengDetailScreenState();
@@ -60,7 +69,12 @@ class _DongengDetailScreenState extends State<DongengDetailScreen> {
       body: BlocBuilder<DongengDetailBloc, DongengDetailState>(
         builder: (context, state) {
           if (state.pages.isNotEmpty) {
-            return _PageReaderView(state: state, dongeng: widget.dongeng);
+            return _PageReaderView(
+              state: state,
+              dongeng: widget.dongeng,
+              audioPlayer: widget.audioPlayer,
+              loadAudio: widget.loadAudio,
+            );
           }
           return _NoContentView(dongeng: widget.dongeng);
         },
@@ -76,8 +90,15 @@ class _DongengDetailScreenState extends State<DongengDetailScreen> {
 class _PageReaderView extends StatefulWidget {
   final DongengDetailState state;
   final DongengResponse dongeng;
+  final AudioPlayer? audioPlayer;
+  final LoadAudio? loadAudio;
 
-  const _PageReaderView({required this.state, required this.dongeng});
+  const _PageReaderView({
+    required this.state,
+    required this.dongeng,
+    this.audioPlayer,
+    this.loadAudio,
+  });
 
   @override
   State<_PageReaderView> createState() => _PageReaderViewState();
@@ -87,12 +108,21 @@ class _PageReaderViewState extends State<_PageReaderView> {
   bool _showText = true;
   final _curlKey = GlobalKey<PageCurlState>();
 
-  late final AudioPlayer _audioPlayer = AudioPlayer();
+  // How long the picture stays after its narration ends, before turning.
+  static const _autoTurnDelay = Duration(milliseconds: 800);
+
+  late final AudioPlayer _audioPlayer = widget.audioPlayer ?? AudioPlayer();
   StreamSubscription<PlayerState>? _playerStateSub;
   bool _isPlaying = false;
   // URL currently loaded in the player, so "Putar suara" after a pause
   // resumes instead of restarting.
   String? _loadedAudioUrl;
+  // True from "play" until that narration ends or is interrupted, so one
+  // ending turns at most one page.
+  bool _narrating = false;
+  Timer? _autoTurn;
+  // Page that was turned to automatically and should start reading itself.
+  int? _autoPlayIndex;
 
   @override
   void initState() {
@@ -102,6 +132,12 @@ class _PageReaderViewState extends State<_PageReaderView> {
           ps.playing && ps.processingState != ProcessingState.completed;
       if (mounted && playing != _isPlaying) {
         setState(() => _isPlaying = playing);
+      }
+      if (mounted &&
+          _narrating &&
+          ps.processingState == ProcessingState.completed) {
+        _narrating = false;
+        _autoTurn = Timer(_autoTurnDelay, _turnAutomatically);
       }
     });
   }
@@ -116,10 +152,20 @@ class _PageReaderViewState extends State<_PageReaderView> {
   void didUpdateWidget(_PageReaderView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.state.currentPageIndex != widget.state.currentPageIndex) {
-      _audioPlayer.stop();
+      final readOn = _autoPlayIndex == widget.state.currentPageIndex;
+      _autoPlayIndex = null;
+      _autoTurn?.cancel();
+      _narrating = false;
+      final stopped = _audioPlayer.stop();
       _loadedAudioUrl = null;
       setState(() => _isPlaying = false);
       _precacheNeighbours();
+      final audioUrl = widget.state.currentPage?.audioUrl ?? '';
+      if (readOn && audioUrl.isNotEmpty) {
+        stopped.then((_) {
+          if (mounted) _playAudio(audioUrl);
+        });
+      }
     }
   }
 
@@ -139,31 +185,53 @@ class _PageReaderViewState extends State<_PageReaderView> {
 
   @override
   void dispose() {
+    _autoTurn?.cancel();
     _playerStateSub?.cancel();
     _audioPlayer.dispose();
     super.dispose();
   }
 
   Future<void> _toggleAudio(String audioUrl) async {
+    _autoTurn?.cancel();
+    if (_isPlaying) {
+      _narrating = false;
+      await _audioPlayer.pause();
+      return;
+    }
+    await _playAudio(audioUrl);
+  }
+
+  Future<void> _playAudio(String audioUrl) async {
+    final page = widget.state.currentPageIndex;
+    // The reader may have moved on while the file was loading.
+    bool left() => !mounted || widget.state.currentPageIndex != page;
     try {
-      if (_isPlaying) {
-        await _audioPlayer.pause();
-        return;
-      }
       if (_loadedAudioUrl != audioUrl) {
-        await MediaCache.setAudioUrl(_audioPlayer, audioUrl);
+        final load = widget.loadAudio ?? MediaCache.setAudioUrl;
+        await load(_audioPlayer, audioUrl);
+        if (left()) return;
         _loadedAudioUrl = audioUrl;
       } else if (_audioPlayer.processingState == ProcessingState.completed) {
         await _audioPlayer.seek(Duration.zero);
       }
+      _narrating = true;
       await _audioPlayer.play();
     } catch (_) {
+      if (left()) return;
+      _narrating = false;
       _loadedAudioUrl = null;
-      if (mounted) setState(() => _isPlaying = false);
+      setState(() => _isPlaying = false);
     }
   }
 
-  void _turn(TurnDirection d) => _curlKey.currentState?.turn(d);
+  void _turnAutomatically() {
+    if (!mounted || widget.state.isLastPage) return;
+    _autoPlayIndex = widget.state.currentPageIndex + 1;
+    // Refused while the child is dragging the page; leave it to them then.
+    if (!_turn(TurnDirection.forward)) _autoPlayIndex = null;
+  }
+
+  bool _turn(TurnDirection d) => _curlKey.currentState?.turn(d) ?? false;
 
   void _toggleText() => setState(() => _showText = !_showText);
 
