@@ -552,7 +552,7 @@ class _StoryPrice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strike = dongeng.strikePriceIdr;
-    final price = dongeng.priceIdr!;
+    final price = displayPriceIdr(dongeng.priceIdr!, dongeng.playPriceGrossIdr);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -706,7 +706,10 @@ class _FeaturedCard extends StatelessWidget {
                         if (locked && dongeng.priceIdr != null) ...[
                           const SizedBox(height: 6),
                           PriceTag(
-                            price: dongeng.priceIdr!,
+                            price: displayPriceIdr(
+                              dongeng.priceIdr!,
+                              dongeng.playPriceGrossIdr,
+                            ),
                             strikePrice: dongeng.strikePriceIdr,
                             showDiscount: false,
                             priceColor: AppColors.ctaRust,

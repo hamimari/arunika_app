@@ -9,6 +9,15 @@ String formatIdr(int amount) {
   return 'Rp $digits';
 }
 
+/// The price to show the user: what Google Play actually charges (tax
+/// included, e.g. Rp 4.999) once the backend has synced it, otherwise the
+/// backoffice price. Purchases are paid through Google Play, so showing the
+/// backoffice price (e.g. Rp 5.000) would differ from the checkout sheet.
+int displayPriceIdr(int priceIdr, int? playPriceGrossIdr) =>
+    playPriceGrossIdr != null && playPriceGrossIdr > 0
+    ? playPriceGrossIdr
+    : priceIdr;
+
 /// "31 Okt" — short promo end date, e.g. "Promo s/d 31 Okt".
 String formatShortDate(DateTime date) =>
     DateFormat('d MMM', 'id_ID').format(date.toLocal());
