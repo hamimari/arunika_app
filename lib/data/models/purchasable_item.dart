@@ -1,4 +1,4 @@
-import 'package:arunika_app/core/utils/price_format.dart';
+import 'package:arunika_app/core/utils/price_format.dart' as price_format;
 import 'package:arunika_app/data/static/premium_packs.dart';
 
 /// What PaymentScreen is charging for — a whole package (bundle/subscription)
@@ -114,11 +114,18 @@ class PurchasableItem {
       kind == PurchaseKind.product &&
       contentType == PurchasedContentType.dongeng;
 
-  String get formattedPrice => formatIdr(priceIdr);
+  /// What the user sees and pays at checkout: Google Play's tax-included
+  /// price when the item is sold through Play and synced, else [priceIdr].
+  int get displayPriceIdr => isPlayBillingEligible
+      ? price_format.displayPriceIdr(priceIdr, playPriceGrossIdr)
+      : priceIdr;
 
-  /// Strike price minus the real price, when a promo is running.
-  int? get savingsIdr => strikePriceIdr != null && strikePriceIdr! > priceIdr
-      ? strikePriceIdr! - priceIdr
+  String get formattedPrice => price_format.formatIdr(displayPriceIdr);
+
+  /// Strike price minus the shown price, when a promo is running.
+  int? get savingsIdr =>
+      strikePriceIdr != null && strikePriceIdr! > displayPriceIdr
+      ? strikePriceIdr! - displayPriceIdr
       : null;
 
   /// Alias used by payment screen.

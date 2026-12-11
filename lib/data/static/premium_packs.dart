@@ -63,7 +63,8 @@ class PremiumPack {
 
   bool get isSubscription => type == 'subscription';
 
-  String get formattedPrice => formatIdr(priceIdr);
+  String get formattedPrice =>
+      formatIdr(displayPriceIdr(priceIdr, playPriceGrossIdr));
 
   /// Alias used by payment screen.
   String get priceLabel => formattedPrice;
