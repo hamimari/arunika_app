@@ -67,6 +67,39 @@ void main() {
       expect(c.state.error, googleSignInFailedMessage);
     });
 
+    test('diagnostics shows the Google error code under the message', () async {
+      google.error = const GoogleSignInFailed('canceled: [16] reauth');
+      final c = GoogleSignInCubit(
+        google: google,
+        repository: repo,
+        startSession: (s) async => started.add(s),
+        showDiagnostics: true,
+      );
+
+      await c.signIn();
+
+      expect(
+        c.state.error,
+        '$googleSignInFailedMessage\n\nKode: canceled: [16] reauth',
+      );
+    });
+
+    test('diagnostics shows the backend status and code', () async {
+      when(() => repo.signIn('google-id-token')).thenThrow(
+        const AuthApiException(status: 401, code: 'INVALID_GOOGLE_TOKEN'),
+      );
+      final c = GoogleSignInCubit(
+        google: google,
+        repository: repo,
+        startSession: (s) async => started.add(s),
+        showDiagnostics: true,
+      );
+
+      await c.signIn();
+
+      expect(c.state.error, endsWith('Kode: backend 401 INVALID_GOOGLE_TOKEN'));
+    });
+
     test('a new user goes to Lengkapi profil without a session', () async {
       final profile = GoogleNeedsProfile(
         signupTicket: 't',

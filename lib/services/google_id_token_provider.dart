@@ -11,6 +11,27 @@ class GoogleSignInFailed implements Exception {
   String toString() => 'GoogleSignInFailed: $message';
 }
 
+/// Diagnostic builds only: shows why Google sign-in failed, for phones whose
+/// logs can't be read. Off unless built with
+/// `--dart-define=GOOGLE_SIGN_IN_DIAGNOSTICS=true`.
+const googleSignInDiagnostics = bool.fromEnvironment(
+  'GOOGLE_SIGN_IN_DIAGNOSTICS',
+);
+
+/// The failure to report for [e], or null when it counts as the parent closing
+/// the picker. Credential Manager also reports some setup errors as
+/// `canceled`, so [diagnostics] reports those too.
+GoogleSignInFailed? googleSignInFailureFor(
+  GoogleSignInException e, {
+  required bool diagnostics,
+}) {
+  final silent =
+      e.code == GoogleSignInExceptionCode.canceled ||
+      e.code == GoogleSignInExceptionCode.interrupted;
+  if (silent && !diagnostics) return null;
+  return GoogleSignInFailed('${e.code.name}: ${e.description}');
+}
+
 /// Gets a Google ID token for the backend. Only the token leaves this class;
 /// it is sent once and never stored (PRD R8.1).
 abstract class GoogleIdTokenProvider {
@@ -55,11 +76,12 @@ class PluginGoogleIdTokenProvider implements GoogleIdTokenProvider {
       }
       return token;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled ||
-          e.code == GoogleSignInExceptionCode.interrupted) {
-        return null;
-      }
-      throw GoogleSignInFailed('${e.code.name}: ${e.description}');
+      final failure = googleSignInFailureFor(
+        e,
+        diagnostics: googleSignInDiagnostics,
+      );
+      if (failure == null) return null;
+      throw failure;
     }
   }
 
