@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:arunika_app/constants/app_colors.dart';
+import 'package:arunika_app/core/logger/app_logger.dart';
+import 'package:arunika_app/core/storage/narration_speed_store.dart';
 import 'package:arunika_app/data/models/response/dongeng_page.dart';
 import 'package:arunika_app/data/models/response/dongeng_response.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_event.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_state.dart';
+import 'package:arunika_app/presentation/screens/dongeng/detail/full_screen_controls.dart';
+import 'package:arunika_app/presentation/screens/dongeng/detail/narration_player.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/page_curl/page_curl.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/page_curl/page_turn_controller.dart';
 import 'package:flutter/material.dart';
@@ -18,10 +22,7 @@ import 'package:arunika_app/core/media/media_cache.dart';
 // Palette of the reader design.
 const _ink = Color(0xFF231A14);
 const _inkSoft = Color(0xFF6E625A);
-const _audioPill = Color(0xFFEFE5FA);
-const _audioInk = Color(0xFF5B2A86);
 const _trackIdle = Color(0xFFEDE3D8);
-const _disabledIcon = Color(0xFFB9B0A8);
 
 class DongengDetailScreen extends StatefulWidget {
   final DongengResponse dongeng;
@@ -105,7 +106,11 @@ class _PageReaderView extends StatefulWidget {
 }
 
 class _PageReaderViewState extends State<_PageReaderView> {
+  // Text hidden means full screen: the picture, with controls that a tap on it
+  // hides and shows.
   bool _showText = true;
+  bool _showControls = true;
+  bool _speedMenuOpen = false;
   final _curlKey = GlobalKey<PageCurlState>();
 
   // How long the picture stays after its narration ends, before turning.
@@ -123,10 +128,26 @@ class _PageReaderViewState extends State<_PageReaderView> {
   Timer? _autoTurn;
   // Page that was turned to automatically and should start reading itself.
   int? _autoPlayIndex;
+  // For the seek bar only, so the page isn't rebuilt on every tick.
+  final _position = ValueNotifier(Duration.zero);
+  final _duration = ValueNotifier(Duration.zero);
+  StreamSubscription<Duration>? _positionSub;
+  StreamSubscription<Duration?>? _durationSub;
+  // Null until read from the device; the speed choices wait for it, so a
+  // stored level can't overwrite a tap.
+  NarrationSpeed? _speed;
+  late final Future<void> _speedLoaded = _loadSpeed();
 
   @override
   void initState() {
     super.initState();
+    _speedLoaded; // start reading now, not at the first play
+    _positionSub = _audioPlayer.positionStream.listen(
+      (at) => _position.value = at,
+    );
+    _durationSub = _audioPlayer.durationStream.listen(
+      (length) => _duration.value = length ?? Duration.zero,
+    );
     _playerStateSub = _audioPlayer.playerStateStream.listen((ps) {
       final playing =
           ps.playing && ps.processingState != ProcessingState.completed;
@@ -156,8 +177,11 @@ class _PageReaderViewState extends State<_PageReaderView> {
       _autoPlayIndex = null;
       _autoTurn?.cancel();
       _narrating = false;
+      _speedMenuOpen = false;
       final stopped = _audioPlayer.stop();
       _loadedAudioUrl = null;
+      _position.value = Duration.zero;
+      _duration.value = Duration.zero;
       setState(() => _isPlaying = false);
       _precacheNeighbours();
       final audioUrl = widget.state.currentPage?.audioUrl ?? '';
@@ -187,8 +211,41 @@ class _PageReaderViewState extends State<_PageReaderView> {
   void dispose() {
     _autoTurn?.cancel();
     _playerStateSub?.cancel();
+    _positionSub?.cancel();
+    _durationSub?.cancel();
+    _position.dispose();
+    _duration.dispose();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSpeed() async {
+    var speed = NarrationSpeed.biasa;
+    try {
+      speed = await NarrationSpeedStore.load();
+    } catch (e) {
+      AppLogger.warning('Narration speed not read', name: 'Dongeng', error: e);
+    }
+    if (mounted) setState(() => _speed = speed);
+  }
+
+  Future<void> _setSpeed(NarrationSpeed speed) async {
+    setState(() {
+      _speed = speed;
+      _speedMenuOpen = false;
+    });
+    await _audioPlayer.setSpeed(speed.rate);
+    await NarrationSpeedStore.save(speed);
+  }
+
+  Future<void> _seek(Duration to) async {
+    _autoTurn?.cancel();
+    // A finished player is still "playing" and would start again by itself.
+    if (_audioPlayer.processingState == ProcessingState.completed) {
+      await _audioPlayer.pause();
+    }
+    _position.value = to;
+    await _audioPlayer.seek(to);
   }
 
   Future<void> _toggleAudio(String audioUrl) async {
@@ -214,6 +271,9 @@ class _PageReaderViewState extends State<_PageReaderView> {
       } else if (_audioPlayer.processingState == ProcessingState.completed) {
         await _audioPlayer.seek(Duration.zero);
       }
+      await _speedLoaded;
+      if (left()) return;
+      await _audioPlayer.setSpeed(_speed!.rate);
       _narrating = true;
       await _audioPlayer.play();
     } catch (_) {
@@ -233,7 +293,27 @@ class _PageReaderViewState extends State<_PageReaderView> {
 
   bool _turn(TurnDirection d) => _curlKey.currentState?.turn(d) ?? false;
 
-  void _toggleText() => setState(() => _showText = !_showText);
+  void _toggleText() {
+    setState(() {
+      _showText = !_showText;
+      _showControls = true;
+      _speedMenuOpen = false;
+    });
+    SystemChrome.setEnabledSystemUIMode(
+      _showText ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
+    );
+  }
+
+  void _toggleSpeedMenu() => setState(() => _speedMenuOpen = !_speedMenuOpen);
+
+  // A tap on the full-screen picture puts away the speed menu first.
+  void _tapPicture() => setState(() {
+    if (_speedMenuOpen) {
+      _speedMenuOpen = false;
+    } else {
+      _showControls = !_showControls;
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -248,27 +328,10 @@ class _PageReaderViewState extends State<_PageReaderView> {
       showText: _showText,
       onToggleText: _toggleText,
     );
-    final prevButton = _NavButton(
-      icon: Icons.chevron_left_rounded,
-      semanticLabel: 'Halaman sebelumnya',
-      enabled: !state.isFirstPage,
-      filled: false,
-      onTap: () => _turn(TurnDirection.backward),
-    );
-    final nextButton = _NavButton(
-      icon: Icons.chevron_right_rounded,
-      semanticLabel: 'Halaman berikutnya',
-      enabled: !state.isLastPage,
-      filled: true,
-      onTap: () => _turn(TurnDirection.forward),
-    );
-    final controls = _ReaderControls(
-      prevButton: prevButton,
-      nextButton: nextButton,
-      hasAudio: hasAudio,
-      isPlaying: _isPlaying,
-      onAudio: () => _toggleAudio(page.audioUrl),
-    );
+    final onPrevious = state.isFirstPage
+        ? null
+        : () => _turn(TurnDirection.backward);
+    final onNext = state.isLastPage ? null : () => _turn(TurnDirection.forward);
 
     // The same PageCurl (same key) is used in both layouts so the page-turn
     // state survives toggling the text panel.
@@ -283,37 +346,80 @@ class _PageReaderViewState extends State<_PageReaderView> {
     );
 
     if (!_showText) {
-      // Picture fills the whole screen, edge to edge; header floats at the
-      // top, prev/next sit at the far left/right, audio at the bottom.
+      // Picture fills the whole screen, edge to edge; the header floats at
+      // the top and the controls at the bottom.
       return Stack(
         children: [
-          Positioned.fill(child: curl),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Stack(
-                children: [
-                  Positioned(left: 0, top: 0, right: 0, child: header),
-                  Align(alignment: Alignment.centerLeft, child: prevButton),
-                  Align(alignment: Alignment.centerRight, child: nextButton),
-                  if (hasAudio)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: SizedBox(
-                        width: 200,
-                        child: _AudioButton(
-                          isPlaying: _isPlaying,
-                          onTap: () => _toggleAudio(page.audioUrl),
-                        ),
-                      ),
-                    ),
-                ],
+          Positioned.fill(
+            child: Semantics(
+              label: _showControls
+                  ? 'Sembunyikan kontrol'
+                  : 'Tampilkan kontrol',
+              onTap: _tapPicture,
+              child: GestureDetector(
+                excludeFromSemantics: true,
+                onTap: _tapPicture,
+                child: curl,
               ),
             ),
           ),
+          if (_showControls) ...[
+            const _Scrim(top: true),
+            const _Scrim(top: false),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+                child: Stack(
+                  children: [
+                    Positioned(left: 0, top: 0, right: 0, child: header),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: FullScreenControls(
+                        hasAudio: hasAudio,
+                        isPlaying: _isPlaying,
+                        onPlayPause: () => _toggleAudio(page.audioUrl),
+                        speed: _speed,
+                        onSpeed: _setSpeed,
+                        speedMenuOpen: _speedMenuOpen,
+                        onToggleSpeedMenu: _toggleSpeedMenu,
+                        position: _position,
+                        duration: _duration,
+                        onSeek: _seek,
+                        onPrevious: onPrevious,
+                        onNext: onNext,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else if (hasAudio)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NarrationProgressLine(
+                key: const ValueKey('narration-progress-line'),
+                position: _position,
+                duration: _duration,
+              ),
+            ),
         ],
       );
     }
+
+    final player = NarrationPlayer(
+      hasAudio: hasAudio,
+      isPlaying: _isPlaying,
+      onPlayPause: () => _toggleAudio(page.audioUrl),
+      speed: _speed,
+      onSpeed: _setSpeed,
+      position: _position,
+      duration: _duration,
+      onSeek: _seek,
+      onPrevious: onPrevious,
+      onNext: onNext,
+    );
 
     final picture = ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -325,8 +431,8 @@ class _PageReaderViewState extends State<_PageReaderView> {
         padding: const EdgeInsets.all(14),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final panelWidth = (constraints.maxWidth * 0.38)
-                .clamp(260.0, 380.0)
+            final panelWidth = (constraints.maxWidth * 0.47)
+                .clamp(260.0, 400.0)
                 .toDouble();
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -341,13 +447,13 @@ class _PageReaderViewState extends State<_PageReaderView> {
                       header,
                       const SizedBox(height: 10),
                       Expanded(child: _TextCard(page: page)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       _PageProgress(
                         current: state.currentPageIndex,
                         total: totalPages,
                       ),
                       const SizedBox(height: 10),
-                      controls,
+                      player,
                     ],
                   ),
                 ),
@@ -377,6 +483,7 @@ class _ReaderHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onPicture = !showText;
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -388,7 +495,7 @@ class _ReaderHeader extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: _ink,
+            color: onPicture ? AppColors.white : _ink,
             height: 1.3,
           ),
         ),
@@ -397,7 +504,9 @@ class _ReaderHeader extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: _inkSoft,
+            color: onPicture
+                ? AppColors.white.withValues(alpha: 0.85)
+                : _inkSoft,
             height: 1.3,
           ),
         ),
@@ -406,10 +515,13 @@ class _ReaderHeader extends StatelessWidget {
 
     return Row(
       children: [
-        _CircleButton(
+        ReaderRoundButton(
           icon: Icons.arrow_back_ios_new_rounded,
           semanticLabel: 'Kembali',
           onTap: () => Navigator.maybePop(context),
+          onPicture: onPicture,
+          size: 44,
+          iconSize: 20,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -421,24 +533,56 @@ class _ReaderHeader extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 16,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.white.withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(16),
+                      color: readerGlass,
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: titleBlock,
                   ),
                 ),
         ),
         const SizedBox(width: 10),
-        _CircleButton(
+        ReaderRoundButton(
           icon: showText ? Icons.fullscreen_rounded : Icons.notes_rounded,
           semanticLabel: showText ? 'Sembunyikan teks' : 'Tampilkan teks',
           onTap: onToggleText,
+          onPicture: onPicture,
+          size: 44,
+          iconSize: 20,
         ),
       ],
+    );
+  }
+}
+
+/// Darkens the top or bottom of the picture so the controls read on it.
+class _Scrim extends StatelessWidget {
+  final bool top;
+
+  const _Scrim({required this.top});
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: top ? 0 : null,
+      bottom: top ? null : 0,
+      height: top ? 100 : 130,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+              end: top ? Alignment.bottomCenter : Alignment.topCenter,
+              colors: const [Color(0x99000000), Color(0x00000000)],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -507,169 +651,6 @@ class _PageProgress extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-// ── Prev / audio / next ─────────────────────────────────────────────────────
-
-class _ReaderControls extends StatelessWidget {
-  final Widget prevButton;
-  final Widget nextButton;
-  final bool hasAudio;
-  final bool isPlaying;
-  final VoidCallback onAudio;
-
-  const _ReaderControls({
-    required this.prevButton,
-    required this.nextButton,
-    required this.hasAudio,
-    required this.isPlaying,
-    required this.onAudio,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        prevButton,
-        const SizedBox(width: 10),
-        Expanded(
-          child: hasAudio
-              ? _AudioButton(isPlaying: isPlaying, onTap: onAudio)
-              : const SizedBox.shrink(),
-        ),
-        const SizedBox(width: 10),
-        nextButton,
-      ],
-    );
-  }
-}
-
-class _AudioButton extends StatelessWidget {
-  final bool isPlaying;
-  final VoidCallback onTap;
-
-  const _AudioButton({required this.isPlaying, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: _audioPill,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: SizedBox(
-          height: 52,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                size: 20,
-                color: _audioInk,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  isPlaying ? 'Jeda suara' : 'Putar suara',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: _audioInk,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavButton extends StatelessWidget {
-  final IconData icon;
-  final String semanticLabel;
-  final bool enabled;
-  final bool filled;
-  final VoidCallback onTap;
-
-  const _NavButton({
-    required this.icon,
-    required this.semanticLabel,
-    required this.enabled,
-    required this.filled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg;
-    final Color fg;
-    if (filled) {
-      bg = enabled
-          ? AppColors.ctaRust
-          : AppColors.ctaRust.withValues(alpha: 0.35);
-      fg = Colors.white;
-    } else {
-      bg = AppColors.white;
-      fg = enabled ? _ink : _disabledIcon;
-    }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticLabel,
-      child: Material(
-        color: bg,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: enabled ? onTap : null,
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: Icon(icon, size: 30, color: fg),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CircleButton extends StatelessWidget {
-  final IconData icon;
-  final String semanticLabel;
-  final VoidCallback onTap;
-
-  const _CircleButton({
-    required this.icon,
-    required this.semanticLabel,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: Material(
-        color: AppColors.white,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 20, color: _ink),
-          ),
-        ),
       ),
     );
   }
@@ -752,10 +733,12 @@ class _NoContentView extends StatelessWidget {
           Positioned(
             left: 14,
             top: 14,
-            child: _CircleButton(
+            child: ReaderRoundButton(
               icon: Icons.arrow_back_ios_new_rounded,
               semanticLabel: 'Kembali',
               onTap: () => Navigator.maybePop(context),
+              size: 44,
+              iconSize: 20,
             ),
           ),
           Center(
