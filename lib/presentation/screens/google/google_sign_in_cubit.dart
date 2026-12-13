@@ -54,6 +54,13 @@ String googleErrorMessage(Object error) {
   return googleSignInFailedMessage;
 }
 
+/// Short technical cause, shown only in diagnostic builds.
+String _diagnosticCode(Object error) => switch (error) {
+  GoogleSignInFailed(:final message) => message,
+  AuthApiException(:final status, :final code) => 'backend $status $code',
+  _ => '$error',
+};
+
 /// "Lanjutkan dengan Google": gets a Google ID token, asks the backend what
 /// to do with it, and starts the session when the account is known.
 class GoogleSignInCubit extends Cubit<GoogleSignInState> {
@@ -61,10 +68,14 @@ class GoogleSignInCubit extends Cubit<GoogleSignInState> {
   final GoogleAuthRepository repository;
   final Future<void> Function(AuthSession) startSession;
 
+  /// Appends the technical cause to the error message.
+  final bool showDiagnostics;
+
   GoogleSignInCubit({
     required this.google,
     required this.repository,
     required this.startSession,
+    this.showDiagnostics = googleSignInDiagnostics,
   }) : super(const GoogleSignInState());
 
   Future<void> signIn() async {
@@ -99,10 +110,13 @@ class GoogleSignInCubit extends Cubit<GoogleSignInState> {
           );
       }
     } catch (e) {
+      final message = googleErrorMessage(e);
       emit(
         GoogleSignInState(
           status: GoogleSignInStatus.failed,
-          error: googleErrorMessage(e),
+          error: showDiagnostics
+              ? '$message\n\nKode: ${_diagnosticCode(e)}'
+              : message,
         ),
       );
     }
