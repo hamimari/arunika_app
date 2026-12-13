@@ -71,6 +71,19 @@ class DongengListBloc extends Bloc<DongengListEvent, DongengListState> {
     activeSubCategoryId: _activeSubCategoryId,
   );
 
+  // Search and filters work on the loaded list, so it has to be all of them.
+  Future<List<DongengResponse>> _findEvery() async {
+    const perPage = 100; // the most the server gives in one go
+    var result = await repository.findAll(perPage: perPage);
+    final all = [...result.items];
+    for (var page = 2; all.length < result.total; page++) {
+      result = await repository.findAll(page: page, perPage: perPage);
+      if (result.items.isEmpty) break;
+      all.addAll(result.items);
+    }
+    return all;
+  }
+
   Future<void> _onLoad(
     LoadDongengList event,
     Emitter<DongengListState> emit,
@@ -81,10 +94,10 @@ class DongengListBloc extends Bloc<DongengListEvent, DongengListState> {
     }
     try {
       final results = await Future.wait([
-        repository.findAll(),
+        _findEvery(),
         repository.getCategories(),
       ]);
-      _lastLoadedList = (results[0] as DongengListResult).items;
+      _lastLoadedList = results[0] as List<DongengResponse>;
       _categories = results[1] as List<DongengCategory>;
       emit(_loadedState());
     } catch (_) {

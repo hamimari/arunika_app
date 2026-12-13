@@ -154,7 +154,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'emits [Loading, Loaded] on successful load',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [_story('1'), _story('2')],
             total: 2,
@@ -177,7 +177,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'emits [Loading, Loaded] with empty list',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(items: [], total: 0, page: 1),
         );
         return DongengListBloc(repository: mockRepo);
@@ -192,7 +192,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'emits [Loading, Error] when repository throws',
       build: () {
-        when(() => mockRepo.findAll()).thenThrow(Exception('network'));
+        when(() => mockRepo.findAll(perPage: 100)).thenThrow(Exception('network'));
         return DongengListBloc(repository: mockRepo);
       },
       act: (b) => b.add(LoadDongengList()),
@@ -202,7 +202,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'emits [Navigating, NavigateToDongengPlayer] on item selected success',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async =>
               DongengListResult(items: [_story('1')], total: 1, page: 1),
         );
@@ -233,7 +233,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'FilterOwnedOnly filters to only unlocked stories',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [_story('1'), _lockedStory('2')],
             total: 2,
@@ -259,7 +259,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'FilterOwnedOnly(false) restores the full list',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [_story('1'), _lockedStory('2')],
             total: 2,
@@ -286,7 +286,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'search and FilterOwnedOnly combine',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [_story('1'), _lockedStory('2')],
             total: 2,
@@ -317,7 +317,7 @@ void main() {
       'front without dropping the rest of the list (regression: previously '
       'the just-purchased item was searched-for, hiding every other story)',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [
               _story('1'),
@@ -342,7 +342,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'the pinned highlight survives a later FilterOwnedOnly toggle',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [_story('1'), _storyWithProduct('2', 'prod-2')],
             total: 2,
@@ -367,7 +367,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'LoadDongengList exposes categories fetched alongside the story list',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async =>
               DongengListResult(items: [_story('1')], total: 1, page: 1),
         );
@@ -393,7 +393,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'FilterByDongengCategory filters to stories in that category',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [
               _storyWithCategory('1', categoryId: 'cat-1'),
@@ -422,7 +422,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'FilterByDongengSubCategory narrows within the active category',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [
               _storyWithCategory('1', categoryId: 'cat-1', subCategoryId: 'sub-1'),
@@ -457,7 +457,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'selecting a new category clears the previously active sub-category',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [
               _storyWithCategory('1', categoryId: 'cat-1', subCategoryId: 'sub-1'),
@@ -490,7 +490,7 @@ void main() {
     blocTest<DongengListBloc, DongengListState>(
       'category filter combines with ownedOnly and the highlight pin',
       build: () {
-        when(() => mockRepo.findAll()).thenAnswer(
+        when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
           (_) async => DongengListResult(
             items: [
               DongengResponse(
@@ -549,4 +549,28 @@ void main() {
       ],
     );
   });
+  test('loads every page, so no dongeng is left out', () async {
+    DongengListResult pageOf(int page, List<String> ids) => DongengListResult(
+      items: [for (final id in ids) _story(id)],
+      total: 3,
+      page: page,
+    );
+    when(
+      () => mockRepo.findAll(perPage: 100),
+    ).thenAnswer((_) async => pageOf(1, ['a', 'b']));
+    when(
+      () => mockRepo.findAll(page: 2, perPage: 100),
+    ).thenAnswer((_) async => pageOf(2, ['c']));
+    when(() => mockRepo.getCategories()).thenAnswer((_) async => []);
+    final bloc = DongengListBloc(repository: mockRepo);
+    addTearDown(bloc.close);
+
+    bloc.add(LoadDongengList());
+    final loaded =
+        await bloc.stream.firstWhere((s) => s is! DongengListLoading)
+            as DongengListLoaded;
+
+    expect(loaded.dongengList.map((d) => d.id), ['a', 'b', 'c']);
+  });
+
 }
