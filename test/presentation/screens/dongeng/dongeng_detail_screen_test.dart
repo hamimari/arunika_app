@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPlayer extends Mock implements AudioPlayer {}
 
@@ -19,11 +20,19 @@ class _FakeAudio {
   final loaded = <String>[];
   int plays = 0;
 
+  /// The speed the player is set to, and the one each play started at.
+  double speed = 1;
+  final playedAt = <double>[];
+
   _FakeAudio() {
     when(() => player.playerStateStream).thenAnswer((_) => states.stream);
     when(() => player.processingState).thenReturn(ProcessingState.ready);
+    when(() => player.setSpeed(any())).thenAnswer((i) async {
+      speed = i.positionalArguments.single as double;
+    });
     when(() => player.play()).thenAnswer((_) async {
       plays++;
+      playedAt.add(speed);
       states.add(PlayerState(true, ProcessingState.ready));
     });
     when(() => player.pause()).thenAnswer((_) async {
@@ -70,13 +79,17 @@ DongengResponse _story({String audioUrl = '', List<String>? pageAudio}) =>
 void main() {
   late DongengDetailBloc bloc;
 
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   Future<void> pump(
     WidgetTester tester, {
     String audioUrl = '',
     List<String>? pageAudio,
     _FakeAudio? audio,
+    Size size = const Size(900, 420),
+    double textScale = 1,
   }) async {
-    tester.view.physicalSize = const Size(900, 420);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final story = _story(audioUrl: audioUrl, pageAudio: pageAudio);
@@ -84,6 +97,12 @@ void main() {
     addTearDown(bloc.close);
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: BlocProvider.value(
           value: bloc,
           child: DongengDetailScreen(
@@ -274,6 +293,120 @@ void main() {
 
       expect(bloc.state.currentPageIndex, 1);
       expect(audio.loaded, [urls[0]]);
+    });
+  });
+
+  group('narration speed', () {
+    const urls = ['https://x/1.mp3', 'https://x/2.mp3', 'https://x/3.mp3'];
+    const key = 'dongeng_narration_speed';
+
+    Future<_FakeAudio> open(WidgetTester tester) async {
+      final audio = _FakeAudio();
+      await pump(tester, pageAudio: urls, audio: audio);
+      return audio;
+    }
+
+    testWidgets('starts at Sedang and narrates at 0.9x', (tester) async {
+      final audio = await open(tester);
+      expect(find.text('Sedang'), findsOneWidget);
+
+      await tester.tap(find.text('Putar suara'));
+      await tester.pump();
+
+      expect(audio.playedAt, [0.9]);
+    });
+
+    testWidgets('one tap moves to the next level', (tester) async {
+      await open(tester);
+
+      for (final label in ['Pelan', 'Normal', 'Sedang']) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Kecepatan suara')));
+        await tester.pump();
+        expect(find.text(label), findsOneWidget);
+      }
+    });
+
+    testWidgets('changes the speed of narration already playing', (
+      tester,
+    ) async {
+      final audio = await open(tester);
+      await tester.tap(find.text('Putar suara'));
+      await tester.pump();
+
+      await tester.tap(find.text('Sedang'));
+      await tester.pump();
+
+      expect(audio.speed, 0.75);
+      expect(audio.plays, 1, reason: 'not restarted');
+      expect(audio.loaded, [urls[0]]);
+      expect(find.text('Jeda suara'), findsOneWidget);
+    });
+
+    testWidgets('keeps the level on a page that starts by itself', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({key: 'pelan'});
+      final audio = await open(tester);
+      await tester.tap(find.text('Putar suara'));
+      await tester.pump();
+
+      audio.finish();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(audio.playedAt, [0.75, 0.75]);
+    });
+
+    testWidgets('remembers the choice for the next story', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Sedang'));
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester);
+
+      expect(find.text('Pelan'), findsOneWidget);
+    });
+
+    testWidgets('stays available with the text hidden', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+      await tester.pump();
+
+      expect(find.text('Sedang'), findsOneWidget);
+    });
+
+    testWidgets('is not shown on a page without audio', (tester) async {
+      await pump(tester);
+
+      expect(find.bySemanticsLabel(RegExp('^Kecepatan suara')), findsNothing);
+    });
+
+    testWidgets('is at least 44 px high', (tester) async {
+      await open(tester);
+
+      final target = tester.getSize(
+        find.ancestor(of: find.text('Sedang'), matching: find.byType(InkWell)),
+      );
+      expect(target.height, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('fits a narrow landscape phone with 140% text', (tester) async {
+      await pump(
+        tester,
+        pageAudio: urls,
+        audio: _FakeAudio(),
+        size: const Size(640, 360),
+        textScale: 1.4,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sedang'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sedang'), findsOneWidget);
     });
   });
 }

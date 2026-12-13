@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:arunika_app/constants/app_colors.dart';
+import 'package:arunika_app/core/logger/app_logger.dart';
+import 'package:arunika_app/core/storage/narration_speed_store.dart';
 import 'package:arunika_app/data/models/response/dongeng_page.dart';
 import 'package:arunika_app/data/models/response/dongeng_response.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
@@ -123,10 +125,15 @@ class _PageReaderViewState extends State<_PageReaderView> {
   Timer? _autoTurn;
   // Page that was turned to automatically and should start reading itself.
   int? _autoPlayIndex;
+  // Null until read from the device; the speed button waits for it, so a
+  // stored level can't overwrite a tap.
+  NarrationSpeed? _speed;
+  late final Future<void> _speedLoaded = _loadSpeed();
 
   @override
   void initState() {
     super.initState();
+    _speedLoaded; // start reading now, not at the first play
     _playerStateSub = _audioPlayer.playerStateStream.listen((ps) {
       final playing =
           ps.playing && ps.processingState != ProcessingState.completed;
@@ -191,6 +198,23 @@ class _PageReaderViewState extends State<_PageReaderView> {
     super.dispose();
   }
 
+  Future<void> _loadSpeed() async {
+    var speed = NarrationSpeed.sedang;
+    try {
+      speed = await NarrationSpeedStore.load();
+    } catch (e) {
+      AppLogger.warning('Narration speed not read', name: 'Dongeng', error: e);
+    }
+    if (mounted) setState(() => _speed = speed);
+  }
+
+  Future<void> _cycleSpeed() async {
+    final speed = _speed!.next;
+    setState(() => _speed = speed);
+    await _audioPlayer.setSpeed(speed.rate);
+    await NarrationSpeedStore.save(speed);
+  }
+
   Future<void> _toggleAudio(String audioUrl) async {
     _autoTurn?.cancel();
     if (_isPlaying) {
@@ -214,6 +238,9 @@ class _PageReaderViewState extends State<_PageReaderView> {
       } else if (_audioPlayer.processingState == ProcessingState.completed) {
         await _audioPlayer.seek(Duration.zero);
       }
+      await _speedLoaded;
+      if (left()) return;
+      await _audioPlayer.setSpeed(_speed!.rate);
       _narrating = true;
       await _audioPlayer.play();
     } catch (_) {
@@ -262,6 +289,10 @@ class _PageReaderViewState extends State<_PageReaderView> {
       filled: true,
       onTap: () => _turn(TurnDirection.forward),
     );
+    final speed = _speed;
+    final speedButton = hasAudio && speed != null
+        ? _SpeedButton(speed: speed, onTap: _cycleSpeed)
+        : null;
     final controls = _ReaderControls(
       prevButton: prevButton,
       nextButton: nextButton,
@@ -299,12 +330,21 @@ class _PageReaderViewState extends State<_PageReaderView> {
                   if (hasAudio)
                     Align(
                       alignment: Alignment.bottomCenter,
-                      child: SizedBox(
-                        width: 200,
-                        child: _AudioButton(
-                          isPlaying: _isPlaying,
-                          onTap: () => _toggleAudio(page.audioUrl),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 200,
+                            child: _AudioButton(
+                              isPlaying: _isPlaying,
+                              onTap: () => _toggleAudio(page.audioUrl),
+                            ),
+                          ),
+                          if (speedButton != null) ...[
+                            const SizedBox(width: 10),
+                            speedButton,
+                          ],
+                        ],
                       ),
                     ),
                 ],
@@ -342,9 +382,21 @@ class _PageReaderViewState extends State<_PageReaderView> {
                       const SizedBox(height: 10),
                       Expanded(child: _TextCard(page: page)),
                       const SizedBox(height: 12),
-                      _PageProgress(
-                        current: state.currentPageIndex,
-                        total: totalPages,
+                      // The speed button sits with the progress bar: the
+                      // header and controls rows have no width left for it.
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _PageProgress(
+                              current: state.currentPageIndex,
+                              total: totalPages,
+                            ),
+                          ),
+                          if (speedButton != null) ...[
+                            const SizedBox(width: 10),
+                            speedButton,
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 10),
                       controls,
@@ -543,6 +595,53 @@ class _ReaderControls extends StatelessWidget {
         const SizedBox(width: 10),
         nextButton,
       ],
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  final NarrationSpeed speed;
+  final VoidCallback onTap;
+
+  const _SpeedButton({required this.speed, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Kecepatan suara: ${speed.label}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: _audioPill,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.speed_rounded, size: 18, color: _audioInk),
+                  const SizedBox(width: 6),
+                  Text(
+                    speed.label,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _audioInk,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
