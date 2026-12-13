@@ -103,7 +103,7 @@ void main() {
   testWidgets(
     'old "Sudah dibeli saja" chip is gone, replaced by a gear icon',
     (tester) async {
-      when(() => mockRepo.findAll()).thenAnswer(
+      when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
         (_) async => DongengListResult(
           items: [_unlockedStory('1', 'Story A'), _lockedStory('2', 'Story B')],
           total: 2,
@@ -122,7 +122,7 @@ void main() {
   testWidgets(
     'tapping the gear icon opens the Filter sheet with Kepemilikan options',
     (tester) async {
-      when(() => mockRepo.findAll()).thenAnswer(
+      when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
         (_) async => DongengListResult(
           items: [_unlockedStory('1', 'Story A'), _lockedStory('2', 'Story B')],
           total: 2,
@@ -153,7 +153,7 @@ void main() {
   testWidgets(
     'selecting Koleksiku and tapping Terapkan filters out locked stories',
     (tester) async {
-      when(() => mockRepo.findAll()).thenAnswer(
+      when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
         (_) async => DongengListResult(
           items: [_unlockedStory('1', 'Story A'), _lockedStory('2', 'Story B')],
           total: 2,
@@ -202,7 +202,7 @@ void main() {
           updatedAt: DateTime(2024),
           isDeleted: false,
         );
-    when(() => mockRepo.findAll()).thenAnswer(
+    when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
       (_) async => DongengListResult(
         items: [
           paid('1', 'Owned Story', owned: true),
@@ -253,7 +253,7 @@ void main() {
     );
 
     Future<void> pumpList(WidgetTester tester, List<DongengResponse> items) async {
-      when(() => mockRepo.findAll()).thenAnswer(
+      when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
         (_) async => DongengListResult(items: items, total: items.length, page: 1),
       );
       await tester.pumpWidget(buildApp());
@@ -328,7 +328,7 @@ void main() {
       tester,
     ) async {
       when(() => mockAuth.isLoggedIn).thenReturn(true);
-      when(() => mockRepo.findAll()).thenAnswer(
+      when(() => mockRepo.findAll(perPage: 100)).thenAnswer(
         (_) async => DongengListResult(
           items: [
             story('1', 'Featured', free: true),
