@@ -1,3 +1,4 @@
+import 'package:arunika_app/core/utils/price_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arunika_app/constants/app_colors.dart';
@@ -483,7 +484,10 @@ class _ArCardItem extends StatelessWidget {
                   if (locked && card.priceIdr != null) ...[
                     const SizedBox(height: 4),
                     PriceTag(
-                      price: card.priceIdr!,
+                      price: displayPriceIdr(
+                        card.priceIdr!,
+                        card.playPriceGrossIdr,
+                      ),
                       strikePrice: card.strikePriceIdr,
                       showDiscount: false,
                       priceColor: AppColors.ctaRust,

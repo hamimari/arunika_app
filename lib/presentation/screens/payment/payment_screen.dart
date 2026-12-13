@@ -494,7 +494,7 @@ class _OptionTile extends StatelessWidget {
                       )
                     else
                       PriceTag(
-                        price: item.priceIdr,
+                        price: item.displayPriceIdr,
                         strikePrice: item.strikePriceIdr,
                         discountPercent: item.discountPercent,
                       ),

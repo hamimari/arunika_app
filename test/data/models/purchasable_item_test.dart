@@ -67,4 +67,37 @@ void main() {
       expect(item.isPlayBillingEligible, isFalse);
     });
   });
+
+  group('PurchasableItem display price', () {
+    PurchasableItem card({String? sku = 'card_duck', int? gross = 4999}) =>
+        PurchasableItem.fromProduct(
+          productId: 'prod-1',
+          title: 'Bebek',
+          priceIdr: 5000,
+          contentType: PurchasedContentType.arCard,
+          playProductId: sku,
+          playPriceGrossIdr: gross,
+          strikePriceIdr: 10000,
+        );
+
+    test('shows the Google Play checkout price when synced', () {
+      final item = card();
+      expect(item.displayPriceIdr, 4999);
+      expect(item.priceLabel, 'Rp 4.999');
+      expect(item.savingsIdr, 5001);
+    });
+
+    test('falls back to the backoffice price when Play has no price yet', () {
+      expect(card(gross: null).displayPriceIdr, 5000);
+      expect(card(gross: null).priceLabel, 'Rp 5.000');
+    });
+
+    test('uses the backoffice price when the item is not sold on Play', () {
+      expect(card(sku: null).displayPriceIdr, 5000);
+    });
+
+    test('keeps the backoffice price as the payment API amount', () {
+      expect(card().priceRaw, 5000);
+    });
+  });
 }

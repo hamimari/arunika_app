@@ -60,7 +60,7 @@ The parent settings screen ("Untuk orang tua · Belajar Angka", "Pengaturan Angk
 Kenal Angka SHALL show the tiles 0–10, with a done mark on traced digits and locks on 0 and 6–10 for non-subscribers, plus the Tebalkan progress card ("n dari 10 rapi"). Tapping a number SHALL open the number screen: the numeral with "Dengar bunyi", then Tebalkan (no other tabs, no "Angka yang sudah rapi" panel):
 - Tracing is offered only when tracing is enabled for the digit, and the child's age reaches `min_age` or the parent turned tracing on; otherwise a note says why (too young, turned off in Pengaturan Angka, or no guide yet).
 - Tebalkan SHALL use the tracing canvas, with "Ulangi" and "Selesai", no stars, mirrored traces accepted, and the wrong-direction hint shown instead of a failure unless direction is enforced.
-- 10 SHALL be traced as 1, then 0.
+- 10 SHALL show 1 and 0 side by side, traced as 1, then 0, with the finished 1 staying visible.
 - Finishing SHALL record the digit and show "Rapi sekali!" without stars, with "Angka berikutnya" and "Tebalkan lagi".
 
 #### Scenario: Trace 7

@@ -72,7 +72,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
     const all = ['content', 'subscription'];
     try {
       final repo = locator<PremiumPackRepository>();
-      final results = await Future.wait(all.map((t) => repo.fetchPacks(type: t)));
+      final results = await Future.wait(
+        all.map((t) => repo.fetchPacks(type: t)),
+      );
       return [
         for (var i = 0; i < all.length; i++)
           if (results[i].isNotEmpty) all[i],
@@ -246,9 +248,7 @@ class _RenewalBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'Masa aktif baru ditambahkan mulai ${formatLongDate(expiresAt)}',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.deepBrown,
-              ),
+              style: AppTextStyles.caption.copyWith(color: AppColors.deepBrown),
             ),
           ),
         ],
@@ -373,7 +373,10 @@ class _PackCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   PriceTag(
-                    price: pack.priceIdr,
+                    price: displayPriceIdr(
+                      pack.priceIdr,
+                      pack.playPriceGrossIdr,
+                    ),
                     strikePrice: pack.strikePriceIdr,
                     discountPercent: pack.discountPercent,
                     promoEndsAt: pack.promoEndsAt,
@@ -460,7 +463,10 @@ class _PremiumLoginGuardDialog extends StatelessWidget {
                   Navigator.of(context).pop();
                   await context.push('/signin');
                   if (context.mounted && locator<AuthNotifier>().isLoggedIn) {
-                    context.push('/payment', extra: PurchasableItem.fromPackage(pack));
+                    context.push(
+                      '/payment',
+                      extra: PurchasableItem.fromPackage(pack),
+                    );
                   }
                 },
                 child: Text('Masuk', style: AppTextStyles.button),
@@ -486,7 +492,10 @@ class _PremiumLoginGuardDialog extends StatelessWidget {
                   Navigator.of(context).pop();
                   await context.push('/signup');
                   if (context.mounted && locator<AuthNotifier>().isLoggedIn) {
-                    context.push('/payment', extra: PurchasableItem.fromPackage(pack));
+                    context.push(
+                      '/payment',
+                      extra: PurchasableItem.fromPackage(pack),
+                    );
                   }
                 },
                 child: Text(
