@@ -17,6 +17,11 @@
 - [x] 2.6 Add the speed icons and the player card for both layouts
 - [x] 2.7 Compare renders with the design at 844x390 and check 640x360
 
+## 2c. Full screen (design "Layar penuh")
+- [x] 2.8 Write failing widget tests for hiding the controls, the progress line
+      and the speed menu
+- [x] 2.9 Add the floating controls and compare renders at 844x390 and 640x360
+
 ## 3. Validation
 - [x] 3.1 Analyze, tests and coverage ratchet (the steps of `make test-all`)
 - [ ] 3.2 On a real phone, listen at all three levels and confirm the voice

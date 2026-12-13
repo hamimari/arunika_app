@@ -5,6 +5,7 @@ import 'package:arunika_app/data/models/response/dongeng_response.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_bloc.dart';
 import 'package:arunika_app/presentation/screens/dongeng/detail/dongeng_detail_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -440,6 +441,10 @@ void main() {
         await tester.tap(find.byIcon(Icons.fullscreen_rounded));
         await tester.pump();
         expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const ValueKey('speed-button')));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
         expect(find.text('1,25×'), findsOneWidget);
       });
     }
@@ -509,6 +514,235 @@ void main() {
       expect(find.text('0:04'), findsNothing);
       expect(find.text('0:12'), findsNothing);
       expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    });
+  });
+
+  group('full screen', () {
+    const urls = ['https://x/1.mp3', 'https://x/2.mp3', 'https://x/3.mp3'];
+    final speedButton = find.byKey(const ValueKey('speed-button'));
+    final speedMenu = find.byKey(const ValueKey('speed-menu'));
+    final progressLine = find.byKey(const ValueKey('narration-progress-line'));
+    final back = find.byIcon(Icons.arrow_back_ios_new_rounded);
+    Finder inMenu(String label) =>
+        find.descendant(of: speedMenu, matching: find.text(label));
+    Finder inButton(String label) =>
+        find.descendant(of: speedButton, matching: find.text(label));
+    // On the picture, clear of every control.
+    const picture = Offset(450, 180);
+
+    Future<_FakeAudio> fullScreen(
+      WidgetTester tester, {
+      List<String> pageAudio = urls,
+    }) async {
+      final audio = _FakeAudio();
+      await pump(tester, pageAudio: pageAudio, audio: audio);
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+      await tester.pump();
+      return audio;
+    }
+
+    Future<void> tapPicture(WidgetTester tester) async {
+      await tester.tapAt(picture);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens with the controls over the picture', (tester) async {
+      await fullScreen(tester);
+
+      expect(back, findsOneWidget);
+      expect(find.text('Test Story'), findsOneWidget);
+      expect(find.byIcon(Icons.notes_rounded), findsOneWidget);
+      expect(play, findsOneWidget);
+      expect(next, findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(inButton('1×'), findsOneWidget);
+      expect(speedMenu, findsNothing);
+      expect(progressLine, findsNothing);
+    });
+
+    testWidgets('a tap on the picture hides the controls, another brings '
+        'them back', (tester) async {
+      await fullScreen(tester);
+
+      await tapPicture(tester);
+      for (final control in [back, play, next, speedButton]) {
+        expect(control, findsNothing);
+      }
+      expect(find.text('Test Story'), findsNothing);
+      expect(find.byType(Slider), findsNothing);
+      expect(progressLine, findsOneWidget);
+      expect(find.bySemanticsLabel('Tampilkan kontrol'), findsOneWidget);
+
+      await tapPicture(tester);
+      expect(play, findsOneWidget);
+      expect(find.text('Test Story'), findsOneWidget);
+      expect(progressLine, findsNothing);
+    });
+
+    testWidgets('with the controls hidden, a line shows how far the '
+        'narration is', (tester) async {
+      final audio = await fullScreen(tester);
+      await tester.tap(play);
+      await tester.pump();
+      audio.durations.add(const Duration(seconds: 12));
+      audio.positions.add(const Duration(seconds: 3));
+
+      await tapPicture(tester);
+
+      final filled = tester.widget<FractionallySizedBox>(
+        find.descendant(
+          of: progressLine,
+          matching: find.byType(FractionallySizedBox),
+        ),
+      );
+      expect(filled.widthFactor, 0.25);
+    });
+
+    testWidgets('swiping still turns the page and leaves the controls hidden', (
+      tester,
+    ) async {
+      await fullScreen(tester);
+      await tapPicture(tester);
+
+      await tester.dragFrom(const Offset(700, 200), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(bloc.state.currentPageIndex, 1);
+      expect(play, findsNothing);
+    });
+
+    testWidgets('the speed button opens the three levels', (tester) async {
+      await fullScreen(tester);
+
+      await tester.tap(speedButton);
+      await tester.pump();
+
+      for (final (title, label) in [
+        ('Pelan', '0,75×'),
+        ('Biasa', '1×'),
+        ('Cepat', '1,25×'),
+      ]) {
+        expect(inMenu(title), findsOneWidget);
+        expect(inMenu(label), findsOneWidget);
+      }
+      expect(chosen(tester, 'Biasa'), isTrue);
+      expect(chosen(tester, 'Pelan'), isFalse);
+    });
+
+    testWidgets('choosing a level plays at it and closes the menu', (
+      tester,
+    ) async {
+      final audio = await fullScreen(tester);
+      await tester.tap(play);
+      await tester.pump();
+
+      await tester.tap(speedButton);
+      await tester.pump();
+      await tester.tap(inMenu('Pelan'));
+      await tester.pump();
+
+      expect(audio.speed, 0.75);
+      expect(audio.plays, 1, reason: 'not restarted');
+      expect(speedMenu, findsNothing);
+      expect(inButton('0,75×'), findsOneWidget);
+    });
+
+    testWidgets('a tap outside the menu only closes it', (tester) async {
+      await fullScreen(tester);
+      await tester.tap(speedButton);
+      await tester.pump();
+
+      await tapPicture(tester);
+
+      expect(speedMenu, findsNothing);
+      expect(play, findsOneWidget);
+    });
+
+    testWidgets('turning the page closes the menu', (tester) async {
+      await fullScreen(tester);
+      await tester.tap(speedButton);
+      await tester.pump();
+
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+
+      expect(bloc.state.currentPageIndex, 1);
+      expect(speedMenu, findsNothing);
+    });
+
+    testWidgets('the seek bar moves the narration', (tester) async {
+      final audio = await fullScreen(tester);
+      await tester.tap(play);
+      await tester.pump();
+      audio.durations.add(const Duration(seconds: 12));
+      await tester.pump();
+
+      await tester.tap(find.byType(Slider));
+      await tester.pump();
+
+      expect(audio.seeks, hasLength(1));
+    });
+
+    testWidgets('a page without audio only has the page buttons', (
+      tester,
+    ) async {
+      await fullScreen(tester, pageAudio: ['', '', '']);
+
+      expect(next, findsOneWidget);
+      expect(play, findsNothing);
+      expect(speedButton, findsNothing);
+      expect(find.byType(Slider), findsNothing);
+
+      await tapPicture(tester);
+      expect(next, findsNothing);
+      expect(progressLine, findsNothing);
+    });
+
+    testWidgets('each control is at least 44 px', (tester) async {
+      await fullScreen(tester);
+      await tester.tap(speedButton);
+      await tester.pump();
+
+      for (final finder in [
+        speedButton,
+        find.ancestor(of: play, matching: find.byType(InkWell)),
+        find.ancestor(of: next, matching: find.byType(InkWell)),
+        find.ancestor(of: back, matching: find.byType(InkWell)),
+        for (final title in ['Pelan', 'Biasa', 'Cepat'])
+          find.ancestor(of: inMenu(title), matching: find.byType(InkWell)),
+      ]) {
+        final size = tester.getSize(finder);
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
+    });
+
+    testWidgets('hides the system bars until the text comes back', (
+      tester,
+    ) async {
+      final modes = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+            modes.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      await fullScreen(tester);
+      expect(modes.last, '${SystemUiMode.immersiveSticky}');
+
+      await tester.tap(find.byIcon(Icons.notes_rounded));
+      await tester.pump();
+      expect(modes.last, '${SystemUiMode.edgeToEdge}');
     });
   });
 }

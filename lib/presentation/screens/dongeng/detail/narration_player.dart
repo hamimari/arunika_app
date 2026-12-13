@@ -13,6 +13,10 @@ const _speedSelected = Color(0xFF6A3F8A);
 const _trackIdle = Color(0xFFEDE3D8);
 const _disabledIcon = Color(0xFFB9B0A8);
 
+/// Glass of the controls that float over the picture.
+const readerGlass = Color(0x8C14100D);
+const _onGlassOff = Color(0x66FFFFFF);
+
 /// The reader's sound player card: seek bar, speed choices, previous page,
 /// play and next page. A page without narration only gets the page buttons.
 class NarrationPlayer extends StatelessWidget {
@@ -52,12 +56,12 @@ class NarrationPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final previous = _RoundButton(
+    final previous = ReaderRoundButton(
       icon: Icons.skip_previous_outlined,
       semanticLabel: 'Halaman sebelumnya',
       onTap: onPrevious,
     );
-    final next = _RoundButton(
+    final next = ReaderRoundButton(
       icon: Icons.skip_next_outlined,
       semanticLabel: 'Halaman berikutnya',
       onTap: onNext,
@@ -68,7 +72,7 @@ class NarrationPlayer extends StatelessWidget {
         previous,
         if (hasAudio) ...[
           const SizedBox(width: 4),
-          _PlayButton(isPlaying: isPlaying, onTap: onPlayPause),
+          ReaderPlayButton(isPlaying: isPlaying, onTap: onPlayPause),
           const SizedBox(width: 4),
         ] else
           const SizedBox(width: 16),
@@ -90,7 +94,7 @@ class NarrationPlayer extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (hasAudio)
-            _SeekBar(
+            NarrationSeekBar(
               position: position,
               duration: duration,
               rate: speed?.rate ?? 1,
@@ -116,24 +120,30 @@ class NarrationPlayer extends StatelessWidget {
   }
 }
 
-class _SeekBar extends StatefulWidget {
+/// Elapsed time, draggable track and total time.
+class NarrationSeekBar extends StatefulWidget {
   final ValueListenable<Duration> position;
   final ValueListenable<Duration> duration;
   final double rate;
   final ValueChanged<Duration> onSeek;
 
-  const _SeekBar({
+  /// White, for the controls over the picture.
+  final bool onPicture;
+
+  const NarrationSeekBar({
+    super.key,
     required this.position,
     required this.duration,
     required this.rate,
     required this.onSeek,
+    this.onPicture = false,
   });
 
   @override
-  State<_SeekBar> createState() => _SeekBarState();
+  State<NarrationSeekBar> createState() => _NarrationSeekBarState();
 }
 
-class _SeekBarState extends State<_SeekBar> {
+class _NarrationSeekBarState extends State<NarrationSeekBar> {
   // Milliseconds under the finger while dragging.
   double? _drag;
 
@@ -154,10 +164,11 @@ class _SeekBarState extends State<_SeekBar> {
             .clamp(0.0, loaded ? total : 0.0);
         final style = GoogleFonts.poppins(
           fontSize: 11,
-          color: _inkSoft,
+          color: widget.onPicture ? AppColors.white : _inkSoft,
           height: 1.2,
           fontFeatures: const [FontFeature.tabularFigures()],
         );
+        final idle = widget.onPicture ? const Color(0x4DFFFFFF) : _trackIdle;
         return Row(
           children: [
             Text(_time(at), style: style),
@@ -167,12 +178,23 @@ class _SeekBarState extends State<_SeekBar> {
                 height: 40,
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    trackHeight: 6,
-                    activeTrackColor: AppColors.ctaRust,
-                    inactiveTrackColor: _trackIdle,
-                    disabledActiveTrackColor: _trackIdle,
-                    disabledInactiveTrackColor: _trackIdle,
-                    thumbShape: const _RingThumb(),
+                    trackHeight: widget.onPicture ? 5 : 6,
+                    activeTrackColor: widget.onPicture
+                        ? AppColors.white
+                        : AppColors.ctaRust,
+                    inactiveTrackColor: idle,
+                    disabledActiveTrackColor: idle,
+                    disabledInactiveTrackColor: idle,
+                    thumbColor: AppColors.white,
+                    thumbShape: widget.onPicture
+                        ? const RoundSliderThumbShape(
+                            enabledThumbRadius: 7,
+                            disabledThumbRadius: 7,
+                            elevation: 0,
+                            pressedElevation: 0,
+                          )
+                        : const _RingThumb(),
+                    disabledThumbColor: _onGlassOff,
                     overlayShape: const RoundSliderOverlayShape(
                       overlayRadius: 14,
                     ),
@@ -311,11 +333,17 @@ class _SpeedChoices extends StatelessWidget {
   }
 }
 
-class _PlayButton extends StatelessWidget {
+class ReaderPlayButton extends StatelessWidget {
   final bool isPlaying;
   final VoidCallback onTap;
+  final double size;
 
-  const _PlayButton({required this.isPlaying, required this.onTap});
+  const ReaderPlayButton({
+    super.key,
+    required this.isPlaying,
+    required this.onTap,
+    this.size = 60,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -330,12 +358,11 @@ class _PlayButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 60,
-            height: 60,
+          child: SizedBox.square(
+            dimension: size,
             child: Icon(
               isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: 34,
+              size: size * 0.57,
               color: AppColors.white,
             ),
           ),
@@ -345,39 +372,45 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
-class _RoundButton extends StatelessWidget {
+class ReaderRoundButton extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
   final VoidCallback? onTap;
 
-  const _RoundButton({
+  /// Glass with a white icon, for the controls over the picture.
+  final bool onPicture;
+  final double size;
+  final double iconSize;
+
+  const ReaderRoundButton({
+    super.key,
     required this.icon,
     required this.semanticLabel,
     required this.onTap,
+    this.onPicture = false,
+    this.size = 46,
+    this.iconSize = 24,
   });
 
   @override
   Widget build(BuildContext context) {
+    final on = onPicture ? AppColors.white : _ink;
+    final off = onPicture ? _onGlassOff : _disabledIcon;
     return Semantics(
       button: true,
       enabled: onTap != null,
       label: semanticLabel,
       child: Material(
-        color: AppColors.white,
+        color: onPicture ? readerGlass : AppColors.white,
         shape: const CircleBorder(),
-        elevation: 2,
+        elevation: onPicture ? 0 : 2,
         shadowColor: _ink.withValues(alpha: 0.25),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 46,
-            height: 46,
-            child: Icon(
-              icon,
-              size: 24,
-              color: onTap != null ? _ink : _disabledIcon,
-            ),
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(icon, size: iconSize, color: onTap != null ? on : off),
           ),
         ),
       ),

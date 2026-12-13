@@ -4,7 +4,8 @@
 The dongeng page reader SHALL offer three narration speeds side by side: Pelan
 (0,75×), Biasa (1×) and Cepat (1,25×). A tap on one SHALL choose it, and the
 chosen one SHALL be highlighted. Each choice SHALL have a tap target of at least
-44 px and be available both with the story text shown and hidden.
+44 px. With the story text hidden, one button SHALL show the chosen level and
+open a menu of the three.
 
 #### Scenario: Choosing a slower speed
 - **GIVEN** the level is 1×
@@ -18,8 +19,10 @@ chosen one SHALL be highlighted. Each choice SHALL have a tap target of at least
 - **THEN** narration continues from the same position at the new speed
 
 #### Scenario: Text hidden
-- **WHEN** the reader hides the story text on a page with audio
-- **THEN** the speed choices are still shown
+- **GIVEN** the story text is hidden on a page with audio
+- **WHEN** the reader taps the speed button
+- **THEN** a menu lists Pelan, Biasa and Cepat with the chosen one highlighted
+- **AND** choosing one, or tapping outside, closes the menu
 
 #### Scenario: Page without audio
 - **WHEN** the current page has no audio
@@ -39,6 +42,26 @@ listening time at the chosen speed. Dragging it SHALL move the narration.
 - **WHEN** the reader drags the seek bar back
 - **THEN** the page does not turn by itself
 - **AND** narration waits for play
+
+### Requirement: Full screen controls
+With the story text hidden the picture SHALL fill the screen without the system
+bars. Back, title, text toggle, page buttons, play, seek bar and speed button
+SHALL float over it, and a tap on the picture SHALL hide or show them. While they
+are hidden, a thin line along the bottom SHALL show how far the narration is.
+
+#### Scenario: Hiding the controls
+- **GIVEN** the story text is hidden and the controls are showing
+- **WHEN** the reader taps the picture
+- **THEN** only the picture and the progress line remain
+- **AND** another tap brings the controls back
+
+#### Scenario: Turning pages with the controls hidden
+- **WHEN** the reader swipes the picture
+- **THEN** the page turns and the controls stay hidden
+
+#### Scenario: Page without audio
+- **GIVEN** the current page has no audio
+- **THEN** only back, title, text toggle and page buttons float over the picture
 
 ### Requirement: Narration speed applies to every page
 The chosen speed SHALL apply to each page's narration, including pages that
