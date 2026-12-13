@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 /// The Tebalkan canvas: guide bands with dotted centre lines, numbered start
 /// points, direction arrows, and the child's stroke painted in orange as the
 /// finger moves. Judging is done by [LetterTraceSession]; this widget only
-/// maps touches onto the 300 × 300 grid and paints.
+/// maps touches onto the session's grid (300 high) and paints.
 class TracingCanvas extends StatefulWidget {
   final LetterTraceSession session;
 
@@ -86,11 +86,12 @@ class TracingCanvasState extends State<TracingCanvas>
 
   @override
   Widget build(BuildContext context) {
+    final gridWidth = widget.session.gridWidth;
     return AspectRatio(
-      aspectRatio: 1,
+      aspectRatio: gridWidth / kTraceGrid,
       child: LayoutBuilder(
         builder: (context, c) {
-          _scale = c.maxWidth / kTraceGrid;
+          _scale = c.maxWidth / gridWidth;
           return AnimatedBuilder(
             animation: Listenable.merge([_shake, _demo]),
             builder: (context, _) {
@@ -119,7 +120,7 @@ class TracingCanvasState extends State<TracingCanvas>
                         }),
                   },
                   child: CustomPaint(
-                    size: Size.square(c.maxWidth),
+                    size: Size(c.maxWidth, kTraceGrid * _scale),
                     painter: _TracingPainter(
                       session: widget.session,
                       scale: _scale,
@@ -181,9 +182,10 @@ class _TracingPainter extends CustomPainter {
     final line = Paint()
       ..color = const Color(0xFFE2DAD0)
       ..strokeWidth = 1.5;
-    canvas.drawLine(const Offset(10, 30), const Offset(290, 30), line);
-    canvas.drawLine(const Offset(10, 260), const Offset(290, 260), line);
-    for (var x = 10.0; x < 290; x += 10) {
+    final right = session.gridWidth - 10;
+    canvas.drawLine(const Offset(10, 30), Offset(right, 30), line);
+    canvas.drawLine(const Offset(10, 260), Offset(right, 260), line);
+    for (var x = 10.0; x < right; x += 10) {
       canvas.drawLine(Offset(x, 150), Offset(x + 5, 150), line);
     }
 
@@ -194,11 +196,23 @@ class _TracingPainter extends CustomPainter {
       ..strokeWidth = 34
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final s in strokes) {
+    final finished = session.finishedStrokes;
+    final waiting = session.waitingStrokes;
+    // The character still to come is fainter than the one to trace now.
+    final faint = Paint()
+      ..color = _band.withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band.strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final s in waiting) {
+      canvas.drawPath(_polyline(s.samples), faint);
+    }
+    for (final s in [...finished, ...strokes]) {
       canvas.drawPath(_polyline(s.samples), band);
     }
     final dot = Paint()..color = _dots;
-    for (final s in strokes) {
+    for (final s in [...strokes, ...waiting]) {
       for (var i = 0; i < s.samples.length; i += 3) {
         canvas.drawCircle(s.samples[i], 1.6, dot);
       }
@@ -211,6 +225,9 @@ class _TracingPainter extends CustomPainter {
       ..strokeWidth = 16
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+    for (final s in finished) {
+      canvas.drawPath(_polyline(s.samples), ink);
+    }
     final done = session.letterComplete ? strokes.length : session.activeIndex;
     for (var i = 0; i < done && i < strokes.length; i++) {
       canvas.drawPath(_polyline(strokes[i].samples), ink);

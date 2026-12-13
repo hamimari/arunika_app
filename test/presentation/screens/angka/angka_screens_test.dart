@@ -480,7 +480,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('88%'), findsOneWidget);
-    expect(find.text('0 dari 10 rapi'), findsOneWidget);
+    expect(find.text('0 dari 2 rapi'), findsOneWidget, reason: '3 and 7');
     expect(
       find.textContaining('Tidak dinilai dan tidak ada bintang'),
       findsOneWidget,
@@ -635,15 +635,15 @@ void main() {
     }
 
     testWidgets('the grid marks traced digits and counts them', (tester) async {
-      api.tracingDone.add(2);
+      api.tracingDone.add(3);
       phone(tester);
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       expect(
-        find.bySemanticsLabel('Angka 2, gratis, sudah ditebalkan'),
+        find.bySemanticsLabel('Angka 3, gratis, sudah ditebalkan'),
         findsOneWidget,
       );
-      expect(find.text('1 dari 10 rapi'), findsOneWidget);
+      expect(find.text('1 dari 2 rapi'), findsOneWidget);
     });
 
     testWidgets('tracing 3 shows no stars and marks it rapi', (tester) async {
@@ -708,6 +708,93 @@ void main() {
         findsNothing,
         reason: 'one stroke to go',
       );
+    });
+
+    testWidgets('10 shows 1 and 0 together, traced one after the other', (
+      tester,
+    ) async {
+      api.premium = true;
+      api.tracing[1] = [
+        {'order': 1, 'label': 'a', 'path': 'M150 60 L150 240'},
+      ];
+      api.tracing[0] = [
+        {'order': 1, 'label': 'a', 'path': 'M90 60 L210 60'},
+      ];
+      phone(tester, size: const Size(400, 1400));
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'angka-number-10');
+      expect(find.text('Tebalkan angka 10'), findsOneWidget);
+
+      await trace(tester, const Offset(55, 60), const Offset(55, 240));
+      expect(find.text('Bagus! Sekarang tebalkan angka 0.'), findsOneWidget);
+      expect(find.text('Tebalkan angka 10'), findsOneWidget);
+      expect(find.text('Rapi sekali!'), findsNothing);
+
+      await trace(tester, const Offset(125, 60), const Offset(245, 60));
+      expect(find.text('Rapi sekali!'), findsOneWidget);
+      expect(api.calls.where((c) => c.startsWith('trace')), ['trace 10']);
+      expect(cubit.state.traced(10), isTrue);
+      expect(cubit.state.traced(1), isFalse, reason: 'only 10 was traced');
+    });
+
+    testWidgets('an added number is traced from its two digits', (tester) async {
+      api.premium = true;
+      api.numbers.add({'value': 23, 'name': 'dua puluh tiga', 'is_free': false});
+      api.tracing[2] = [
+        {'order': 1, 'label': 'a', 'path': 'M150 60 L150 240'},
+      ];
+      api.tracing[3] = [
+        {'order': 1, 'label': 'a', 'path': 'M90 60 L210 60'},
+      ];
+      phone(tester, size: const Size(400, 1400));
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'angka-number-23');
+      expect(find.text('Tebalkan angka 23'), findsOneWidget);
+
+      await trace(tester, const Offset(55, 60), const Offset(55, 240));
+      await trace(tester, const Offset(125, 60), const Offset(245, 60));
+
+      expect(find.text('Rapi sekali!'), findsOneWidget);
+      expect(api.calls.where((c) => c.startsWith('trace')), ['trace 23']);
+    });
+
+    testWidgets('the report lists traced numbers, two digits included', (
+      tester,
+    ) async {
+      api.numbers.add({'value': 12, 'name': 'dua belas', 'is_free': false});
+      api.tracing[1] = api.tracing[3]!;
+      api.tracing[2] = api.tracing[3]!;
+      api.tracingDone.addAll([3, 12]);
+      await cubit.load();
+      phone(tester, size: const Size(400, 1400));
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: const MaterialApp(home: AngkaReportScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1, 2, 3, 7 and 12 can be traced.
+      expect(find.text('2 dari 5 rapi'), findsOneWidget);
+      // What a screen reader is told about one chip.
+      String chip(int n) => tester
+          .widget<Semantics>(
+            find
+                .ancestor(
+                  of: find.byKey(ValueKey('angka-rapi-$n')),
+                  matching: find.byType(Semantics),
+                )
+                .first,
+          )
+          .properties
+          .label!;
+      expect(chip(12), 'Angka 12, sudah rapi');
+      expect(chip(3), 'Angka 3, sudah rapi');
+      expect(chip(1), 'Angka 1, belum dicoba');
+      expect(chip(2), 'Angka 2, belum dicoba');
     });
 
     testWidgets('below the minimum age the number says why', (tester) async {

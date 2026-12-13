@@ -121,10 +121,8 @@ class AngkaState extends Equatable {
     return age == null || age >= minAge;
   }
 
-  /// A digit counts as traced; 10 once both 1 and 0 are.
-  bool traced(int value) => value == 10
-      ? tracingDone.contains(1) && tracingDone.contains(0)
-      : tracingDone.contains(value);
+  /// Kept per number: tracing 12 marks neither 1, 2 nor 21.
+  bool traced(int value) => tracingDone.contains(value);
 
   /// Best stars earned in an age group, out of 3 per level.
   int groupStars(int age) => [
@@ -276,14 +274,14 @@ class AngkaCubit extends Cubit<AngkaState> {
     }
   }
 
-  /// Records a traced digit and updates the "rapi" marks. Never throws: a
+  /// Records a traced number and updates the "rapi" marks. Never throws: a
   /// lost record only costs the mark.
-  Future<void> completeTracing(int digit) async {
+  Future<void> completeTracing(int value) async {
     final id = childId;
     final m = state.manifest;
     if (id == null || m == null) return;
     try {
-      final done = await repository.completeTracing(id, digit);
+      final done = await repository.completeTracing(id, value);
       if (!isClosed) emit(state.copyWith(manifest: m.withTracingDone(done)));
     } catch (e) {
       AppLogger.warning('Tracing not saved', name: 'Angka', error: e);

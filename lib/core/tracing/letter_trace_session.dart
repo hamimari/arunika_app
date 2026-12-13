@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:arunika_app/core/tracing/guide_sampler.dart';
@@ -11,8 +12,19 @@ class GuideStroke {
   final TracePath path;
   final List<Offset> samples;
 
+  /// The middle of the 300 grid this stroke was drawn on.
+  final double mirrorX;
+
   GuideStroke({required this.order, required this.label, required this.path})
-    : samples = sampleGuide(path);
+    : samples = sampleGuide(path),
+      mirrorX = kTraceGrid / 2;
+
+  GuideStroke._moved(GuideStroke s, double dx)
+    : order = s.order,
+      label = s.label,
+      path = s.path,
+      samples = [for (final p in s.samples) p.translate(dx, 0)],
+      mirrorX = s.mirrorX + dx;
 
   Offset get start => samples.first;
 }
@@ -47,6 +59,13 @@ class LetterTraceSession {
   final bool lowerRequired;
   final TracingThresholds thresholds;
 
+  /// Both cases share the canvas, the first on the left (the digits of 10).
+  /// Letters are shown one at a time.
+  final bool showsBoth;
+
+  /// Width of the drawing area; its height is always the 300 grid.
+  final double gridWidth;
+
   LetterCase _case = LetterCase.upper;
   int _active = 0;
   int _failures = 0;
@@ -59,12 +78,61 @@ class LetterTraceSession {
     List<GuideStroke> lower = const [],
     this.lowerRequired = false,
     this.thresholds = const TracingThresholds(),
+    this.showsBoth = false,
+    this.gridWidth = kTraceGrid,
   }) : strokes = {
          LetterCase.upper: [...upper]
            ..sort((a, b) => a.order.compareTo(b.order)),
          LetterCase.lower: [...lower]
            ..sort((a, b) => a.order.compareTo(b.order)),
        };
+
+  // Room between two characters, and between them and the edges.
+  static const _between = 70.0;
+  static const _edge = 30.0;
+
+  /// [first] and [second] next to each other, traced in that order. Each
+  /// keeps its size and height; only very wide pairs widen the drawing area.
+  factory LetterTraceSession.sideBySide({
+    required List<GuideStroke> first,
+    required List<GuideStroke> second,
+    required TracingThresholds thresholds,
+  }) {
+    (double, double) span(List<GuideStroke> strokes) {
+      final xs = [
+        for (final s in strokes)
+          for (final p in s.samples) p.dx,
+      ];
+      return (xs.reduce(math.min), xs.reduce(math.max));
+    }
+
+    final (left1, right1) = span(first);
+    final (left2, right2) = span(second);
+    final pair = (right1 - left1) + _between + (right2 - left2);
+    final width = math.max(kTraceGrid, pair + 2 * _edge);
+    final start = (width - pair) / 2;
+    final dx1 = start - left1;
+    final dx2 = start + (right1 - left1) + _between - left2;
+    return LetterTraceSession(
+      upper: [for (final s in first) GuideStroke._moved(s, dx1)],
+      lower: [for (final s in second) GuideStroke._moved(s, dx2)],
+      lowerRequired: true,
+      thresholds: thresholds,
+      showsBoth: true,
+      gridWidth: width,
+    );
+  }
+
+  /// Already traced and still on the canvas.
+  List<GuideStroke> get finishedStrokes =>
+      showsBoth && _case == LetterCase.lower
+      ? strokes[LetterCase.upper]!
+      : const [];
+
+  /// On the canvas, waiting for their turn.
+  List<GuideStroke> get waitingStrokes => showsBoth && _case == LetterCase.upper
+      ? strokes[LetterCase.lower]!
+      : const [];
 
   LetterCase get currentCase => _case;
   List<GuideStroke> get currentStrokes => strokes[_case]!;
@@ -97,7 +165,11 @@ class LetterTraceSession {
   bool down(Offset p) {
     final stroke = activeStroke;
     if (stroke == null || _letterComplete) return false;
-    final a = StrokeAttempt(stroke.samples, thresholds);
+    final a = StrokeAttempt(
+      stroke.samples,
+      thresholds,
+      mirrorX: stroke.mirrorX,
+    );
     if (!a.begin(p)) {
       _attempt = null;
       return false;

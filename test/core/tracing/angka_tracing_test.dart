@@ -99,4 +99,91 @@ void main() {
     }
     expect(s.up(), TraceEvent.letterDone);
   });
+
+  group('10 side by side', () {
+    Matcher at(double x, double y) =>
+        within<Offset>(distance: 0.001, from: Offset(x, y));
+    GuideStroke line(String d) =>
+        GuideStroke(order: 1, label: 'garis', path: parseTracePath(d));
+    // A 1 drawn down the middle of its own grid, a 0 stand-in 120 wide.
+    LetterTraceSession ten({String zero = 'M90 60 L210 60'}) =>
+        LetterTraceSession.sideBySide(
+          first: [line('M150 60 L150 240')],
+          second: [line(zero)],
+          thresholds: TracingThresholds.forTolerance(
+            'loose',
+            acceptMirror: true,
+            enforceDirection: false,
+          ),
+        );
+    TraceEvent trace(LetterTraceSession s, Offset from, Offset to) {
+      expect(s.down(from), isTrue);
+      for (var i = 1; i <= 40; i++) {
+        s.move(Offset.lerp(from, to, i / 40)!);
+      }
+      return s.up();
+    }
+
+    test('the 1 stands left of the 0, centred, at their own height', () {
+      final s = ten();
+      expect(s.gridWidth, 300);
+      final one = s.currentStrokes.single.samples;
+      expect(one.first, at(55, 60));
+      expect(one.last, at(55, 240));
+      final zero = s.waitingStrokes.single.samples;
+      expect(zero.first, at(125, 60));
+      expect(zero.last, at(245, 60));
+      expect(s.finishedStrokes, isEmpty);
+    });
+
+    test('wide digits widen the grid instead of shrinking', () {
+      final s = LetterTraceSession.sideBySide(
+        first: [line('M40 60 L240 60')],
+        second: [line('M50 60 L250 60')],
+        thresholds: const TracingThresholds(),
+      );
+      // 200 + 70 between + 200, and 30 either side.
+      expect(s.gridWidth, 530);
+      expect(s.currentStrokes.single.samples.first.dx, 30);
+      expect(s.waitingStrokes.single.samples.last.dx, 500);
+    });
+
+    test('the finished 1 stays while the 0 is traced', () {
+      final s = ten();
+      expect(
+        trace(s, const Offset(55, 60), const Offset(55, 240)),
+        TraceEvent.caseDone,
+      );
+      expect(s.finishedStrokes.single.samples.first, at(55, 60));
+      expect(s.waitingStrokes, isEmpty);
+      expect(
+        trace(s, const Offset(125, 60), const Offset(245, 60)),
+        TraceEvent.letterDone,
+      );
+
+      s.restart();
+      expect(s.finishedStrokes, isEmpty);
+      expect(s.waitingStrokes, hasLength(1));
+    });
+
+    test('a mirrored digit is judged within its own place', () {
+      // Left of centre in its own grid, so its mirror is to the right.
+      final s = ten(zero: 'M60 60 L180 60');
+      trace(s, const Offset(55, 60), const Offset(55, 240));
+      final at = s.currentStrokes.single.samples.first.dx - 60;
+      // x → 300 − x on the digit's own grid, then moved with the digit.
+      expect(
+        trace(s, Offset(at + 240, 60), Offset(at + 120, 60)),
+        TraceEvent.letterDone,
+      );
+      expect(s.lastResult!.mirrored, isTrue);
+    });
+
+    test('a single character has nothing beside it', () {
+      final s = LetterTraceSession(upper: [bar], lower: [bar]);
+      expect(s.gridWidth, 300);
+      expect(s.waitingStrokes, isEmpty);
+      expect(s.finishedStrokes, isEmpty);
+    });
+  });
 }
