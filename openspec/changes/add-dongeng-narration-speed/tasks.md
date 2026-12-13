@@ -12,6 +12,11 @@
       width for it)
 - [x] 2.4 Check the reader fits a narrow landscape phone with 140% text
 
+## 2b. Player redesign (design "Suara v2 · Landscape")
+- [x] 2.5 Update the tests for the three speed choices and the seek bar
+- [x] 2.6 Add the speed icons and the player card for both layouts
+- [x] 2.7 Compare renders with the design at 844x390 and check 640x360
+
 ## 3. Validation
 - [x] 3.1 Analyze, tests and coverage ratchet (the steps of `make test-all`)
 - [ ] 3.2 On a real phone, listen at all three levels and confirm the voice

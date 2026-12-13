@@ -124,6 +124,7 @@ flutter:
     - assets/icons/card_detail/
     - assets/icons/more/
     - assets/icons/nav/
+    - assets/icons/speed/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

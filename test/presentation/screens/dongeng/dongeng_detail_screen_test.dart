@@ -24,9 +24,20 @@ class _FakeAudio {
   double speed = 1;
   final playedAt = <double>[];
 
+  final positions = StreamController<Duration>.broadcast(sync: true);
+  final durations = StreamController<Duration?>.broadcast(sync: true);
+  final seeks = <Duration>[];
+  ProcessingState processing = ProcessingState.ready;
+
   _FakeAudio() {
     when(() => player.playerStateStream).thenAnswer((_) => states.stream);
-    when(() => player.processingState).thenReturn(ProcessingState.ready);
+    when(() => player.processingState).thenAnswer((_) => processing);
+    when(() => player.positionStream).thenAnswer((_) => positions.stream);
+    when(() => player.durationStream).thenAnswer((_) => durations.stream);
+    when(() => player.seek(any())).thenAnswer((i) async {
+      seeks.add(i.positionalArguments.single as Duration);
+      processing = ProcessingState.ready;
+    });
     when(() => player.setSpeed(any())).thenAnswer((i) async {
       speed = i.positionalArguments.single as double;
     });
@@ -45,7 +56,10 @@ class _FakeAudio {
   }
 
   /// The narration reached its end.
-  void finish() => states.add(PlayerState(true, ProcessingState.completed));
+  void finish() {
+    processing = ProcessingState.completed;
+    states.add(PlayerState(true, ProcessingState.completed));
+  }
 
   Future<void> load(AudioPlayer _, String url) async => loaded.add(url);
 }
@@ -79,7 +93,20 @@ DongengResponse _story({String audioUrl = '', List<String>? pageAudio}) =>
 void main() {
   late DongengDetailBloc bloc;
 
+  setUpAll(() => registerFallbackValue(Duration.zero));
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  final play = find.byIcon(Icons.play_arrow_rounded);
+  final pause = find.byIcon(Icons.pause_rounded);
+  final next = find.byIcon(Icons.skip_next_outlined);
+  Finder level(String label) =>
+      find.ancestor(of: find.text(label), matching: find.byType(InkWell));
+  bool chosen(WidgetTester tester, String label) => tester
+      .widget<Semantics>(
+        find.ancestor(of: level(label), matching: find.byType(Semantics)).first,
+      )
+      .properties
+      .selected!;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -141,7 +168,6 @@ void main() {
   ) async {
     await pump(tester);
 
-    final next = find.byIcon(Icons.chevron_right_rounded);
     await tester.tap(next);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(next);
@@ -173,7 +199,7 @@ void main() {
     await tester.pump();
     expect(find.text('Text 1'), findsNothing);
     // Navigation stays available with the panel hidden.
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(next, findsOneWidget);
     expect(find.text('Test Story'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.notes_rounded));
@@ -185,15 +211,19 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('Putar suara'), findsNothing);
-    expect(find.text('Jeda suara'), findsNothing);
+    expect(play, findsNothing);
+    expect(pause, findsNothing);
+    expect(find.byType(Slider), findsNothing);
+    // The page can still be turned.
+    expect(next, findsOneWidget);
   });
 
   testWidgets('audio button shows when the page has a sound url', (
     tester,
   ) async {
     await pump(tester, audioUrl: 'https://example.com/p.mp3');
-    expect(find.text('Putar suara'), findsOneWidget);
+    expect(play, findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
   });
 
   group('auto turn while the narration plays', () {
@@ -205,7 +235,7 @@ void main() {
     }) async {
       final audio = _FakeAudio();
       await pump(tester, pageAudio: pageAudio, audio: audio);
-      await tester.tap(find.text('Putar suara'));
+      await tester.tap(play);
       await tester.pump();
       return audio;
     }
@@ -225,7 +255,7 @@ void main() {
 
       expect(bloc.state.currentPageIndex, 1);
       expect(audio.loaded, [urls[0], urls[1]]);
-      expect(find.text('Jeda suara'), findsOneWidget);
+      expect(pause, findsOneWidget);
 
       await finishPage(tester, audio);
       expect(bloc.state.currentPageIndex, 2);
@@ -241,7 +271,7 @@ void main() {
 
       expect(bloc.state.currentPageIndex, 2);
       expect(audio.loaded, urls);
-      expect(find.text('Putar suara'), findsOneWidget);
+      expect(play, findsOneWidget);
     });
 
     testWidgets('turns to a page without narration and waits there', (
@@ -259,7 +289,7 @@ void main() {
     testWidgets('a paused narration does not turn the page', (tester) async {
       final audio = await start(tester);
 
-      await tester.tap(find.text('Jeda suara'));
+      await tester.tap(pause);
       await tester.pump(const Duration(seconds: 5));
 
       expect(bloc.state.currentPageIndex, 0);
@@ -271,13 +301,13 @@ void main() {
     ) async {
       final audio = await start(tester);
 
-      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.tap(next);
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
 
       expect(bloc.state.currentPageIndex, 1);
       expect(audio.loaded, [urls[0]]);
-      expect(find.text('Putar suara'), findsOneWidget);
+      expect(play, findsOneWidget);
     });
 
     testWidgets('turning by hand just after it ends turns only one page', (
@@ -287,7 +317,7 @@ void main() {
 
       audio.finish();
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.tap(next);
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
 
@@ -299,6 +329,7 @@ void main() {
   group('narration speed', () {
     const urls = ['https://x/1.mp3', 'https://x/2.mp3', 'https://x/3.mp3'];
     const key = 'dongeng_narration_speed';
+    const labels = ['0,75×', '1×', '1,25×'];
 
     Future<_FakeAudio> open(WidgetTester tester) async {
       final audio = _FakeAudio();
@@ -306,40 +337,36 @@ void main() {
       return audio;
     }
 
-    testWidgets('starts at Sedang and narrates at 0.9x', (tester) async {
+    testWidgets('offers three levels and starts at 1x', (tester) async {
       final audio = await open(tester);
-      expect(find.text('Sedang'), findsOneWidget);
+      for (final label in labels) {
+        expect(find.text(label), findsOneWidget);
+        expect(chosen(tester, label), label == '1×');
+      }
 
-      await tester.tap(find.text('Putar suara'));
+      await tester.tap(play);
       await tester.pump();
 
-      expect(audio.playedAt, [0.9]);
+      expect(audio.playedAt, [1.0]);
     });
 
-    testWidgets('one tap moves to the next level', (tester) async {
-      await open(tester);
-
-      for (final label in ['Pelan', 'Normal', 'Sedang']) {
-        await tester.tap(find.bySemanticsLabel(RegExp('^Kecepatan suara')));
-        await tester.pump();
-        expect(find.text(label), findsOneWidget);
-      }
-    });
-
-    testWidgets('changes the speed of narration already playing', (
+    testWidgets('a tap picks that level for narration already playing', (
       tester,
     ) async {
       final audio = await open(tester);
-      await tester.tap(find.text('Putar suara'));
+      await tester.tap(play);
       await tester.pump();
 
-      await tester.tap(find.text('Sedang'));
-      await tester.pump();
-
-      expect(audio.speed, 0.75);
+      for (final (label, rate) in [('0,75×', 0.75), ('1,25×', 1.25)]) {
+        await tester.tap(level(label));
+        await tester.pump();
+        expect(audio.speed, rate);
+        expect(chosen(tester, label), isTrue);
+        expect(chosen(tester, '1×'), isFalse);
+      }
       expect(audio.plays, 1, reason: 'not restarted');
       expect(audio.loaded, [urls[0]]);
-      expect(find.text('Jeda suara'), findsOneWidget);
+      expect(pause, findsOneWidget);
     });
 
     testWidgets('keeps the level on a page that starts by itself', (
@@ -347,7 +374,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({key: 'pelan'});
       final audio = await open(tester);
-      await tester.tap(find.text('Putar suara'));
+      await tester.tap(play);
       await tester.pump();
 
       audio.finish();
@@ -359,13 +386,13 @@ void main() {
 
     testWidgets('remembers the choice for the next story', (tester) async {
       await open(tester);
-      await tester.tap(find.text('Sedang'));
+      await tester.tap(level('1,25×'));
       await tester.pump();
 
       await tester.pumpWidget(const SizedBox.shrink());
       await open(tester);
 
-      expect(find.text('Pelan'), findsOneWidget);
+      expect(chosen(tester, '1,25×'), isTrue);
     });
 
     testWidgets('stays available with the text hidden', (tester) async {
@@ -374,7 +401,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.fullscreen_rounded));
       await tester.pump();
 
-      expect(find.text('Sedang'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
     });
 
     testWidgets('is not shown on a page without audio', (tester) async {
@@ -383,30 +410,105 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^Kecepatan suara')), findsNothing);
     });
 
-    testWidgets('is at least 44 px high', (tester) async {
+    testWidgets('each control is at least 44 px', (tester) async {
       await open(tester);
 
-      final target = tester.getSize(
-        find.ancestor(of: find.text('Sedang'), matching: find.byType(InkWell)),
-      );
-      expect(target.height, greaterThanOrEqualTo(44));
+      for (final finder in [
+        for (final label in labels) level(label),
+        find.ancestor(of: play, matching: find.byType(InkWell)),
+        find.ancestor(of: next, matching: find.byType(InkWell)),
+      ]) {
+        final size = tester.getSize(finder);
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
     });
 
-    testWidgets('fits a narrow landscape phone with 140% text', (tester) async {
-      await pump(
+    for (final size in [const Size(640, 360), const Size(844, 390)]) {
+      testWidgets('fits a $size landscape phone with 140% text', (
         tester,
-        pageAudio: urls,
-        audio: _FakeAudio(),
-        size: const Size(640, 360),
-        textScale: 1.4,
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Sedang'), findsOneWidget);
+      ) async {
+        await pump(
+          tester,
+          pageAudio: urls,
+          audio: _FakeAudio(),
+          size: size,
+          textScale: 1.4,
+        );
+        expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+        await tester.tap(find.byIcon(Icons.fullscreen_rounded));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.text('1,25×'), findsOneWidget);
+      });
+    }
+  });
+
+  group('seek bar', () {
+    const urls = ['https://x/1.mp3', 'https://x/2.mp3', 'https://x/3.mp3'];
+
+    Future<_FakeAudio> playing(WidgetTester tester) async {
+      final audio = _FakeAudio();
+      await pump(tester, pageAudio: urls, audio: audio);
+      await tester.tap(play);
       await tester.pump();
-      expect(tester.takeException(), isNull);
-      expect(find.text('Sedang'), findsOneWidget);
+      audio.durations.add(const Duration(seconds: 12));
+      audio.positions.add(const Duration(seconds: 4));
+      await tester.pump();
+      return audio;
+    }
+
+    testWidgets('shows how far the narration is', (tester) async {
+      await playing(tester);
+
+      expect(find.text('0:04'), findsOneWidget);
+      expect(find.text('0:12'), findsOneWidget);
+      expect(tester.widget<Slider>(find.byType(Slider)).value, 4000);
+    });
+
+    testWidgets('counts the time it takes at the chosen speed', (tester) async {
+      await playing(tester);
+
+      await tester.tap(level('0,75×'));
+      await tester.pump();
+
+      expect(find.text('0:05'), findsOneWidget);
+      expect(find.text('0:16'), findsOneWidget);
+    });
+
+    testWidgets('jumps to where the reader drags it', (tester) async {
+      final audio = await playing(tester);
+
+      await tester.tap(find.byType(Slider)); // the middle
+      await tester.pump();
+
+      expect(audio.seeks, hasLength(1));
+      expect(audio.seeks.single.inSeconds, inInclusiveRange(5, 7));
+      expect(audio.plays, 1);
+    });
+
+    testWidgets('going back after the end waits for play', (tester) async {
+      final audio = await playing(tester);
+      audio.finish();
+
+      await tester.tap(find.byType(Slider));
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(bloc.state.currentPageIndex, 0, reason: 'auto turn cancelled');
+      verify(() => audio.player.pause()).called(1);
+      expect(play, findsOneWidget);
+    });
+
+    testWidgets('starts empty again on the next page', (tester) async {
+      await playing(tester);
+
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+
+      expect(find.text('0:04'), findsNothing);
+      expect(find.text('0:12'), findsNothing);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
     });
   });
 }

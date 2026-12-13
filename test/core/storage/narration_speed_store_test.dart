@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('starts at Sedang when nothing has been chosen', () async {
+  test('starts at 1x when nothing has been chosen', () async {
     SharedPreferences.setMockInitialValues({});
 
-    expect(await NarrationSpeedStore.load(), NarrationSpeed.sedang);
+    expect(await NarrationSpeedStore.load(), NarrationSpeed.biasa);
   });
 
   test('gives back the level that was saved', () async {
@@ -18,24 +18,26 @@ void main() {
     }
   });
 
-  test('falls back to Sedang for a stored value it does not know', () async {
+  test('falls back to 1x for a stored value it does not know', () async {
+    // "sedang" was a level of an earlier test build.
     SharedPreferences.setMockInitialValues({
-      'dongeng_narration_speed': 'turbo',
+      'dongeng_narration_speed': 'sedang',
     });
 
-    expect(await NarrationSpeedStore.load(), NarrationSpeed.sedang);
+    expect(await NarrationSpeedStore.load(), NarrationSpeed.biasa);
   });
 
-  test('levels cycle Normal, Sedang, Pelan and back', () {
-    expect(NarrationSpeed.normal.next, NarrationSpeed.sedang);
-    expect(NarrationSpeed.sedang.next, NarrationSpeed.pelan);
-    expect(NarrationSpeed.pelan.next, NarrationSpeed.normal);
-  });
-
-  test('each level has its label and rate', () {
+  test('each level has its name, label and rate, slowest first', () {
     expect(
-      [for (final s in NarrationSpeed.values) '${s.label} ${s.rate}'],
-      ['Normal 1.0', 'Sedang 0.9', 'Pelan 0.75'],
+      [
+        for (final s in NarrationSpeed.values)
+          '${s.name} ${s.label} ${s.rate} ${s.title}',
+      ],
+      [
+        'pelan 0,75× 0.75 Pelan',
+        'biasa 1× 1.0 Biasa',
+        'cepat 1,25× 1.25 Cepat',
+      ],
     );
   });
 }
