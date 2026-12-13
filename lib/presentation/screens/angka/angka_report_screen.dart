@@ -89,6 +89,13 @@ class _AngkaReportScreenState extends State<AngkaReportScreen> {
   List<Widget> _sections(AngkaReport r, String name) {
     final weak = r.weakCounts;
     final answered = r.perCount.any((c) => c.attempts > 0);
+    // Everything that can be traced, and anything traced before it was hidden.
+    final traced = r.tracingDone.toSet();
+    final tracingNumbers = {
+      for (final n in context.read<AngkaCubit>().state.numbers)
+        if (n.traceable) n.value,
+      ...traced,
+    }.toList()..sort();
     return [
       _Card(
         child: Column(
@@ -226,7 +233,10 @@ class _AngkaReportScreenState extends State<AngkaReportScreen> {
                   ),
                 ),
                 Text(
-                  AppStrings.angkaRapiProgress(r.tracingDone.length),
+                  AppStrings.angkaRapiProgress(
+                    traced.length,
+                    tracingNumbers.length,
+                  ),
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textMedium,
                   ),
@@ -234,7 +244,7 @@ class _AngkaReportScreenState extends State<AngkaReportScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            AngkaDigitChips(done: r.tracingDone),
+            AngkaDigitChips(numbers: tracingNumbers, done: r.tracingDone),
             const SizedBox(height: 8),
             Text(
               AppStrings.angkaReportTracingNote,

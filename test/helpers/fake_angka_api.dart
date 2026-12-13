@@ -46,11 +46,21 @@ class FakeAngkaApi implements AngkaApi {
   };
   final List<int> tracingDone = [];
 
+  /// A two-digit number has no guide of its own: it is served as its digits,
+  /// as the server does.
+  bool _inParts(int v) =>
+      v >= 10 && tracing.containsKey(v ~/ 10) && tracing.containsKey(v % 10);
+
   Map<String, dynamic>? _tebalkan(int v) {
-    final strokes = tracing[v];
+    final strokes = _inParts(v) ? <Map<String, dynamic>>[] : tracing[v];
     if (strokes == null) return null;
     return {
       'strokes': strokes,
+      if (_inParts(v))
+        'parts': [
+          {'digit': v ~/ 10, 'strokes': tracing[v ~/ 10]},
+          {'digit': v % 10, 'strokes': tracing[v % 10]},
+        ],
       'tolerance': 'loose',
       'mirror_ok': true,
       'enforce_direction': false,
@@ -285,7 +295,11 @@ class FakeAngkaApi implements AngkaApi {
           {
             ...n,
             'locked': _numberLocked(n['value'] as int),
-            'tracing': tracing.containsKey(n['value']) ? {'min_age': 4} : null,
+            'tracing':
+                tracing.containsKey(n['value']) ||
+                    _inParts(n['value'] as int)
+                ? {'min_age': 4}
+                : null,
           },
       ],
       'levels': [
@@ -308,7 +322,7 @@ class FakeAngkaApi implements AngkaApi {
     if (_numberLocked(value)) throw _error('$value', 402);
     return {
       'value': value,
-      'name': names[value - 1],
+      'name': numbers.firstWhere((n) => n['value'] == value)['name'],
       'audio_url': 'https://media.test/n-$value.mp3',
       'object': object('apel'),
       'count_audio': countAudio(value),
@@ -545,7 +559,7 @@ class FakeAngkaApi implements AngkaApi {
               {'count': c, 'attempts': 0, 'first_correct_pct': null},
           ],
           'per_mode': <Map<String, dynamic>>[],
-          'tracing_done': <int>[],
+          'tracing_done': [...tracingDone],
         };
   }
 }

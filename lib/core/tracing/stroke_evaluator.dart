@@ -126,7 +126,11 @@ class StrokeAttempt {
   final List<bool> covered;
   final List<Offset> touches = [];
 
-  StrokeAttempt(this.guide, this.thresholds)
+  /// The vertical line a mirrored stroke is flipped about: the middle of the
+  /// character's own 300 grid, wherever it sits.
+  final double mirrorX;
+
+  StrokeAttempt(this.guide, this.thresholds, {this.mirrorX = kTraceGrid / 2})
     : covered = List.filled(guide.length, false);
 
   /// Starts the attempt at [p]. A touch far from both ends of the stroke is
@@ -172,7 +176,7 @@ class StrokeAttempt {
     return changed;
   }
 
-  static Offset _mirror(Offset p) => Offset(kTraceGrid - p.dx, p.dy);
+  Offset _mirror(Offset p) => Offset(2 * mirrorX - p.dx, p.dy);
 
   /// Judges the attempt when the finger lifts: against the guide, then (when
   /// allowed) ignoring direction, then against the mirrored guide.

@@ -145,7 +145,7 @@ class AppStrings {
   static const String angkaTraceTitleDefault = 'Rapi sekali!';
   static const String angkaTraceBodyDefault =
       'Angka {n} sudah kamu tebalkan sendiri. Besok coba angka {next}, ya.';
-  static String angkaRapiProgress(int n) => '$n dari 10 rapi';
+  static String angkaRapiProgress(int n, int total) => '$n dari $total rapi';
   static const String angkaTebalkanCardTitle = 'Tebalkan angka';
   static const String angkaTebalkanAgeNote =
       'Tebalkan muncul mulai usia 4 tahun, karena jari anak 3 tahun biasanya belum siap menulis. Bisa diubah di Pengaturan Angka.';

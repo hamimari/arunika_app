@@ -5,7 +5,7 @@ import 'package:equatable/equatable.dart';
 int _int(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
 /// A Kenal Angka tile (`GET /learn/angka/manifest`). [tracingMinAge] is
-/// set when the number can be traced (10 as 1 then 0).
+/// set when the number can be traced (a two-digit one from its digits).
 class AngkaManifestNumber extends Equatable {
   final int value;
   final String name;

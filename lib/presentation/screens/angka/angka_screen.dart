@@ -873,7 +873,7 @@ class AngkaAgeGroupCard extends StatelessWidget {
   }
 }
 
-/// "Tebalkan angka · n dari 10 rapi", with when the tab shows.
+/// "Tebalkan angka · n dari N rapi", with when the tab shows.
 class _TebalkanProgress extends StatelessWidget {
   final AngkaState state;
 
@@ -881,10 +881,8 @@ class _TebalkanProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = [
-      for (var d = 0; d <= 9; d++)
-        if (state.traced(d)) d,
-    ].length;
+    final traceable = state.numbers.where((n) => n.traceable).toList();
+    final done = traceable.where((n) => state.traced(n.value)).length;
     return Container(
       key: const ValueKey('angka-tebalkan-progress'),
       padding: const EdgeInsets.all(12),
@@ -906,7 +904,7 @@ class _TebalkanProgress extends StatelessWidget {
                 ),
               ),
               Text(
-                AppStrings.angkaRapiProgress(done),
+                AppStrings.angkaRapiProgress(done, traceable.length),
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textMedium,
                 ),
@@ -917,7 +915,7 @@ class _TebalkanProgress extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: done / 10,
+              value: done / traceable.length,
               minHeight: 6,
               color: AngkaColors.blue,
               backgroundColor: AngkaColors.track,

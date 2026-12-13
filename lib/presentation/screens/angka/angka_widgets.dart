@@ -708,13 +708,19 @@ class _LayoutGlyph extends CustomPainter {
       old.layout != layout || old.color != color;
 }
 
-/// Digits 0–9 as chips: traced ones in blue ("sudah rapi"), [current]
-/// outlined. Tracing is never scored, so there's no "wrong" state.
+/// Numbers as chips: traced ones in blue ("sudah rapi"), [current] outlined.
+/// Tracing is never scored, so there's no "wrong" state.
 class AngkaDigitChips extends StatelessWidget {
+  final List<int> numbers;
   final List<int> done;
   final int? current;
 
-  const AngkaDigitChips({super.key, required this.done, this.current});
+  const AngkaDigitChips({
+    super.key,
+    required this.numbers,
+    required this.done,
+    this.current,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -722,7 +728,7 @@ class AngkaDigitChips extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        for (var d = 0; d <= 9; d++)
+        for (final d in numbers)
           Semantics(
             label:
                 'Angka $d${d == current
@@ -749,15 +755,19 @@ class AngkaDigitChips extends StatelessWidget {
                     ? null
                     : Border.all(color: const Color(0xFFEFE8E0)),
               ),
-              child: Text(
-                '$d',
-                style: AppTextStyles.subheading.copyWith(
-                  color: d == current
-                      ? AppColors.ctaRust
-                      : done.contains(d)
-                      ? AngkaColors.blue
-                      : const Color(0xFFB5ADA5),
-                  fontWeight: FontWeight.w700,
+              // Two digits at large text shrink to stay inside the chip.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$d',
+                  style: AppTextStyles.subheading.copyWith(
+                    color: d == current
+                        ? AppColors.ctaRust
+                        : done.contains(d)
+                        ? AngkaColors.blue
+                        : const Color(0xFFB5ADA5),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

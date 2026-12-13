@@ -20,7 +20,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// "Angka 7": the numeral (with "Dengar bunyi") and Tebalkan, tracing the
 /// digit — never scored, mirror writing accepted, direction guided rather
-/// than marked wrong. 10 is traced as 1, then 0. When the digit can't be
+/// than marked wrong. A two-digit number shows its digits side by side, traced
+/// in order. When the digit can't be
 /// traced (no guide, or tracing is off for this child) a note says why.
 class AngkaNumberScreen extends StatefulWidget {
   final int value;
@@ -107,10 +108,12 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
       enforceDirection: t.enforceDirection,
     );
     if (t.parts.length == 2) {
-      return LetterTraceSession(
-        upper: guide(t.parts[0].$2),
-        lower: guide(t.parts[1].$2),
-        lowerRequired: true,
+      final first = guide(t.parts[0].$2);
+      final second = guide(t.parts[1].$2);
+      if (first.isEmpty || second.isEmpty) return null;
+      return LetterTraceSession.sideBySide(
+        first: first,
+        second: second,
         thresholds: thresholds,
       );
     }
@@ -174,12 +177,7 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
   void _finished() {
     final card = _card!;
     final t = card.tebalkan!;
-    final digits = t.parts.isEmpty
-        ? [card.value]
-        : [for (final p in t.parts) p.$1];
-    for (final d in digits) {
-      unawaited(_cubit.completeTracing(d));
-    }
+    unawaited(_cubit.completeTracing(card.value));
     _setHint(AppStrings.angkaTraceDone(card.value));
     final next = _neighbour(1);
     final body = (t.body.isEmpty ? AppStrings.angkaTraceBodyDefault : t.body)
@@ -388,10 +386,6 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
 
   Widget _tracing(AngkaNumberCard card) {
     final session = _session!;
-    final t = card.tebalkan!;
-    final current = t.parts.length == 2
-        ? t.parts[session.currentCase == LetterCase.upper ? 0 : 1].$1
-        : card.value;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -402,7 +396,7 @@ class _AngkaNumberScreenState extends State<AngkaNumberScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AppStrings.angkaTraceTitle(current),
+            AppStrings.angkaTraceTitle(card.value),
             style: AppTextStyles.heading.copyWith(fontSize: 18),
           ),
           Text(
