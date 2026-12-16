@@ -7,7 +7,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arunika_app/features/report/bloc/learning_report_cubit.dart';
 import 'package:arunika_app/features/report/ui/tumbuh_screen.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:arunika_app/constants/app_colors.dart';
 import 'package:arunika_app/constants/app_strings.dart';
 import 'package:arunika_app/constants/app_text_styles.dart';

@@ -91,7 +91,6 @@ dependencies:
   archive: ^4.7.1
   connectivity_plus: ^7.3.2
   crypto: ^3.0.8
-  flutter_svg: ^2.0.0
   flutter_tts: ^4.0.0
   xml: ^7.0.1
 dev_dependencies:
