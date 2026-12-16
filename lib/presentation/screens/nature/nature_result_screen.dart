@@ -59,7 +59,7 @@ class _NatureResultScreenState extends State<NatureResultScreen> {
   /// the app says "sungguhan!": the child met in the wild something they have
   /// on a card. There is no price and no buy button here, whether or not the
   /// family owns that card.
-  String? _celebration(NatureSaveResult result) {
+  String _celebration(NatureSaveResult result) {
     final card = result.cardMatch;
     if (card != null && card.newFind) {
       return 'Kamu menemukan ${card.title} sungguhan!';
