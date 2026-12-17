@@ -17,7 +17,14 @@ class MomentMapState extends Equatable {
   final int total;
   final int rev;
 
-  const MomentMapState({this.loaded = false, this.child, this.map, this.theme, this.total = 0, this.rev = 0});
+  const MomentMapState({
+    this.loaded = false,
+    this.child,
+    this.map,
+    this.theme,
+    this.total = 0,
+    this.rev = 0,
+  });
 
   @override
   List<Object?> get props => [loaded, child?.id, map?.year, total, rev];
@@ -55,7 +62,10 @@ class MomentMapCubit extends Cubit<MomentMapState> {
     final child = state.child;
     if (child == null) return;
     try {
-      await repo.setKv(hiddenKey(child.id), jsonEncode(await hiddenEvents(child.id)));
+      await repo.setKv(
+        hiddenKey(child.id),
+        jsonEncode(await hiddenEvents(child.id)),
+      );
     } catch (_) {
       return;
     }
@@ -84,9 +94,12 @@ class MomentMapCubit extends Cubit<MomentMapState> {
         today: _now(),
         year: _year,
         moments: moments,
+        letters: await repo.letters(child.id),
         media: media,
         events: c.events,
-        hiddenEvents: {if (hidden != null) ...(jsonDecode(hidden) as List).cast<String>()},
+        hiddenEvents: {
+          if (hidden != null) ...(jsonDecode(hidden) as List).cast<String>(),
+        },
       );
       if (isClosed) return;
       emit(
@@ -100,7 +113,12 @@ class MomentMapCubit extends Cubit<MomentMapState> {
         ),
       );
     } catch (e, st) {
-      AppLogger.error('Momen map load failed', name: 'Momen', error: e, stackTrace: st);
+      AppLogger.error(
+        'Momen map load failed',
+        name: 'Momen',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 

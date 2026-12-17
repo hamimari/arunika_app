@@ -18,7 +18,7 @@ Future<void> wipeMomenData() async {
     await locator<MomenKeyring>().wipe();
     await locator<DriveAuth>().disconnect();
     final prefs = await SharedPreferences.getInstance();
-    for (final k in ['momen_content_v1', 'momen_events_queue', 'momen_wifi_only', 'momen_drive_email', 'momen_view']) {
+    for (final k in ['momen_content_v1', 'momen_events_queue', 'momen_wifi_only', 'momen_drive_email']) {
       await prefs.remove(k);
     }
   } catch (e) {

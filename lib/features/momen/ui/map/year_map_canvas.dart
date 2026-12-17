@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:arunika_app/features/momen/data/momen_age.dart';
 import 'package:arunika_app/features/momen/data/momen_content.dart';
 import 'package:arunika_app/features/momen/data/momen_models.dart';
 import 'package:arunika_app/features/momen/data/momen_year_map.dart';
@@ -62,9 +63,15 @@ abstract final class MapLayout {
 /// Splits a long name at the space nearest its middle.
 String twoLines(String name) {
   if (name.length <= 12) return name;
-  final spaces = [for (var i = 0; i < name.length; i++) if (name[i] == ' ') i];
+  final spaces = [
+    for (var i = 0; i < name.length; i++)
+      if (name[i] == ' ') i,
+  ];
   if (spaces.isEmpty) return name;
-  spaces.sort((a, b) => (a - name.length / 2).abs().compareTo((b - name.length / 2).abs()));
+  spaces.sort(
+    (a, b) =>
+        (a - name.length / 2).abs().compareTo((b - name.length / 2).abs()),
+  );
   return name.replaceRange(spaces.first, spaces.first + 1, '\n');
 }
 
@@ -85,7 +92,8 @@ class _PathPainter extends CustomPainter {
     final full = MapLayout.path();
     canvas.drawPath(full, _stroke(theme.pathEdge, 40));
     canvas.drawPath(full, _stroke(theme.path, 32));
-    if (done > 0) canvas.drawPath(MapLayout.path(done), _stroke(theme.pathDone, 32));
+    if (done > 0)
+      canvas.drawPath(MapLayout.path(done), _stroke(theme.pathDone, 32));
     final dash = _stroke(Colors.white, 3);
     for (final m in full.computeMetrics()) {
       for (var at = 0.0; at < m.length; at += 12) {
@@ -95,7 +103,8 @@ class _PathPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PathPainter old) => old.theme != theme || old.done != done;
+  bool shouldRepaint(_PathPainter old) =>
+      old.theme != theme || old.done != done;
 }
 
 /// One year of age drawn as a path (PRD R9.2 to R9.9).
@@ -106,12 +115,16 @@ class YearMapCanvas extends StatefulWidget {
   final MapArtBuilder art;
   final ValueChanged<int> onStop;
 
+  /// Opens Surat untuk anak: from the post box and from an envelope.
+  final VoidCallback? onLetters;
+
   const YearMapCanvas({
     super.key,
     required this.map,
     required this.theme,
     required this.childName,
     required this.onStop,
+    this.onLetters,
     this.art = mapArt,
   });
 
@@ -119,8 +132,12 @@ class YearMapCanvas extends StatefulWidget {
   State<YearMapCanvas> createState() => _YearMapCanvasState();
 }
 
-class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProviderStateMixin {
-  late final AnimationController _motion = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+class _YearMapCanvasState extends State<YearMapCanvas>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  );
 
   @override
   void didChangeDependencies() {
@@ -141,16 +158,32 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
   }
 
   /// A wave that completes [times] cycles per controller run.
-  double _wave(int times, [double phase = 0]) => math.sin((_motion.value * times + phase) * 2 * math.pi);
+  double _wave(int times, [double phase = 0]) =>
+      math.sin((_motion.value * times + phase) * 2 * math.pi);
 
-  Widget _moving(Rect r, Offset Function() offset, Widget child) => Positioned.fromRect(
-    rect: r,
-    child: AnimatedBuilder(
-      animation: _motion,
-      builder: (_, c) => Transform.translate(offset: offset(), child: c),
-      child: child,
-    ),
-  );
+  Widget _moving(Rect r, Offset Function() offset, Widget child) =>
+      Positioned.fromRect(
+        rect: r,
+        child: AnimatedBuilder(
+          animation: _motion,
+          builder: (_, c) => Transform.translate(offset: offset(), child: c),
+          child: child,
+        ),
+      );
+
+  /// A full-canvas art layer that sways as a whole. An empty address is a
+  /// theme without that layer.
+  Widget _layer(String url, Offset Function() offset) => url.isEmpty
+      ? const SizedBox.shrink()
+      : Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _motion,
+            builder: (_, c) => Transform.translate(offset: offset(), child: c),
+            child: RepaintBoundary(
+              child: IgnorePointer(child: widget.art(url, 390, 1640)),
+            ),
+          ),
+        );
 
   String get _title {
     final name = widget.childName;
@@ -166,8 +199,11 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
     final map = widget.map;
     final theme = widget.theme;
     final current = map.current;
-    final done = current?.index ?? (map.stops.last.state == StopState.past ? 12 : 0);
-    Widget art(String url, double w, double h) => IgnorePointer(child: widget.art(url, w, h));
+    final done =
+        current?.index ?? (map.stops.last.state == StopState.past ? 12 : 0);
+    Widget art(String url, double w, double h) => url.isEmpty
+        ? const SizedBox.shrink()
+        : IgnorePointer(child: widget.art(url, w, h));
 
     return FittedBox(
       fit: BoxFit.fitWidth,
@@ -178,16 +214,40 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
           child: Stack(
             clipBehavior: Clip.hardEdge,
             children: [
-              Positioned.fill(child: RepaintBoundary(child: art(theme.sceneryUrl, 390, 1640))),
-              _moving(const Rect.fromLTWH(42, 35, 56, 39), () => Offset(9 + 9 * _wave(1), 0), art(theme.cloudUrl, 56, 39)),
-              _moving(const Rect.fromLTWH(207, 77, 45, 31), () => Offset(9 + 9 * _wave(1, 0.4), 0), art(theme.cloudUrl, 45, 31)),
-              Positioned.fill(child: CustomPaint(painter: _PathPainter(theme, done))),
-              _moving(const Rect.fromLTWH(110, 130, 192, 60), () => Offset(0, -5 + 5 * _wave(3)), art(theme.balloonsUrl, 192, 60)),
-              Positioned.fromRect(rect: const Rect.fromLTWH(163, 128, 64, 72), child: art(theme.landmarkUrl, 64, 72)),
-              Positioned(top: 204, left: 0, right: 0, child: Center(child: _label(theme.landmarkLabel, ink: const Color(0xFF9B2F55)))),
-              _moving(const Rect.fromLTWH(237, 320, 26, 20), () => Offset(0, 3 * _wave(7)), art(theme.butterflyUrl, 26, 20)),
-              Positioned(left: 16, top: 16, child: _label(_title, ink: const Color(0xFF3F7A1F), size: 14)),
+              Positioned.fill(
+                child: RepaintBoundary(child: art(theme.sceneryUrl, 390, 1640)),
+              ),
+              _layer(theme.cloudUrl, () => Offset(9 + 9 * _wave(1), 0)),
+              _layer(theme.butterflyUrl, () => Offset(0, 3 * _wave(3))),
+              Positioned.fill(
+                child: CustomPaint(painter: _PathPainter(theme, done)),
+              ),
+              _layer(theme.balloonsUrl, () => Offset(0, -5 + 5 * _wave(3))),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: art(theme.landmarkUrl, 390, 1640),
+                ),
+              ),
+              Positioned(
+                top: theme.labelY,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _label(
+                    theme.landmarkLabel,
+                    ink: theme.ink,
+                    bg: theme.chip,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                top: 16,
+                child: _label(_title, ink: theme.ink, bg: theme.chip, size: 14),
+              ),
+              _postBox(map.sealedLetters),
               for (final s in map.stops) ..._flags(s),
+              for (final s in map.stops) ..._letters(s),
               for (final s in map.stops) ..._pin(s),
               for (final s in map.stops) _stone(s),
               if (current != null) ..._avatar(current),
@@ -198,10 +258,21 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
     );
   }
 
-  Widget _label(String text, {required Color ink, Color bg = Colors.white, double size = 11}) => Container(
+  Widget _label(
+    String text, {
+    required Color ink,
+    Color bg = Colors.white,
+    double size = 11,
+  }) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-    child: Text(text, style: reportText(size, color: ink, weight: FontWeight.w700)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: reportText(size, color: ink, weight: FontWeight.w700),
+    ),
   );
 
   Widget _stone(MapStop s) {
@@ -244,7 +315,9 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                       height: d + 20 * t,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: MomenColors.brand.withValues(alpha: 0.35 * (1 - t)),
+                        color: MomenColors.brand.withValues(
+                          alpha: 0.35 * (1 - t),
+                        ),
                       ),
                     );
                   },
@@ -260,12 +333,25 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                       : now
                       ? MomenColors.brand
                       : const Color(0xFFE8742F),
-                  border: future ? Border.all(color: const Color(0xFFD7CFC4), width: 2) : null,
-                  boxShadow: future ? null : const [BoxShadow(color: Color(0xFFB04A12), offset: Offset(0, 3))],
+                  border: future
+                      ? Border.all(color: const Color(0xFFD7CFC4), width: 2)
+                      : null,
+                  boxShadow: future
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: Color(0xFFB04A12),
+                            offset: Offset(0, 3),
+                          ),
+                        ],
                 ),
                 child: Text(
                   text,
-                  style: reportText(s.index == 0 ? 11 : 14, color: future ? const Color(0xFF857A70) : Colors.white, weight: FontWeight.w700),
+                  style: reportText(
+                    s.index == 0 ? 11 : 14,
+                    color: future ? const Color(0xFF857A70) : Colors.white,
+                    weight: FontWeight.w700,
+                  ),
                 ),
               ),
               if (future)
@@ -275,7 +361,11 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                   child: CircleAvatar(
                     radius: 9,
                     backgroundColor: Colors.white,
-                    child: Icon(Icons.photo_camera_outlined, size: 12, color: Color(0xFF9A8E83)),
+                    child: Icon(
+                      Icons.photo_camera_outlined,
+                      size: 12,
+                      color: Color(0xFF9A8E83),
+                    ),
                   ),
                 ),
             ],
@@ -298,14 +388,81 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
           child: ExcludeSemantics(
             child: GestureDetector(
               onTap: () => widget.onStop(s.index),
-              child: Center(child: _label('+ Tambah foto', ink: const Color(0xFF9A4410))),
+              child: Center(
+                child: _label('+ Tambah foto', ink: const Color(0xFF9A4410)),
+              ),
             ),
           ),
         ),
       ];
     }
     final cover = s.cover!;
-    final title = cover.moment.tag == MomentTag.bulanan ? 'Foto bln ${s.months}' : cover.moment.body?.title ?? '';
+    final title = cover.moment.tag == MomentTag.bulanan
+        ? 'Foto bln ${s.months}'
+        : cover.moment.body?.title ?? '';
+    // A moment with no photo, such as a measurement, is a folded note, so it is
+    // never reachable only from the list (PRD R9.4).
+    if (cover.photo == null && !cover.locked) {
+      return [
+        Positioned(
+          left: x - 31,
+          top: at.dy - 30,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              key: ValueKey('note-pin-${s.index}'),
+              onTap: () => widget.onStop(s.index),
+              child: Transform.rotate(
+                angle: (s.index.isEven ? -4 : 4) * math.pi / 180,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    CustomPaint(
+                      size: const Size(62, 50),
+                      painter: const _NotePainter(),
+                      child: SizedBox(
+                        width: 62,
+                        height: 50,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 5, 4, 0),
+                          child: Text(
+                            cover.moment.tag == MomentTag.ukur
+                                ? 'Ukur'
+                                : 'Catatan',
+                            style: reportText(
+                              9.5,
+                              color: const Color(0xFF8A6400),
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (s.entries.length > 1)
+                      Positioned(
+                        key: ValueKey('pin-count-${s.index}'),
+                        right: -8,
+                        top: -8,
+                        child: CircleAvatar(
+                          radius: 10,
+                          backgroundColor: const Color(0xFF231F1C),
+                          child: Text(
+                            '${s.entries.length}',
+                            style: reportText(
+                              10,
+                              color: Colors.white,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
     return [
       Positioned(
         left: x - 33,
@@ -324,13 +481,29 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(6),
-                      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 3))],
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        PinPhoto(photo: cover.photo, locked: s.onlyLocked, width: 58, height: 48),
-                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: reportText(10, weight: FontWeight.w700)),
+                        PinPhoto(
+                          photo: cover.photo,
+                          locked: s.onlyLocked,
+                          width: 58,
+                          height: 48,
+                        ),
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: reportText(10, weight: FontWeight.w700),
+                        ),
                       ],
                     ),
                   ),
@@ -342,9 +515,167 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                       child: CircleAvatar(
                         radius: 10,
                         backgroundColor: const Color(0xFF231F1C),
-                        child: Text('${s.entries.length}', style: reportText(10, color: Colors.white, weight: FontWeight.w700)),
+                        child: Text(
+                          '${s.entries.length}',
+                          style: reportText(
+                            10,
+                            color: Colors.white,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// The post box: the number of sealed letters on it (PRD R9.11).
+  Widget _postBox(int sealed) => Positioned(
+    left: 22,
+    top: 1372,
+    width: 60,
+    height: 80,
+    child: Semantics(
+      button: true,
+      label: sealed == 0
+          ? 'Surat untuk anak'
+          : 'Surat untuk anak, $sealed tersegel',
+      excludeSemantics: true,
+      onTap: widget.onLetters,
+      child: GestureDetector(
+        key: const ValueKey('post-box'),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onLetters,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 25.5,
+              top: 50,
+              width: 5,
+              height: 26,
+              child: const ColoredBox(color: Color(0xFF8C6B4F)),
+            ),
+            Positioned(
+              left: 13,
+              top: 24,
+              width: 30,
+              height: 28,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC0392B),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                alignment: Alignment.bottomCenter,
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Container(
+                  width: 16,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3D1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+            if (sealed > 0)
+              Positioned(
+                key: const ValueKey('post-box-count'),
+                left: 35,
+                top: 7,
+                child: CircleAvatar(
+                  radius: 11,
+                  backgroundColor: const Color(0xFF231F1C),
+                  child: Text(
+                    '$sealed',
+                    style: reportText(
+                      12,
+                      color: Colors.white,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// A sealed envelope on the month a letter opens, a faded open one on the
+  /// month it opened. Only the open date is used (PRD R9.11).
+  List<Widget> _letters(MapStop s) {
+    if (s.letters.isEmpty) return const [];
+    final at = MapLayout.stops[s.index];
+    final side = MapLayout.pinSide(s.index);
+    final hasPin = s.entries.isNotEmpty || s.state == StopState.past;
+    // Where the pin would be, or under the stone when the pin is taken.
+    final cx = hasPin ? at.dx : at.dx + 51 * side;
+    final cy = hasPin ? at.dy + 44 : at.dy - 16;
+    final first = s.letters.first;
+    final sealed = s.letters.any((l) => l.sealed);
+    final label = sealed
+        ? 'Buka ${MomenAge.dateLabel(first.openOn)}'
+        : 'Dibuka ${MomenAge.dayMonth(first.openOn)}';
+    return [
+      Positioned(
+        left: cx - 55,
+        top: cy - 15,
+        width: 110,
+        child: Semantics(
+          button: true,
+          label: sealed
+              ? 'Surat tersegel, $label'
+              : 'Surat sudah dibuka, $label',
+          excludeSemantics: true,
+          onTap: widget.onLetters,
+          child: GestureDetector(
+            key: ValueKey('letter-${s.index}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onLetters,
+            child: Opacity(
+              opacity: sealed ? 1 : 0.55,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      CustomPaint(
+                        size: const Size(42, 30),
+                        painter: _EnvelopePainter(open: !sealed),
+                      ),
+                      if (s.letters.length > 1)
+                        Positioned(
+                          right: -8,
+                          top: -8,
+                          child: CircleAvatar(
+                            radius: 9,
+                            backgroundColor: const Color(0xFF231F1C),
+                            child: Text(
+                              '${s.letters.length}',
+                              style: reportText(
+                                10,
+                                color: Colors.white,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  _label(
+                    label,
+                    ink: const Color(0xFF8A4A10),
+                    bg: const Color(0xFFFFF3D1),
+                    size: 10.5,
+                  ),
                 ],
               ),
             ),
@@ -377,15 +708,25 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
               children: [
                 const Icon(Icons.flag, size: 24, color: Color(0xFFE8742F)),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF3D1), borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3D1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                   // Shrinks rather than break a long word in two.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       twoLines(s.flags[i]),
                       textAlign: TextAlign.center,
-                      style: reportText(10, color: const Color(0xFF8A6400), weight: FontWeight.w700),
+                      style: reportText(
+                        10,
+                        color: const Color(0xFF8A6400),
+                        weight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -413,7 +754,14 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
                 child: CircleAvatar(
                   radius: 16,
                   backgroundColor: const Color(0xFFF8DCCB),
-                  child: Text(name.isEmpty ? '' : name[0].toUpperCase(), style: reportText(14, color: const Color(0xFF9A4410), weight: FontWeight.w700)),
+                  child: Text(
+                    name.isEmpty ? '' : name[0].toUpperCase(),
+                    style: reportText(
+                      14,
+                      color: const Color(0xFF9A4410),
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
               const Icon(Icons.arrow_drop_down, color: Colors.white, size: 8),
@@ -425,10 +773,98 @@ class _YearMapCanvasState extends State<YearMapCanvas> with SingleTickerProvider
         left: right ? at.dx + 26 : null,
         right: right ? null : MapLayout.size.width - at.dx + 26,
         top: at.dy - 66,
-        child: _label('$name di sini · ${s.months} bulan', ink: Colors.white, bg: const Color(0xFF231F1C), size: 12),
+        child: _label(
+          '$name di sini · ${s.months} bulan',
+          ink: Colors.white,
+          bg: const Color(0xFF231F1C),
+          size: 12,
+        ),
       ),
     ];
   }
+}
+
+class _NotePainter extends CustomPainter {
+  const _NotePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = Path()
+      ..moveTo(0, 5)
+      ..arcToPoint(const Offset(5, 0), radius: const Radius.circular(5))
+      ..lineTo(50, 0)
+      ..lineTo(62, 12)
+      ..lineTo(62, 45)
+      ..arcToPoint(const Offset(57, 50), radius: const Radius.circular(5))
+      ..lineTo(5, 50)
+      ..arcToPoint(const Offset(0, 45), radius: const Radius.circular(5))
+      ..close();
+    canvas.drawShadow(body, const Color(0x33000000), 3, false);
+    canvas.drawPath(body, Paint()..color = const Color(0xFFFFF8E8));
+    canvas.drawPath(
+      body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = const Color(0xFFEBD9B4),
+    );
+    final line = Paint()..color = const Color(0xFFD9C9A6);
+    for (var i = 0; i < 3; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(8, 20 + 8.0 * i, 34 - 6.0 * i, 3),
+          const Radius.circular(1.5),
+        ),
+        line,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NotePainter old) => false;
+}
+
+class _EnvelopePainter extends CustomPainter {
+  final bool open;
+  const _EnvelopePainter({required this.open});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(5),
+    );
+    canvas.drawShadow(Path()..addRRect(r), const Color(0x33000000), 2, false);
+    canvas.drawRRect(r, Paint()..color = const Color(0xFFFBE9D2));
+    canvas.drawRRect(
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFFF3C99A),
+    );
+    final flap = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, open ? 4 : 15)
+      ..lineTo(size.width, 0)
+      ..close();
+    canvas.drawPath(flap, Paint()..color = const Color(0xFFF3C99A));
+    if (!open) {
+      canvas.drawCircle(
+        Offset(size.width / 2, 15),
+        7,
+        Paint()..color = const Color(0xFFC0392B),
+      );
+      canvas.drawCircle(
+        Offset(size.width / 2, 15),
+        3.2,
+        Paint()..color = const Color(0xFFE05B4A),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EnvelopePainter old) => old.open != open;
 }
 
 /// A moment's thumbnail, a padlock, or a soft placeholder. A locked photo is
@@ -438,7 +874,13 @@ class PinPhoto extends StatelessWidget {
   final bool locked;
   final double width;
   final double height;
-  const PinPhoto({super.key, required this.photo, required this.locked, required this.width, required this.height});
+  const PinPhoto({
+    super.key,
+    required this.photo,
+    required this.locked,
+    required this.width,
+    required this.height,
+  });
 
   @override
   Widget build(BuildContext context) {

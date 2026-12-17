@@ -1,4 +1,5 @@
 import 'package:arunika_app/features/momen/data/momen_age.dart';
+import 'package:arunika_app/features/momen/data/momen_models.dart';
 import 'package:arunika_app/features/momen/data/momen_year_map.dart';
 import 'package:arunika_app/features/momen/ui/map/year_map_canvas.dart';
 import 'package:arunika_app/features/momen/ui/momen_widgets.dart';
@@ -32,7 +33,9 @@ class MonthSheet extends StatelessWidget {
   String get _range {
     final s = stop.start;
     final e = stop.end;
-    final from = s.year == e.year ? MomenAge.dayMonth(s) : MomenAge.dateLabel(s);
+    final from = s.year == e.year
+        ? MomenAge.dayMonth(s)
+        : MomenAge.dateLabel(s);
     return '$from – ${MomenAge.dateLabel(e)}';
   }
 
@@ -44,8 +47,14 @@ class MonthSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(stop.months == 0 ? 'Bulan pertama' : 'Usia ${stop.months} bulan', style: reportText(18, weight: FontWeight.w700)),
-          Text('$_range · ${stop.entries.length} momen', style: reportText(12, color: ReportColors.muted)),
+          Text(
+            stop.months == 0 ? 'Bulan pertama' : 'Usia ${stop.months} bulan',
+            style: reportText(18, weight: FontWeight.w700),
+          ),
+          Text(
+            '$_range · ${stop.entries.length} momen',
+            style: reportText(12, color: ReportColors.muted),
+          ),
           if (stop.entries.isNotEmpty) ...[
             const SizedBox(height: 14),
             SizedBox(
@@ -70,9 +79,25 @@ class MonthSheet extends StatelessWidget {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(14),
-                              child: PinPhoto(photo: e.photo, locked: e.locked, width: 110, height: 90),
+                              child: e.photo == null && !e.locked
+                                  ? _NoteTile(
+                                      label: e.moment.tag == MomentTag.ukur
+                                          ? 'Ukur'
+                                          : 'Catatan',
+                                    )
+                                  : PinPhoto(
+                                      photo: e.photo,
+                                      locked: e.locked,
+                                      width: 110,
+                                      height: 90,
+                                    ),
                             ),
-                            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: reportText(12, weight: FontWeight.w600)),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: reportText(12, weight: FontWeight.w600),
+                            ),
                           ],
                         ),
                       ),
@@ -92,7 +117,14 @@ class MonthSheet extends StatelessWidget {
                 if (onChart != null)
                   TextButton(
                     onPressed: onChart,
-                    child: Text('Grafik', style: reportText(13, color: ReportColors.link, weight: FontWeight.w700)),
+                    child: Text(
+                      'Grafik',
+                      style: reportText(
+                        13,
+                        color: ReportColors.link,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -103,11 +135,60 @@ class MonthSheet extends StatelessWidget {
             MomenButton(
               'Tambah momen di bulan ini',
               icon: Icons.add,
-              onTap: () => onAdd(stop.state == StopState.now ? MomenAge.day(today) : stop.start),
+              onTap: () => onAdd(
+                stop.state == StopState.now ? MomenAge.day(today) : stop.start,
+              ),
             ),
           ],
         ],
       ),
+    ),
+  );
+}
+
+/// A moment with no photo: a note, or a measurement saved from Pertumbuhan.
+class _NoteTile extends StatelessWidget {
+  final String label;
+  const _NoteTile({required this.label});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 110,
+    height: 90,
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF8E8),
+      border: Border.all(color: const Color(0xFFEBD9B4)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Stack(
+      children: [
+        const Center(
+          child: Icon(
+            Icons.sticky_note_2_outlined,
+            size: 28,
+            color: Color(0xFF8A6400),
+          ),
+        ),
+        Positioned(
+          left: 6,
+          bottom: 6,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              label,
+              style: reportText(
+                10,
+                color: const Color(0xFF8A6400),
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

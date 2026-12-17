@@ -13,7 +13,17 @@ class MapMoment {
   bool get locked => moment.body?.locked ?? false;
 
   /// The photo a pin may show: none for a locked moment.
-  MomentMedia? get photo => locked ? null : media.where((x) => x.kind == 'photo').firstOrNull;
+  MomentMedia? get photo =>
+      locked ? null : media.where((x) => x.kind == 'photo').firstOrNull;
+}
+
+/// A letter on the map: sealed until [openOn], then a faded open envelope on
+/// the month it opened (PRD R9.11). Nothing else of the letter is read.
+class MapLetter {
+  final String id;
+  final DateTime openOn;
+  final bool sealed;
+  const MapLetter(this.id, this.openOn, {required this.sealed});
 }
 
 /// One stone of the path: a month of age.
@@ -31,6 +41,9 @@ class MapStop {
   final List<MapMoment> entries;
   final List<String> flags;
 
+  /// Letters that open (or opened) in this month.
+  final List<MapLetter> letters;
+
   const MapStop({
     required this.index,
     required this.months,
@@ -39,6 +52,7 @@ class MapStop {
     required this.state,
     this.entries = const [],
     this.flags = const [],
+    this.letters = const [],
   });
 
   bool get onlyLocked => entries.isNotEmpty && entries.every((e) => e.locked);
@@ -47,7 +61,9 @@ class MapStop {
   /// photo, else the earliest unlocked one.
   MapMoment? get cover {
     final open = entries.where((e) => !e.locked);
-    return open.where((e) => e.moment.tag == MomentTag.bulanan && e.photo != null).firstOrNull ??
+    return open
+            .where((e) => e.moment.tag == MomentTag.bulanan && e.photo != null)
+            .firstOrNull ??
         open.where((e) => e.photo != null).firstOrNull ??
         open.firstOrNull ??
         entries.firstOrNull;
@@ -65,9 +81,26 @@ class YearMap {
   final int year;
   final int maxYear;
   final List<MapStop> stops;
-  const YearMap(this.year, this.maxYear, this.stops);
 
-  MapStop? get current => stops.where((s) => s.state == StopState.now).firstOrNull;
+  /// Letters still sealed, in every year: the number on the post box.
+  final int sealedLetters;
+
+  /// Letters already opened, in every year.
+  final int openedLetters;
+  const YearMap(
+    this.year,
+    this.maxYear,
+    this.stops, {
+    this.sealedLetters = 0,
+    this.openedLetters = 0,
+  });
+
+  /// Past the last year there is no map and Momen shows the list (PRD R9.12).
+  static bool beyondMaps(DateTime birth, DateTime today) =>
+      MomenAge.of(birth, today).months ~/ stones >= lastYear;
+
+  MapStop? get current =>
+      stops.where((s) => s.state == StopState.now).firstOrNull;
 
   /// [year] defaults to the child's current year and is clamped to the years
   /// the child has lived.
@@ -76,6 +109,7 @@ class YearMap {
     required DateTime today,
     int? year,
     List<Moment> moments = const [],
+    List<Moment> letters = const [],
     Map<String, List<MomentMedia>> media = const {},
     List<MomenEventDef> events = const [],
     Set<String> hiddenEvents = const {},
@@ -86,30 +120,57 @@ class YearMap {
     final first = (y - 1) * stones;
 
     final byMonth = <int, List<MapMoment>>{};
-    final sorted = [...moments]..sort((a, b) => a.momentDate.compareTo(b.momentDate));
+    final sorted = [...moments]
+      ..sort((a, b) => a.momentDate.compareTo(b.momentDate));
     for (final m in sorted) {
-      byMonth.putIfAbsent(MomenAge.of(birth, m.momentDate).months, () => []).add(MapMoment(m, media[m.id] ?? const []));
+      byMonth
+          .putIfAbsent(MomenAge.of(birth, m.momentDate).months, () => [])
+          .add(MapMoment(m, media[m.id] ?? const []));
     }
 
     final b = MomenAge.day(birth);
-    return YearMap(y, maxYear, [
-      for (var i = 0; i < stones; i++)
-        MapStop(
-          index: i,
-          months: first + i,
-          start: MomenAge.anniversary(b, first + i),
-          end: MomenAge.anniversary(b, first + i + 1).subtract(const Duration(days: 1)),
-          state: first + i < age
-              ? StopState.past
-              : first + i == age
-              ? StopState.now
-              : StopState.future,
-          entries: byMonth[first + i] ?? const [],
-          flags: [
-            for (final e in events)
-              if (e.month == first + i && !hiddenEvents.contains(e.key)) e.name,
-          ],
-        ),
-    ]);
+    final day = MomenAge.day(today);
+    final mapLetters = <int, List<MapLetter>>{};
+    var sealedCount = 0;
+    var openedCount = 0;
+    for (final l in letters) {
+      final env = l.letter;
+      if (env == null) continue;
+      final sealed = env.openOn.isAfter(day);
+      sealed ? sealedCount++ : openedCount++;
+      mapLetters
+          .putIfAbsent(MomenAge.of(birth, env.openOn).months, () => [])
+          .add(MapLetter(l.id, env.openOn, sealed: sealed));
+    }
+    return YearMap(
+      y,
+      maxYear,
+      [
+        for (var i = 0; i < stones; i++)
+          MapStop(
+            index: i,
+            months: first + i,
+            start: MomenAge.anniversary(b, first + i),
+            end: MomenAge.anniversary(
+              b,
+              first + i + 1,
+            ).subtract(const Duration(days: 1)),
+            state: first + i < age
+                ? StopState.past
+                : first + i == age
+                ? StopState.now
+                : StopState.future,
+            entries: byMonth[first + i] ?? const [],
+            flags: [
+              for (final e in events)
+                if (e.month == first + i && !hiddenEvents.contains(e.key))
+                  e.name,
+            ],
+            letters: mapLetters[first + i] ?? const [],
+          ),
+      ],
+      sealedLetters: sealedCount,
+      openedLetters: openedCount,
+    );
   }
 }

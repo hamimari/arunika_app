@@ -14,14 +14,21 @@ class MomenIdea {
   final String text;
   final String? milestoneLabel;
   final MomentTag tag;
-  const MomenIdea(this.minMonths, this.maxMonths, this.text, this.milestoneLabel, this.tag);
+  const MomenIdea(
+    this.minMonths,
+    this.maxMonths,
+    this.text,
+    this.milestoneLabel,
+    this.tag,
+  );
 
   factory MomenIdea.fromJson(Map<String, dynamic> j) => MomenIdea(
     j['min_months'] as int? ?? 0,
     j['max_months'] as int? ?? 96,
     j['text'] as String? ?? '',
     j['milestone_label'] as String?,
-    MomentTag.values.where((t) => t.name == j['tag']).firstOrNull ?? MomentTag.bebas,
+    MomentTag.values.where((t) => t.name == j['tag']).firstOrNull ??
+        MomentTag.bebas,
   );
 
   bool fits(int months, {int slack = 0}) =>
@@ -37,7 +44,14 @@ class MomenEventDef {
 
   /// Month of age where the Peta map puts the flag; null: not on the map.
   final int? month;
-  const MomenEventDef(this.key, this.name, this.whenLabel, this.note, this.illustrationUrl, {this.month});
+  const MomenEventDef(
+    this.key,
+    this.name,
+    this.whenLabel,
+    this.note,
+    this.illustrationUrl, {
+    this.month,
+  });
 
   factory MomenEventDef.fromJson(Map<String, dynamic> j) => MomenEventDef(
     j['key'] as String? ?? '',
@@ -57,7 +71,15 @@ class MomenTheme {
   final Color accent;
   final String stickerSet;
   final bool premium;
-  const MomenTheme(this.key, this.name, this.bg, this.ink, this.accent, this.stickerSet, this.premium);
+  const MomenTheme(
+    this.key,
+    this.name,
+    this.bg,
+    this.ink,
+    this.accent,
+    this.stickerSet,
+    this.premium,
+  );
 
   static Color _c(Object? v, Color fallback) {
     final s = (v as String? ?? '').replaceFirst('#', '');
@@ -85,6 +107,13 @@ class MomenMapTheme {
   final Color path;
   final Color pathEdge;
   final Color pathDone;
+
+  /// Text of the year badge and the landmark label, and their background.
+  final Color ink;
+  final Color chip;
+
+  /// Where the landmark label sits on the 390 × 1640 grid.
+  final double labelY;
   final String sceneryUrl;
   final String cloudUrl;
   final String butterflyUrl;
@@ -99,6 +128,9 @@ class MomenMapTheme {
     required this.path,
     required this.pathEdge,
     required this.pathDone,
+    this.ink = const Color(0xFF3F7A1F),
+    this.chip = const Color(0xFFFFFFFF),
+    this.labelY = 262,
     required this.sceneryUrl,
     required this.cloudUrl,
     required this.butterflyUrl,
@@ -114,6 +146,9 @@ class MomenMapTheme {
     path: MomenTheme._c(j['path'], const Color(0xFFF6E6C8)),
     pathEdge: MomenTheme._c(j['path_edge'], const Color(0xFFE9D3AE)),
     pathDone: MomenTheme._c(j['path_done'], const Color(0xFFF3C99A)),
+    ink: MomenTheme._c(j['ink'], const Color(0xFF3F7A1F)),
+    chip: MomenTheme._c(j['chip'], const Color(0xFFFFFFFF)),
+    labelY: (j['label_y'] as num?)?.toDouble() ?? 262,
     sceneryUrl: j['scenery_url'] as String? ?? '',
     cloudUrl: j['cloud_url'] as String? ?? '',
     butterflyUrl: j['butterfly_url'] as String? ?? '',
@@ -128,22 +163,44 @@ class MomenContent {
   final List<MomenTheme> themes;
   final List<MomenMapTheme> mapThemes;
   final String? etag;
-  const MomenContent(this.ideas, this.events, this.themes, this.etag, {this.mapThemes = const []});
+  const MomenContent(
+    this.ideas,
+    this.events,
+    this.themes,
+    this.etag, {
+    this.mapThemes = const [],
+  });
 
   factory MomenContent.fromJson(Map<String, dynamic> j) => MomenContent(
-    [for (final e in (j['ideas'] as List? ?? const [])) MomenIdea.fromJson((e as Map).cast())],
-    [for (final e in (j['events'] as List? ?? const [])) MomenEventDef.fromJson((e as Map).cast())],
-    [for (final e in (j['themes'] as List? ?? const [])) MomenTheme.fromJson((e as Map).cast())],
+    [
+      for (final e in (j['ideas'] as List? ?? const []))
+        MomenIdea.fromJson((e as Map).cast()),
+    ],
+    [
+      for (final e in (j['events'] as List? ?? const []))
+        MomenEventDef.fromJson((e as Map).cast()),
+    ],
+    [
+      for (final e in (j['themes'] as List? ?? const []))
+        MomenTheme.fromJson((e as Map).cast()),
+    ],
     j['etag'] as String?,
-    mapThemes: [for (final e in (j['map_themes'] as List? ?? const [])) MomenMapTheme.fromJson((e as Map).cast())],
+    mapThemes: [
+      for (final e in (j['map_themes'] as List? ?? const []))
+        MomenMapTheme.fromJson((e as Map).cast()),
+    ],
   );
 
   /// The theme of [year], else of the nearest earlier year, else the bundled one.
   MomenMapTheme mapTheme(int year) {
     final all = mapThemes.isNotEmpty
         ? mapThemes
-        : [for (final e in momenDefaultContent['map_themes'] as List) MomenMapTheme.fromJson((e as Map).cast())];
-    final earlier = all.where((t) => t.year <= year).toList()..sort((a, b) => b.year.compareTo(a.year));
+        : [
+            for (final e in momenDefaultContent['map_themes'] as List)
+              MomenMapTheme.fromJson((e as Map).cast()),
+          ];
+    final earlier = all.where((t) => t.year <= year).toList()
+      ..sort((a, b) => b.year.compareTo(a.year));
     return earlier.firstOrNull ?? all.first;
   }
 
@@ -152,8 +209,9 @@ class MomenContent {
       ideas.where((i) => i.fits(months)).take(limit).toList();
 
   /// Ideas with a milestone label within two months of [months].
-  List<MomenIdea> milestonesFor(int months) =>
-      ideas.where((i) => i.milestoneLabel != null && i.fits(months, slack: 2)).toList();
+  List<MomenIdea> milestonesFor(int months) => ideas
+      .where((i) => i.milestoneLabel != null && i.fits(months, slack: 2))
+      .toList();
 
   MomenTheme theme(String key) =>
       themes.firstWhere((t) => t.key == key, orElse: () => themes.first);
@@ -181,7 +239,9 @@ class MomenContentRepository {
     final raw = prefs.getString(cacheKey);
     if (raw != null) {
       try {
-        _current = MomenContent.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        _current = MomenContent.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
       } catch (_) {}
     }
     return current;
@@ -199,7 +259,11 @@ class MomenContentRepository {
         _current = MomenContent.fromJson(fresh);
       }
     } catch (e) {
-      AppLogger.warning('Momen content refresh failed', name: 'Momen', error: e);
+      AppLogger.warning(
+        'Momen content refresh failed',
+        name: 'Momen',
+        error: e,
+      );
     }
     return current;
   }

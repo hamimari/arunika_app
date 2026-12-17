@@ -5,13 +5,15 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Draws one map image at the given size.
-typedef MapArtBuilder = Widget Function(String url, double width, double height);
+typedef MapArtBuilder =
+    Widget Function(String url, double width, double height);
 
 const _bundledBase = 'https://media.haloarunika.com/momen/map/year-1/';
 
 /// The year 1 art ships in the app so the first map needs no network. Other
 /// images are downloaded once; until then the year 1 piece stands in.
-Widget mapArt(String url, double width, double height) => _MapArt(url: url, width: width, height: height);
+Widget mapArt(String url, double width, double height) =>
+    _MapArt(url: url, width: width, height: height);
 
 class _MapArt extends StatefulWidget {
   final String url;
@@ -26,9 +28,11 @@ class _MapArt extends StatefulWidget {
 class _MapArtState extends State<_MapArt> {
   Future<File>? _file;
 
-  String get _name => Uri.tryParse(widget.url)?.pathSegments.lastOrNull ?? 'scenery.svg';
+  String get _name =>
+      Uri.tryParse(widget.url)?.pathSegments.lastOrNull ?? 'scenery.svg';
 
-  void _load() => _file = widget.url.isEmpty || widget.url.startsWith(_bundledBase)
+  void _load() =>
+      _file = widget.url.isEmpty || widget.url.startsWith(_bundledBase)
       ? null
       : DefaultCacheManager().getSingleFile(widget.url);
 
@@ -58,6 +62,11 @@ class _MapArtState extends State<_MapArt> {
           future: _file,
           builder: (_, s) => s.data == null
               ? _bundled()
-              : SvgPicture.file(s.data!, width: widget.width, height: widget.height, fit: BoxFit.fill),
+              : SvgPicture.file(
+                  s.data!,
+                  width: widget.width,
+                  height: widget.height,
+                  fit: BoxFit.fill,
+                ),
         );
 }
