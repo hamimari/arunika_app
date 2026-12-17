@@ -34,7 +34,10 @@ class MomenEventDef {
   final String whenLabel;
   final String note;
   final String? illustrationUrl;
-  const MomenEventDef(this.key, this.name, this.whenLabel, this.note, this.illustrationUrl);
+
+  /// Month of age where the Peta map puts the flag; null: not on the map.
+  final int? month;
+  const MomenEventDef(this.key, this.name, this.whenLabel, this.note, this.illustrationUrl, {this.month});
 
   factory MomenEventDef.fromJson(Map<String, dynamic> j) => MomenEventDef(
     j['key'] as String? ?? '',
@@ -42,6 +45,7 @@ class MomenEventDef {
     j['when_label'] as String? ?? '',
     j['note'] as String? ?? '',
     j['illustration_url'] as String?,
+    month: j['month'] as int?,
   );
 }
 
@@ -72,19 +76,76 @@ class MomenTheme {
   );
 }
 
+/// Colours and artwork of the Peta map for one year of age.
+class MomenMapTheme {
+  final int year;
+  final String name;
+  final String landmarkLabel;
+  final Color sky;
+  final Color path;
+  final Color pathEdge;
+  final Color pathDone;
+  final String sceneryUrl;
+  final String cloudUrl;
+  final String butterflyUrl;
+  final String balloonsUrl;
+  final String landmarkUrl;
+
+  const MomenMapTheme({
+    required this.year,
+    required this.name,
+    required this.landmarkLabel,
+    required this.sky,
+    required this.path,
+    required this.pathEdge,
+    required this.pathDone,
+    required this.sceneryUrl,
+    required this.cloudUrl,
+    required this.butterflyUrl,
+    required this.balloonsUrl,
+    required this.landmarkUrl,
+  });
+
+  factory MomenMapTheme.fromJson(Map<String, dynamic> j) => MomenMapTheme(
+    year: j['year'] as int? ?? 1,
+    name: j['name'] as String? ?? '',
+    landmarkLabel: j['landmark_label'] as String? ?? '',
+    sky: MomenTheme._c(j['sky'], const Color(0xFFCFEAF7)),
+    path: MomenTheme._c(j['path'], const Color(0xFFF6E6C8)),
+    pathEdge: MomenTheme._c(j['path_edge'], const Color(0xFFE9D3AE)),
+    pathDone: MomenTheme._c(j['path_done'], const Color(0xFFF3C99A)),
+    sceneryUrl: j['scenery_url'] as String? ?? '',
+    cloudUrl: j['cloud_url'] as String? ?? '',
+    butterflyUrl: j['butterfly_url'] as String? ?? '',
+    balloonsUrl: j['balloons_url'] as String? ?? '',
+    landmarkUrl: j['landmark_url'] as String? ?? '',
+  );
+}
+
 class MomenContent {
   final List<MomenIdea> ideas;
   final List<MomenEventDef> events;
   final List<MomenTheme> themes;
+  final List<MomenMapTheme> mapThemes;
   final String? etag;
-  const MomenContent(this.ideas, this.events, this.themes, this.etag);
+  const MomenContent(this.ideas, this.events, this.themes, this.etag, {this.mapThemes = const []});
 
   factory MomenContent.fromJson(Map<String, dynamic> j) => MomenContent(
     [for (final e in (j['ideas'] as List? ?? const [])) MomenIdea.fromJson((e as Map).cast())],
     [for (final e in (j['events'] as List? ?? const [])) MomenEventDef.fromJson((e as Map).cast())],
     [for (final e in (j['themes'] as List? ?? const [])) MomenTheme.fromJson((e as Map).cast())],
     j['etag'] as String?,
+    mapThemes: [for (final e in (j['map_themes'] as List? ?? const [])) MomenMapTheme.fromJson((e as Map).cast())],
   );
+
+  /// The theme of [year], else of the nearest earlier year, else the bundled one.
+  MomenMapTheme mapTheme(int year) {
+    final all = mapThemes.isNotEmpty
+        ? mapThemes
+        : [for (final e in momenDefaultContent['map_themes'] as List) MomenMapTheme.fromJson((e as Map).cast())];
+    final earlier = all.where((t) => t.year <= year).toList()..sort((a, b) => b.year.compareTo(a.year));
+    return earlier.firstOrNull ?? all.first;
+  }
 
   /// Up to [limit] ideas for a child of [months] months.
   List<MomenIdea> ideasFor(int months, {int limit = 4}) =>

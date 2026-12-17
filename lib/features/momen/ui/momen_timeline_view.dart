@@ -6,6 +6,8 @@ import 'package:arunika_app/features/momen/data/momen_age.dart';
 import 'package:arunika_app/features/momen/data/momen_child.dart';
 import 'package:arunika_app/features/momen/data/momen_media_store.dart';
 import 'package:arunika_app/features/momen/data/momen_models.dart';
+import 'package:arunika_app/features/momen/ui/map/moment_map_view.dart';
+import 'package:arunika_app/features/momen/ui/momen_view_switch.dart';
 import 'package:arunika_app/features/momen/ui/device_approval_sheet.dart';
 import 'package:arunika_app/features/momen/ui/letters_screen.dart';
 import 'package:arunika_app/features/momen/ui/moment_detail_screen.dart';
@@ -56,13 +58,17 @@ class _Timeline extends StatelessWidget {
       final child = s.child;
       if (child == null) return const SizedBox.shrink();
       final cubit = context.read<MomentTimelineCubit>();
-      return RefreshIndicator(
+      return MomenViewSwitch(
+        total: s.totalMoments,
+        map: const MomentMapView(),
+        timeline: RefreshIndicator(
         onRefresh: cubit.refresh,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             if (s.isEmpty) ..._empty(context, s) else ..._full(context, s, cubit),
           ],
+        ),
         ),
       );
     },
